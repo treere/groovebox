@@ -11,8 +11,8 @@ a session is never lost when the page is closed.
 
 The app SHALL save the editable session to browser local storage after every change and
 restore it on the next load. The saved session SHALL include the step count, the drum
-pattern, every synth line with its notes, waveform and cutoff, the selected synth line,
-the tempo and the swing value.
+pattern, every synth line with its notes, waveform, cutoff and mute state, the selected
+synth line, the tempo and the swing value.
 
 #### Scenario: Restore after reload
 
@@ -32,6 +32,17 @@ the tempo and the swing value.
 - **WHEN** the user edits while playback is stopped or running
 - **THEN** the change is persisted without a save action
 
+#### Scenario: Mute state survives reload
+
+- **WHEN** a synth line is muted and the page reloads
+- **THEN** that line is restored muted and its tab shows the muted state
+
+#### Scenario: Version 1 save still loads
+
+- **WHEN** local storage holds a version 1 session without mute fields
+- **THEN** the session is restored with every synth line unmuted
+
+
 ### Requirement: Safe fallback on invalid storage
 
 When local storage is empty, unreadable or holds data that does not match the expected
@@ -48,3 +59,4 @@ shape, the app SHALL start with default settings and an empty pattern instead of
 - **WHEN** local storage has no entry for the app
 - **THEN** the app starts with the default session without writing anything until the
   first change
+
