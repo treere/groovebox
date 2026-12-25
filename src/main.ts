@@ -1,6 +1,7 @@
 import './style.css';
 import {
   addSynthLine,
+  clearNotes,
   clonePattern,
   DEFAULT_STEPS,
   emptyPattern,
@@ -205,6 +206,19 @@ for (const preset of PRESETS) {
   });
   presetRow.append(button);
 }
+
+const clearButton = document.createElement('button');
+clearButton.type = 'button';
+clearButton.className = 'preset clear-button';
+clearButton.textContent = 'Clear';
+clearButton.title = 'Clear all notes (undoable)';
+clearButton.addEventListener('click', () => {
+  recordHistory();
+  clearNotes(pattern);
+  syncAll();
+  persist();
+});
+presetRow.append(clearButton);
 
 const body = document.createElement('main');
 shell.append(body);

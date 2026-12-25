@@ -182,6 +182,17 @@ export function clonePattern(source: Pattern): Pattern {
   };
 }
 
+export function clearNotes(pattern: Pattern): void {
+  for (const voice of VOICES) {
+    pattern.drums[voice].fill(false);
+  }
+  for (const line of pattern.lines) {
+    for (const row of line.notes) {
+      row.fill(false);
+    }
+  }
+}
+
 export function toggleDrumStep(pattern: Pattern, voice: Voice, step: number): void {
   const row = pattern.drums[voice];
   if (step >= 0 && step < row.length) {
