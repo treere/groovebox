@@ -1,0 +1,35 @@
+schema: spec-driven
+
+context: |
+  A browser drum machine: a 16-step sequencer that synthesizes drum sounds in real time
+  with the Web Audio API. No audio samples, no backend, no account; works offline once loaded.
+  Fixed stack: Vite + TypeScript (strict), plain DOM and CSS, no UI framework, no runtime
+  dependencies. Sound is generated in code only.
+  The user is Andrea: tech lead, light conversational tone, tests on desktop and phone and
+  gives a verdict before commits.
+  OpenSpec artifacts, UI text, identifiers and comments are in English.
+  Gate: `npm run check` = typecheck (`tsc --noEmit`) + Biome (lint and format) + build.
+  Keep openspec/, .agents/ and .hermes/ out of formatter and linter.
+  Phone preview goes through a cloudflared quick tunnel, so the dev server must accept
+  .trycloudflare.com hosts.
+
+rules:
+  proposal:
+    - Write in English, max 400 words
+    - Always state what is out of scope
+  design:
+    - Document the synthesis recipe and initial parameters of every voice
+    - Explain the scheduling model (lookahead scheduler) and the tempo and swing math
+  tasks:
+    - Every task must have an executable check (npm run check or a listed manual check)
+    - Tasks of at most 30 minutes each
+    - The standard gate for every task is `npm run check`
+
+operations:
+  apply:
+    guidance:
+      - Keep the app playable after every task, not only at the end
+      - Do not commit while applying; leave the tree uncommitted for the user to test
+  archive:
+    guidance:
+      - Sync the spec deltas before archiving
