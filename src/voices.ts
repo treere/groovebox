@@ -1,0 +1,133 @@
+import type { Voice } from './pattern';
+
+const NOISE_SECONDS = 1;
+const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+
+function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
+  const cached = noiseBuffers.get(ctx);
+  if (cached) {
+    return cached;
+  }
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * NOISE_SECONDS, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  noiseBuffers.set(ctx, buffer);
+  return buffer;
+}
+
+function noiseSource(ctx: BaseAudioContext, time: number, duration: number): AudioBufferSourceNode {
+  const source = ctx.createBufferSource();
+  source.buffer = noiseBuffer(ctx);
+  source.start(time);
+  source.stop(time + duration);
+  return source;
+}
+
+function decayGain(ctx: BaseAudioContext, time: number, peak: number, duration: number): GainNode {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(peak, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+  return gain;
+}
+
+function kick(ctx: BaseAudioContext, output: AudioNode, time: number): void {
+  const osc = ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150, time);
+  osc.frequency.exponentialRampToValueAtTime(45, time + 0.12);
+  const gain = decayGain(ctx, time, 1, 0.35);
+  osc.connect(gain).connect(output);
+  osc.start(time);
+  osc.stop(time + 0.4);
+}
+
+function snare(ctx: BaseAudioContext, output: AudioNode, time: number): void {
+  const tone = ctx.createOscillator();
+  tone.type = 'triangle';
+  tone.frequency.setValueAtTime(180, time);
+  const toneGain = decayGain(ctx, time, 0.4, 0.1);
+  tone.connect(toneGain).connect(output);
+  tone.start(time);
+  tone.stop(time + 0.15);
+
+  const noise = noiseSource(ctx, time, 0.25);
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.setValueAtTime(1500, time);
+  const noiseGain = decayGain(ctx, time, 0.8, 0.18);
+  noise.connect(highpass).connect(noiseGain).connect(output);
+}
+
+function clap(ctx: BaseAudioContext, output: AudioNode, time: number): void {
+  const noise = noiseSource(ctx, time, 0.3);
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.setValueAtTime(1100, time);
+  bandpass.Q.setValueAtTime(0.8, time);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.7, time);
+  gain.gain.exponentialRampToValueAtTime(0.05, time + 0.01);
+  gain.gain.setValueAtTime(0.7, time + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.05, time + 0.022);
+  gain.gain.setValueAtTime(0.7, time + 0.024);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+
+  noise.connect(bandpass).connect(gain).connect(output);
+}
+
+function hat(
+  ctx: BaseAudioContext,
+  output: AudioNode,
+  time: number,
+  duration: number,
+  cutoff: number,
+): void {
+  const noise = noiseSource(ctx, time, duration + 0.05);
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.setValueAtTime(cutoff, time);
+  const gain = decayGain(ctx, time, 0.6, duration);
+  noise.connect(highpass).connect(gain).connect(output);
+}
+
+function tom(ctx: BaseAudioContext, output: AudioNode, time: number): void {
+  const osc = ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(180, time);
+  osc.frequency.exponentialRampToValueAtTime(90, time + 0.15);
+  const gain = decayGain(ctx, time, 0.9, 0.3);
+  osc.connect(gain).connect(output);
+  osc.start(time);
+  osc.stop(time + 0.35);
+}
+
+export function triggerVoice(
+  ctx: BaseAudioContext,
+  output: AudioNode,
+  voice: Voice,
+  time: number,
+): void {
+  switch (voice) {
+    case 'kick':
+      kick(ctx, output, time);
+      break;
+    case 'snare':
+      snare(ctx, output, time);
+      break;
+    case 'clap':
+      clap(ctx, output, time);
+      break;
+    case 'closedHat':
+      hat(ctx, output, time, 0.05, 7000);
+      break;
+    case 'openHat':
+      hat(ctx, output, time, 0.35, 7000);
+      break;
+    case 'tom':
+      tom(ctx, output, time);
+      break;
+  }
+}
