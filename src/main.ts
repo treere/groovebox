@@ -1,11 +1,16 @@
 import './style.css';
 import {
+  DEFAULT_STEPS,
   emptyPattern,
-  loadPreset,
-  type Pattern,
   PRESETS,
-  STEPS,
-  toggleStep,
+  presetDrums,
+  resizePattern,
+  STEP_COUNTS,
+  type StepCount,
+  SYNTH_PITCHES,
+  synthPitchLabel,
+  toggleDrumStep,
+  toggleSynthStep,
   VOICE_LABELS,
   VOICES,
   type Voice,
@@ -20,7 +25,15 @@ import {
   MIN_SWING,
   Scheduler,
 } from './scheduler';
-import { triggerVoice } from './voices';
+import {
+  SYNTH_DEFAULT_CUTOFF,
+  SYNTH_DEFAULT_WAVEFORM,
+  SYNTH_MAX_CUTOFF,
+  SYNTH_MIN_CUTOFF,
+  type SynthWaveform,
+  triggerSynth,
+  triggerVoice,
+} from './voices';
 
 interface AudioState {
   ctx: AudioContext;
@@ -28,7 +41,10 @@ interface AudioState {
   scheduler: Scheduler;
 }
 
-let pattern: Pattern = emptyPattern();
+let steps: StepCount = DEFAULT_STEPS;
+let pattern = emptyPattern(steps);
+let synthWaveform: SynthWaveform = SYNTH_DEFAULT_WAVEFORM;
+let synthCutoff = SYNTH_DEFAULT_CUTOFF;
 let audio: AudioState | null = null;
 let playing = false;
 
@@ -60,14 +76,22 @@ playButton.className = 'play';
 playButton.textContent = 'Play';
 controls.append(playButton);
 
-function makeControl(labelText: string, input: HTMLInputElement, readout: HTMLOutputElement): void {
-  const group = document.createElement('label');
+function makeControl(
+  labelText: string,
+  input: HTMLInputElement | HTMLSelectElement,
+  readout?: HTMLOutputElement,
+): HTMLDivElement {
+  const group = document.createElement('div');
   group.className = 'control';
   const label = document.createElement('span');
   label.className = 'control-label';
   label.textContent = labelText;
-  group.append(label, input, readout);
+  group.append(label, input);
+  if (readout) {
+    group.append(readout);
+  }
   controls.append(group);
+  return group;
 }
 
 const bpmInput = document.createElement('input');
@@ -92,6 +116,28 @@ const swingReadout = document.createElement('output');
 swingReadout.textContent = `${DEFAULT_SWING}%`;
 makeControl('Swing', swingInput, swingReadout);
 
+const stepsGroup = document.createElement('div');
+stepsGroup.className = 'control';
+const stepsLabel = document.createElement('span');
+stepsLabel.className = 'control-label';
+stepsLabel.textContent = 'Steps';
+const stepsRow = document.createElement('div');
+stepsRow.className = 'preset-row steps-row';
+stepsGroup.append(stepsLabel, stepsRow);
+controls.append(stepsGroup);
+
+const stepCountButtons = new Map<StepCount, HTMLButtonElement>();
+for (const count of STEP_COUNTS) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'preset step-count';
+  button.textContent = String(count);
+  button.dataset.steps = String(count);
+  button.addEventListener('click', () => changeSteps(count));
+  stepsRow.append(button);
+  stepCountButtons.set(count, button);
+}
+
 const presetsGroup = document.createElement('div');
 presetsGroup.className = 'presets';
 controls.append(presetsGroup);
@@ -111,92 +157,244 @@ for (const preset of PRESETS) {
   button.className = 'preset';
   button.textContent = preset.name;
   button.addEventListener('click', () => {
-    pattern = loadPreset(preset);
-    syncGrid();
+    pattern = { drums: presetDrums(preset, steps), synth: pattern.synth };
+    syncAll();
   });
   presetRow.append(button);
 }
 
-const gridScroll = document.createElement('div');
-gridScroll.className = 'grid-scroll';
-shell.append(gridScroll);
+const body = document.createElement('main');
+shell.append(body);
 
-const grid = document.createElement('div');
-grid.className = 'grid';
-gridScroll.append(grid);
+function makeSection(name: string): { section: HTMLElement; header: HTMLElement } {
+  const section = document.createElement('section');
+  section.className = 'section';
+  const sectionHeader = document.createElement('div');
+  sectionHeader.className = 'section-head';
+  const heading = document.createElement('h2');
+  heading.textContent = name;
+  sectionHeader.append(heading);
+  section.append(sectionHeader);
+  body.append(section);
+  return { section, header: sectionHeader };
+}
+
+const drumSection = makeSection('Drums');
+const drumScroll = document.createElement('div');
+drumScroll.className = 'grid-scroll';
+drumSection.section.append(drumScroll);
+const drumGrid = document.createElement('div');
+drumGrid.className = 'grid';
+drumScroll.append(drumGrid);
+
+const synthSection = makeSection('Synth');
+const synthControls = document.createElement('div');
+synthControls.className = 'synth-controls';
+synthSection.header.append(synthControls);
+
+const waveformSelect = document.createElement('select');
+waveformSelect.setAttribute('aria-label', 'Synth waveform');
+for (const waveform of ['sine', 'triangle', 'sawtooth', 'square'] as const) {
+  const option = document.createElement('option');
+  option.value = waveform;
+  option.textContent = waveform;
+  waveformSelect.append(option);
+}
+waveformSelect.value = SYNTH_DEFAULT_WAVEFORM;
+waveformSelect.addEventListener('change', () => {
+  synthWaveform = waveformSelect.value as SynthWaveform;
+});
+const waveformGroup = document.createElement('label');
+waveformGroup.className = 'control';
+const waveformLabel = document.createElement('span');
+waveformLabel.className = 'control-label';
+waveformLabel.textContent = 'Waveform';
+waveformGroup.append(waveformLabel, waveformSelect);
+synthControls.append(waveformGroup);
+
+const cutoffInput = document.createElement('input');
+cutoffInput.type = 'range';
+cutoffInput.min = String(SYNTH_MIN_CUTOFF);
+cutoffInput.max = String(SYNTH_MAX_CUTOFF);
+cutoffInput.step = '10';
+cutoffInput.value = String(SYNTH_DEFAULT_CUTOFF);
+cutoffInput.setAttribute('aria-label', 'Synth cutoff in Hz');
+const cutoffReadout = document.createElement('output');
+cutoffReadout.textContent = `${SYNTH_DEFAULT_CUTOFF} Hz`;
+const cutoffGroup = document.createElement('label');
+cutoffGroup.className = 'control';
+const cutoffLabel = document.createElement('span');
+cutoffLabel.className = 'control-label';
+cutoffLabel.textContent = 'Cutoff';
+cutoffGroup.append(cutoffLabel, cutoffInput, cutoffReadout);
+synthControls.append(cutoffGroup);
+
+cutoffInput.addEventListener('input', () => {
+  synthCutoff = clamp(Number(cutoffInput.value), SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF);
+  cutoffReadout.textContent = `${Math.round(synthCutoff)} Hz`;
+});
+
+const synthScroll = document.createElement('div');
+synthScroll.className = 'grid-scroll';
+synthSection.section.append(synthScroll);
+const synthGrid = document.createElement('div');
+synthGrid.className = 'grid synth-grid';
+synthScroll.append(synthGrid);
+
+let drumCells: HTMLButtonElement[][] = [];
+let synthCells: HTMLButtonElement[][] = [];
+let columns: HTMLButtonElement[][] = [];
+let highlightedStep = -1;
 
 function stepLabel(step: number): string {
   return String(step + 1);
 }
 
-const corner = document.createElement('div');
-corner.className = 'corner';
-grid.append(corner);
-
-for (let step = 0; step < STEPS; step++) {
-  const number = document.createElement('div');
-  number.className = 'step-number';
-  number.textContent = stepLabel(step);
-  grid.append(number);
+function applyGridLayout(grid: HTMLElement): void {
+  grid.style.gridTemplateColumns = `84px repeat(${steps}, minmax(34px, 1fr))`;
+  grid.style.minWidth = `${84 + steps * 39}px`;
 }
 
-const columns: HTMLButtonElement[][] = Array.from({ length: STEPS }, () => []);
-const cells: HTMLButtonElement[][] = [];
-
-for (const voice of VOICES) {
-  const rowLabel = document.createElement('div');
-  rowLabel.className = 'row-label';
-  rowLabel.textContent = VOICE_LABELS[voice];
-  grid.append(rowLabel);
-
-  const rowCells: HTMLButtonElement[] = [];
-  for (let step = 0; step < STEPS; step++) {
-    const cell = document.createElement('button');
-    cell.type = 'button';
-    cell.className = 'step';
-    cell.dataset.voice = voice;
-    cell.dataset.step = String(step);
-    cell.setAttribute('aria-pressed', 'false');
-    cell.setAttribute('aria-label', `${VOICE_LABELS[voice]} step ${stepLabel(step)}`);
-    if (step % 4 === 0) {
-      cell.classList.add('beat');
-    }
-    cell.addEventListener('click', () => {
-      const activeVoice = cell.dataset.voice as Voice;
-      const activeStep = Number(cell.dataset.step);
-      toggleStep(pattern, activeVoice, activeStep);
-      syncCell(activeVoice, activeStep);
-    });
-    grid.append(cell);
-    rowCells.push(cell);
-    const column = columns[step];
-    if (column) {
-      column.push(cell);
-    }
+function appendStepHeader(grid: HTMLElement): void {
+  const corner = document.createElement('div');
+  corner.className = 'corner';
+  grid.append(corner);
+  for (let step = 0; step < steps; step++) {
+    const number = document.createElement('div');
+    number.className = 'step-number';
+    number.textContent = stepLabel(step);
+    grid.append(number);
   }
-  cells.push(rowCells);
 }
 
-function syncCell(voice: Voice, step: number): void {
+function syncDrumCell(voice: Voice, step: number): void {
   const voiceIndex = VOICES.indexOf(voice);
-  const cell = cells[voiceIndex]?.[step];
+  const cell = drumCells[voiceIndex]?.[step];
   if (!cell) {
     return;
   }
-  const active = pattern[voice][step] ?? false;
+  const active = pattern.drums[voice][step] ?? false;
   cell.classList.toggle('active', active);
   cell.setAttribute('aria-pressed', String(active));
 }
 
-function syncGrid(): void {
+function syncSynthCell(pitchIndex: number, step: number): void {
+  const cell = synthCells[pitchIndex]?.[step];
+  if (!cell) {
+    return;
+  }
+  const active = pattern.synth[pitchIndex]?.[step] ?? false;
+  cell.classList.toggle('active', active);
+  cell.setAttribute('aria-pressed', String(active));
+}
+
+function syncAll(): void {
   for (const voice of VOICES) {
-    for (let step = 0; step < STEPS; step++) {
-      syncCell(voice, step);
+    for (let step = 0; step < steps; step++) {
+      syncDrumCell(voice, step);
+    }
+  }
+  for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
+    for (let step = 0; step < steps; step++) {
+      syncSynthCell(pitch, step);
     }
   }
 }
 
-let highlightedStep = -1;
+function buildGrids(): void {
+  highlightedStep = -1;
+  columns = Array.from({ length: steps }, () => []);
+  drumGrid.innerHTML = '';
+  synthGrid.innerHTML = '';
+  applyGridLayout(drumGrid);
+  applyGridLayout(synthGrid);
+  appendStepHeader(drumGrid);
+  appendStepHeader(synthGrid);
+
+  drumCells = [];
+  for (const voice of VOICES) {
+    const rowLabel = document.createElement('div');
+    rowLabel.className = 'row-label';
+    rowLabel.textContent = VOICE_LABELS[voice];
+    drumGrid.append(rowLabel);
+
+    const rowCells: HTMLButtonElement[] = [];
+    for (let step = 0; step < steps; step++) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'step';
+      cell.dataset.voice = voice;
+      cell.dataset.step = String(step);
+      cell.setAttribute('aria-pressed', 'false');
+      cell.setAttribute('aria-label', `${VOICE_LABELS[voice]} step ${stepLabel(step)}`);
+      if (step % 4 === 0) {
+        cell.classList.add('beat');
+      }
+      cell.addEventListener('click', () => {
+        const activeVoice = cell.dataset.voice as Voice;
+        const activeStep = Number(cell.dataset.step);
+        toggleDrumStep(pattern, activeVoice, activeStep);
+        syncDrumCell(activeVoice, activeStep);
+      });
+      drumGrid.append(cell);
+      rowCells.push(cell);
+      columns[step]?.push(cell);
+    }
+    drumCells.push(rowCells);
+  }
+
+  synthCells = SYNTH_PITCHES.map(() => []);
+  for (let pitch = SYNTH_PITCHES.length - 1; pitch >= 0; pitch--) {
+    const rowLabel = document.createElement('div');
+    rowLabel.className = 'row-label';
+    rowLabel.textContent = synthPitchLabel(pitch);
+    synthGrid.append(rowLabel);
+
+    const rowCells: HTMLButtonElement[] = [];
+    for (let step = 0; step < steps; step++) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'step synth-step';
+      cell.dataset.pitch = String(pitch);
+      cell.dataset.step = String(step);
+      cell.setAttribute('aria-pressed', 'false');
+      cell.setAttribute('aria-label', `Synth ${synthPitchLabel(pitch)} step ${stepLabel(step)}`);
+      if (step % 4 === 0) {
+        cell.classList.add('beat');
+      }
+      cell.addEventListener('click', () => {
+        const clickedPitch = Number(cell.dataset.pitch);
+        const clickedStep = Number(cell.dataset.step);
+        toggleSynthStep(pattern, clickedPitch, clickedStep);
+        syncSynthCell(clickedPitch, clickedStep);
+      });
+      synthGrid.append(cell);
+      rowCells.push(cell);
+      columns[step]?.push(cell);
+    }
+    synthCells[pitch] = rowCells;
+  }
+  syncAll();
+}
+
+function updateStepCountButtons(): void {
+  for (const [count, button] of stepCountButtons) {
+    const active = count === steps;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+
+function changeSteps(next: StepCount): void {
+  if (next === steps) {
+    return;
+  }
+  steps = next;
+  pattern = resizePattern(pattern, steps);
+  audio?.scheduler.setSteps(steps);
+  updateStepCountButtons();
+  buildGrids();
+}
 
 function setPlayhead(step: number): void {
   if (step === highlightedStep) {
@@ -229,13 +427,30 @@ async function ensureAudio(): Promise<AudioState> {
     const master = ctx.createGain();
     master.gain.value = 0.8;
     master.connect(ctx.destination);
-    const scheduler = new Scheduler(ctx, (step, time) => {
-      for (const voice of VOICES) {
-        if (pattern[voice][step]) {
-          triggerVoice(ctx, master, voice, time);
+    const scheduler = new Scheduler(
+      ctx,
+      (step, time) => {
+        for (const voice of VOICES) {
+          if (pattern.drums[voice][step]) {
+            triggerVoice(ctx, master, voice, time);
+          }
         }
-      }
-    });
+        for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
+          if (pattern.synth[pitch]?.[step]) {
+            const midi = SYNTH_PITCHES[pitch];
+            if (midi !== undefined) {
+              triggerSynth(ctx, master, midi, time, {
+                waveform: synthWaveform,
+                cutoff: synthCutoff,
+              });
+            }
+          }
+        }
+      },
+      DEFAULT_BPM,
+      DEFAULT_SWING,
+      steps,
+    );
     audio = { ctx, master, scheduler };
   }
   if (audio.ctx.state === 'suspended') {
@@ -243,6 +458,7 @@ async function ensureAudio(): Promise<AudioState> {
   }
   audio.scheduler.setBpm(currentBpm());
   audio.scheduler.setSwing(currentSwing());
+  audio.scheduler.setSteps(steps);
   return audio;
 }
 
@@ -288,5 +504,6 @@ function frame(): void {
   requestAnimationFrame(frame);
 }
 
-syncGrid();
+updateStepCountButtons();
+buildGrids();
 requestAnimationFrame(frame);

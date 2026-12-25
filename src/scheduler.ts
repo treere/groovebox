@@ -1,4 +1,4 @@
-import { STEPS } from './pattern';
+import { DEFAULT_STEPS } from './pattern';
 
 export const MIN_BPM = 40;
 export const MAX_BPM = 240;
@@ -44,6 +44,7 @@ export class Scheduler {
   private readonly onStep: StepCallback;
   private bpm: number;
   private swing: number;
+  private steps: number;
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextStep = 0;
   private nextTime = 0;
@@ -54,11 +55,13 @@ export class Scheduler {
     onStep: StepCallback,
     bpm = DEFAULT_BPM,
     swing = DEFAULT_SWING,
+    steps = DEFAULT_STEPS,
   ) {
     this.ctx = ctx;
     this.onStep = onStep;
     this.bpm = clamp(bpm, MIN_BPM, MAX_BPM);
     this.swing = clamp(swing, MIN_SWING, MAX_SWING);
+    this.steps = Math.max(1, Math.floor(steps));
   }
 
   get isPlaying(): boolean {
@@ -71,6 +74,14 @@ export class Scheduler {
 
   setSwing(value: number): void {
     this.swing = clamp(value, MIN_SWING, MAX_SWING);
+  }
+
+  setSteps(value: number): void {
+    this.steps = Math.max(1, Math.floor(value));
+    if (this.nextStep >= this.steps) {
+      this.nextStep %= this.steps;
+    }
+    this.queue = [];
   }
 
   start(): void {
@@ -118,7 +129,7 @@ export class Scheduler {
 
     // After a long stall (background tab), jump forward instead of firing overdue notes.
     while (this.nextTime < now) {
-      this.nextStep = (this.nextStep + 1) % STEPS;
+      this.nextStep = (this.nextStep + 1) % this.steps;
       this.nextTime += stepDuration(this.bpm);
     }
 
@@ -127,7 +138,7 @@ export class Scheduler {
         this.nextTime + (this.nextStep % 2 === 1 ? swingOffset(this.bpm, this.swing) : 0);
       this.onStep(this.nextStep, time);
       this.queue.push({ step: this.nextStep, time });
-      this.nextStep = (this.nextStep + 1) % STEPS;
+      this.nextStep = (this.nextStep + 1) % this.steps;
       this.nextTime += stepDuration(this.bpm);
     }
   }

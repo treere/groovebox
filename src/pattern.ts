@@ -11,88 +11,125 @@ export const VOICE_LABELS: Record<Voice, string> = {
   tom: 'Tom',
 };
 
-export const STEPS = 16;
+export const STEP_COUNTS = [8, 16, 32] as const;
 
-export type Pattern = Record<Voice, boolean[]>;
+export type StepCount = (typeof STEP_COUNTS)[number];
+
+export const DEFAULT_STEPS: StepCount = 16;
+
+export const PRESET_STEPS = 16;
+
+export const SYNTH_PITCHES: readonly number[] = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71];
+
+export const SYNTH_PITCH_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+export function synthPitchLabel(index: number): string {
+  const midi = SYNTH_PITCHES[index];
+  if (midi === undefined) {
+    return '';
+  }
+  const name = SYNTH_PITCH_NAMES[index % 12] ?? '';
+  return `${name}${Math.floor(midi / 12) - 1}`;
+}
+
+export interface Pattern {
+  drums: Record<Voice, boolean[]>;
+  synth: boolean[][];
+}
 
 export interface Preset {
   id: string;
   name: string;
-  pattern: Pattern;
+  drums: Record<Voice, string>;
 }
 
-function row(notation: string): boolean[] {
-  if (notation.length !== STEPS) {
-    throw new Error(`Pattern row must have ${STEPS} characters, got ${notation.length}`);
-  }
-  return Array.from(notation, (char) => char === 'x');
-}
-
-function pattern(rows: Record<Voice, string>): Pattern {
+function emptyDrums(steps: number): Record<Voice, boolean[]> {
   return {
-    kick: row(rows.kick),
-    snare: row(rows.snare),
-    clap: row(rows.clap),
-    closedHat: row(rows.closedHat),
-    openHat: row(rows.openHat),
-    tom: row(rows.tom),
+    kick: Array<boolean>(steps).fill(false),
+    snare: Array<boolean>(steps).fill(false),
+    clap: Array<boolean>(steps).fill(false),
+    closedHat: Array<boolean>(steps).fill(false),
+    openHat: Array<boolean>(steps).fill(false),
+    tom: Array<boolean>(steps).fill(false),
   };
 }
 
-export function emptyPattern(): Pattern {
-  return pattern({
-    kick: '................',
-    snare: '................',
-    clap: '................',
-    closedHat: '................',
-    openHat: '................',
-    tom: '................',
-  });
+function emptySynth(steps: number): boolean[][] {
+  return SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false));
+}
+
+export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
+  return { drums: emptyDrums(steps), synth: emptySynth(steps) };
 }
 
 export const PRESETS: Preset[] = [
   {
     id: 'four-on-the-floor',
     name: 'Four on the Floor',
-    pattern: pattern({
+    drums: {
       kick: 'x...x...x...x...',
       snare: '................',
       clap: '....x.......x...',
       closedHat: '..x...x...x...x.',
       openHat: '..............x.',
       tom: '................',
-    }),
+    },
   },
   {
     id: 'boom-bap',
     name: 'Boom Bap',
-    pattern: pattern({
+    drums: {
       kick: 'x..x..x...x..x..',
       snare: '....x.......x...',
       clap: '................',
       closedHat: 'x.x.x.x.x.x.x.x.',
       openHat: '..............x.',
       tom: '...........x....',
-    }),
+    },
   },
 ];
 
-export function clonePattern(source: Pattern): Pattern {
+function fitRow(notation: string, steps: number): boolean[] {
+  if (notation.length !== PRESET_STEPS) {
+    throw new Error(`Preset row must have ${PRESET_STEPS} characters, got ${notation.length}`);
+  }
+  return Array.from({ length: steps }, (_, i) => notation[i % notation.length] === 'x');
+}
+
+export function presetDrums(preset: Preset, steps: number): Record<Voice, boolean[]> {
   return {
-    kick: [...source.kick],
-    snare: [...source.snare],
-    clap: [...source.clap],
-    closedHat: [...source.closedHat],
-    openHat: [...source.openHat],
-    tom: [...source.tom],
+    kick: fitRow(preset.drums.kick, steps),
+    snare: fitRow(preset.drums.snare, steps),
+    clap: fitRow(preset.drums.clap, steps),
+    closedHat: fitRow(preset.drums.closedHat, steps),
+    openHat: fitRow(preset.drums.openHat, steps),
+    tom: fitRow(preset.drums.tom, steps),
   };
 }
 
-export function loadPreset(preset: Preset): Pattern {
-  return clonePattern(preset.pattern);
+function fitRowState(row: boolean[] | undefined, steps: number): boolean[] {
+  return Array.from({ length: steps }, (_, i) => row?.[i] ?? false);
 }
 
-export function toggleStep(target: Pattern, voice: Voice, step: number): void {
-  const current = target[voice][step];
-  target[voice][step] = !current;
+export function resizePattern(pattern: Pattern, steps: number): Pattern {
+  const drums = emptyDrums(steps);
+  for (const voice of VOICES) {
+    drums[voice] = fitRowState(pattern.drums[voice], steps);
+  }
+  const synth = SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(pattern.synth[pitchIndex], steps));
+  return { drums, synth };
+}
+
+export function toggleDrumStep(pattern: Pattern, voice: Voice, step: number): void {
+  const row = pattern.drums[voice];
+  if (step >= 0 && step < row.length) {
+    row[step] = !row[step];
+  }
+}
+
+export function toggleSynthStep(pattern: Pattern, pitchIndex: number, step: number): void {
+  const row = pattern.synth[pitchIndex];
+  if (row && step >= 0 && step < row.length) {
+    row[step] = !row[step];
+  }
 }

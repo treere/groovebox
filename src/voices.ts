@@ -3,6 +3,22 @@ import type { Voice } from './pattern';
 const NOISE_SECONDS = 1;
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
 
+export type SynthWaveform = 'sine' | 'triangle' | 'sawtooth' | 'square';
+
+export interface SynthParams {
+  waveform: SynthWaveform;
+  cutoff: number;
+}
+
+export const SYNTH_MIN_CUTOFF = 200;
+export const SYNTH_MAX_CUTOFF = 8000;
+export const SYNTH_DEFAULT_CUTOFF = 1200;
+export const SYNTH_DEFAULT_WAVEFORM: SynthWaveform = 'sawtooth';
+
+export function midiToFrequency(midi: number): number {
+  return 440 * 2 ** ((midi - 69) / 12);
+}
+
 function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
   const cached = noiseBuffers.get(ctx);
   if (cached) {
@@ -130,4 +146,33 @@ export function triggerVoice(
       tom(ctx, output, time);
       break;
   }
+}
+
+export function triggerSynth(
+  ctx: BaseAudioContext,
+  output: AudioNode,
+  midi: number,
+  time: number,
+  params: SynthParams,
+): void {
+  const osc = ctx.createOscillator();
+  osc.type = params.waveform;
+  osc.frequency.setValueAtTime(midiToFrequency(midi), time);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(
+    Math.min(SYNTH_MAX_CUTOFF, Math.max(SYNTH_MIN_CUTOFF, params.cutoff)),
+    time,
+  );
+  filter.Q.setValueAtTime(0.7, time);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, time);
+  gain.gain.linearRampToValueAtTime(0.25, time + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+
+  osc.connect(filter).connect(gain).connect(output);
+  osc.start(time);
+  osc.stop(time + 0.3);
 }

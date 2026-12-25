@@ -60,6 +60,15 @@ h1 {
   letter-spacing: 0.02em;
 }
 
+h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -122,6 +131,17 @@ button {
   color: var(--text);
 }
 
+.control select {
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background: var(--cell);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-transform: capitalize;
+}
+
 .presets {
   display: flex;
   flex-direction: column;
@@ -144,6 +164,45 @@ button {
 
 .preset:hover {
   background: var(--cell-hover);
+}
+
+.step-count {
+  min-width: 42px;
+  padding: 8px 10px;
+}
+
+.step-count.active {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.16);
+  color: #ffd7e0;
+  font-weight: 700;
+}
+
+.section {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+
+.section:first-child {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.synth-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .grid-scroll {
@@ -220,6 +279,38 @@ button {
   box-shadow: 0 0 16px rgba(255, 255, 255, 0.55);
 }
 
+.synth-step {
+  aspect-ratio: auto;
+  height: 28px;
+  min-height: 28px;
+  background: #191926;
+}
+
+.synth-step.beat {
+  background: #29293f;
+}
+
+.synth-step.active {
+  background: var(--accent-2);
+  border-color: #a892ff;
+  box-shadow: 0 0 12px rgba(124, 92, 255, 0.45);
+}
+
+.synth-step.active.beat {
+  background: #8a6cff;
+}
+
+.synth-step.playing-column {
+  border-color: var(--playhead);
+  box-shadow: 0 0 0 1px var(--playhead) inset;
+}
+
+.synth-step.active.playing-column {
+  background: #fff;
+  border-color: #fff;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.55);
+}
+
 @media (max-width: 560px) {
   body {
     padding: 10px 8px 22px;
@@ -235,12 +326,16 @@ button {
   }
 
   .grid {
-    grid-template-columns: 84px repeat(16, minmax(34px, 1fr));
     gap: 4px;
   }
 
   .step {
     min-width: 36px;
     min-height: 36px;
+  }
+
+  .synth-step {
+    min-height: 30px;
+    height: 30px;
   }
 }
