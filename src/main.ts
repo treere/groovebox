@@ -1,13 +1,16 @@
 import './style.css';
 import {
+  addSynthLine,
   DEFAULT_STEPS,
   emptyPattern,
   PRESETS,
   presetDrums,
+  removeSynthLine,
   resizePattern,
   STEP_COUNTS,
   type StepCount,
   SYNTH_PITCHES,
+  type SynthLine,
   synthPitchLabel,
   toggleDrumStep,
   toggleSynthStep,
@@ -27,7 +30,6 @@ import {
 } from './scheduler';
 import {
   SYNTH_DEFAULT_CUTOFF,
-  SYNTH_DEFAULT_WAVEFORM,
   SYNTH_MAX_CUTOFF,
   SYNTH_MIN_CUTOFF,
   type SynthWaveform,
@@ -43,8 +45,7 @@ interface AudioState {
 
 let steps: StepCount = DEFAULT_STEPS;
 let pattern = emptyPattern(steps);
-let synthWaveform: SynthWaveform = SYNTH_DEFAULT_WAVEFORM;
-let synthCutoff = SYNTH_DEFAULT_CUTOFF;
+let activeLine = 0;
 let audio: AudioState | null = null;
 let playing = false;
 
@@ -157,7 +158,7 @@ for (const preset of PRESETS) {
   button.className = 'preset';
   button.textContent = preset.name;
   button.addEventListener('click', () => {
-    pattern = { drums: presetDrums(preset, steps), synth: pattern.synth };
+    pattern = { drums: presetDrums(preset, steps), lines: pattern.lines };
     syncAll();
   });
   presetRow.append(button);
@@ -188,9 +189,17 @@ drumGrid.className = 'grid';
 drumScroll.append(drumGrid);
 
 const synthSection = makeSection('Synth');
+const synthTools = document.createElement('div');
+synthTools.className = 'synth-tools';
+synthSection.header.append(synthTools);
+
+const lineTabs = document.createElement('div');
+lineTabs.className = 'synth-tabs';
+synthTools.append(lineTabs);
+
 const synthControls = document.createElement('div');
 synthControls.className = 'synth-controls';
-synthSection.header.append(synthControls);
+synthTools.append(synthControls);
 
 const waveformSelect = document.createElement('select');
 waveformSelect.setAttribute('aria-label', 'Synth waveform');
@@ -200,9 +209,8 @@ for (const waveform of ['sine', 'triangle', 'sawtooth', 'square'] as const) {
   option.textContent = waveform;
   waveformSelect.append(option);
 }
-waveformSelect.value = SYNTH_DEFAULT_WAVEFORM;
 waveformSelect.addEventListener('change', () => {
-  synthWaveform = waveformSelect.value as SynthWaveform;
+  currentLine().waveform = waveformSelect.value as SynthWaveform;
 });
 const waveformGroup = document.createElement('label');
 waveformGroup.className = 'control';
@@ -230,8 +238,9 @@ cutoffGroup.append(cutoffLabel, cutoffInput, cutoffReadout);
 synthControls.append(cutoffGroup);
 
 cutoffInput.addEventListener('input', () => {
-  synthCutoff = clamp(Number(cutoffInput.value), SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF);
-  cutoffReadout.textContent = `${Math.round(synthCutoff)} Hz`;
+  const value = clamp(Number(cutoffInput.value), SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF);
+  currentLine().cutoff = value;
+  cutoffReadout.textContent = `${Math.round(value)} Hz`;
 });
 
 const synthScroll = document.createElement('div');
@@ -240,6 +249,78 @@ synthSection.section.append(synthScroll);
 const synthGrid = document.createElement('div');
 synthGrid.className = 'grid synth-grid';
 synthScroll.append(synthGrid);
+
+function currentLine(): SynthLine {
+  const line = pattern.lines[activeLine] ?? pattern.lines[0];
+  if (!line) {
+    throw new Error('No synth line available');
+  }
+  return line;
+}
+
+function syncSynthControls(): void {
+  const line = currentLine();
+  waveformSelect.value = line.waveform;
+  cutoffInput.value = String(line.cutoff);
+  cutoffReadout.textContent = `${Math.round(line.cutoff)} Hz`;
+}
+
+function renderLineTabs(): void {
+  lineTabs.innerHTML = '';
+  pattern.lines.forEach((_, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'synth-tab';
+    button.textContent = `Synth ${index + 1}`;
+    button.dataset.line = String(index);
+    button.setAttribute('aria-pressed', String(index === activeLine));
+    button.classList.toggle('active', index === activeLine);
+    button.addEventListener('click', () => selectLine(index));
+    lineTabs.append(button);
+  });
+  const addButton = document.createElement('button');
+  addButton.type = 'button';
+  addButton.className = 'synth-tab synth-add';
+  addButton.textContent = '+ Add';
+  addButton.addEventListener('click', addLine);
+  lineTabs.append(addButton);
+  const removeButton = document.createElement('button');
+  removeButton.type = 'button';
+  removeButton.className = 'synth-tab synth-remove';
+  removeButton.textContent = 'Remove';
+  removeButton.disabled = pattern.lines.length <= 1;
+  removeButton.addEventListener('click', removeLine);
+  lineTabs.append(removeButton);
+}
+
+function refreshSynthLineUi(): void {
+  renderLineTabs();
+  syncSynthControls();
+  buildGrids();
+}
+
+function selectLine(index: number): void {
+  if (index < 0 || index >= pattern.lines.length || index === activeLine) {
+    return;
+  }
+  activeLine = index;
+  refreshSynthLineUi();
+}
+
+function addLine(): void {
+  addSynthLine(pattern, steps);
+  activeLine = pattern.lines.length - 1;
+  refreshSynthLineUi();
+}
+
+function removeLine(): void {
+  if (pattern.lines.length <= 1) {
+    return;
+  }
+  removeSynthLine(pattern, activeLine);
+  activeLine = Math.min(activeLine, pattern.lines.length - 1);
+  refreshSynthLineUi();
+}
 
 let drumCells: HTMLButtonElement[][] = [];
 let synthCells: HTMLButtonElement[][] = [];
@@ -283,7 +364,7 @@ function syncSynthCell(pitchIndex: number, step: number): void {
   if (!cell) {
     return;
   }
-  const active = pattern.synth[pitchIndex]?.[step] ?? false;
+  const active = currentLine().notes[pitchIndex]?.[step] ?? false;
   cell.classList.toggle('active', active);
   cell.setAttribute('aria-pressed', String(active));
 }
@@ -365,7 +446,7 @@ function buildGrids(): void {
       cell.addEventListener('click', () => {
         const clickedPitch = Number(cell.dataset.pitch);
         const clickedStep = Number(cell.dataset.step);
-        toggleSynthStep(pattern, clickedPitch, clickedStep);
+        toggleSynthStep(pattern, activeLine, clickedPitch, clickedStep);
         syncSynthCell(clickedPitch, clickedStep);
       });
       synthGrid.append(cell);
@@ -435,14 +516,16 @@ async function ensureAudio(): Promise<AudioState> {
             triggerVoice(ctx, master, voice, time);
           }
         }
-        for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
-          if (pattern.synth[pitch]?.[step]) {
-            const midi = SYNTH_PITCHES[pitch];
-            if (midi !== undefined) {
-              triggerSynth(ctx, master, midi, time, {
-                waveform: synthWaveform,
-                cutoff: synthCutoff,
-              });
+        for (const line of pattern.lines) {
+          for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
+            if (line.notes[pitch]?.[step]) {
+              const midi = SYNTH_PITCHES[pitch];
+              if (midi !== undefined) {
+                triggerSynth(ctx, master, midi, time, {
+                  waveform: line.waveform,
+                  cutoff: line.cutoff,
+                });
+              }
             }
           }
         }
@@ -504,6 +587,8 @@ function frame(): void {
   requestAnimationFrame(frame);
 }
 
+renderLineTabs();
+syncSynthControls();
 updateStepCountButtons();
 buildGrids();
 requestAnimationFrame(frame);

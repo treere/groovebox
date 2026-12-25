@@ -199,6 +199,47 @@ button {
   margin-bottom: 10px;
 }
 
+.synth-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.synth-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.synth-tab {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  font-size: 0.78rem;
+}
+
+.synth-tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.synth-tab:hover:not(:disabled) {
+  background: var(--cell-hover);
+}
+
+.synth-tab.active {
+  border-color: var(--accent-2);
+  background: rgba(124, 92, 255, 0.18);
+  color: #e2d9ff;
+  font-weight: 700;
+}
+
+.synth-tab.synth-add {
+  border-style: dashed;
+}
+
 .synth-controls {
   display: flex;
   flex-wrap: wrap;

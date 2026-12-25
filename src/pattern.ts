@@ -1,3 +1,5 @@
+import { SYNTH_DEFAULT_CUTOFF, SYNTH_DEFAULT_WAVEFORM, type SynthWaveform } from './voices';
+
 export const VOICES = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'tom'] as const;
 
 export type Voice = (typeof VOICES)[number];
@@ -32,9 +34,15 @@ export function synthPitchLabel(index: number): string {
   return `${name}${Math.floor(midi / 12) - 1}`;
 }
 
+export interface SynthLine {
+  waveform: SynthWaveform;
+  cutoff: number;
+  notes: boolean[][];
+}
+
 export interface Pattern {
   drums: Record<Voice, boolean[]>;
-  synth: boolean[][];
+  lines: SynthLine[];
 }
 
 export interface Preset {
@@ -54,12 +62,20 @@ function emptyDrums(steps: number): Record<Voice, boolean[]> {
   };
 }
 
-function emptySynth(steps: number): boolean[][] {
-  return SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false));
+export function createSynthLine(
+  steps: number,
+  waveform: SynthWaveform = SYNTH_DEFAULT_WAVEFORM,
+  cutoff: number = SYNTH_DEFAULT_CUTOFF,
+): SynthLine {
+  return {
+    waveform,
+    cutoff,
+    notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
+  };
 }
 
 export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
-  return { drums: emptyDrums(steps), synth: emptySynth(steps) };
+  return { drums: emptyDrums(steps), lines: [createSynthLine(steps)] };
 }
 
 export const PRESETS: Preset[] = [
@@ -116,8 +132,12 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
   for (const voice of VOICES) {
     drums[voice] = fitRowState(pattern.drums[voice], steps);
   }
-  const synth = SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(pattern.synth[pitchIndex], steps));
-  return { drums, synth };
+  const lines = pattern.lines.map((line) => ({
+    waveform: line.waveform,
+    cutoff: line.cutoff,
+    notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
+  }));
+  return { drums, lines };
 }
 
 export function toggleDrumStep(pattern: Pattern, voice: Voice, step: number): void {
@@ -127,9 +147,29 @@ export function toggleDrumStep(pattern: Pattern, voice: Voice, step: number): vo
   }
 }
 
-export function toggleSynthStep(pattern: Pattern, pitchIndex: number, step: number): void {
-  const row = pattern.synth[pitchIndex];
+export function toggleSynthStep(
+  pattern: Pattern,
+  lineIndex: number,
+  pitchIndex: number,
+  step: number,
+): void {
+  const row = pattern.lines[lineIndex]?.notes[pitchIndex];
   if (row && step >= 0 && step < row.length) {
     row[step] = !row[step];
+  }
+}
+
+export function addSynthLine(pattern: Pattern, steps: number): SynthLine {
+  const line = createSynthLine(steps);
+  pattern.lines.push(line);
+  return line;
+}
+
+export function removeSynthLine(pattern: Pattern, lineIndex: number): void {
+  if (pattern.lines.length <= 1) {
+    return;
+  }
+  if (lineIndex >= 0 && lineIndex < pattern.lines.length) {
+    pattern.lines.splice(lineIndex, 1);
   }
 }
