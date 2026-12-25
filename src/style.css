@@ -271,7 +271,11 @@ button {
 }
 
 .corner {
+  position: sticky;
+  left: 0;
+  z-index: 2;
   min-height: 1px;
+  background: var(--panel);
 }
 
 .step-number {
@@ -282,6 +286,12 @@ button {
 }
 
 .row-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding-right: 4px;
+  background: var(--panel);
+  box-shadow: 4px 0 0 var(--panel);
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text);
@@ -289,9 +299,9 @@ button {
 }
 
 .row-preview {
-  padding: 0;
+  padding: 0 4px 0 0;
   border: none;
-  background: transparent;
+  background: var(--panel);
   text-align: left;
 }
 
