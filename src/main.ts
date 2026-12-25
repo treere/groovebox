@@ -282,6 +282,7 @@ function renderLineTabs(): void {
     button.dataset.line = String(index);
     button.setAttribute('aria-pressed', String(index === activeLine));
     button.classList.toggle('active', index === activeLine);
+    button.classList.toggle('muted', pattern.lines[index]?.muted ?? false);
     button.addEventListener('click', () => selectLine(index));
     lineTabs.append(button);
   });
@@ -291,6 +292,14 @@ function renderLineTabs(): void {
   addButton.textContent = '+ Add';
   addButton.addEventListener('click', addLine);
   lineTabs.append(addButton);
+  const muteButton = document.createElement('button');
+  muteButton.type = 'button';
+  muteButton.className = 'synth-tab synth-mute';
+  muteButton.textContent = 'Mute';
+  muteButton.setAttribute('aria-pressed', String(currentLine().muted));
+  muteButton.classList.toggle('active', currentLine().muted);
+  muteButton.addEventListener('click', toggleMute);
+  lineTabs.append(muteButton);
   const removeButton = document.createElement('button');
   removeButton.type = 'button';
   removeButton.className = 'synth-tab synth-remove';
@@ -318,6 +327,12 @@ function selectLine(index: number): void {
 function addLine(): void {
   addSynthLine(pattern, steps);
   activeLine = pattern.lines.length - 1;
+  refreshSynthLineUi();
+}
+
+function toggleMute(): void {
+  const line = currentLine();
+  line.muted = !line.muted;
   refreshSynthLineUi();
 }
 
@@ -570,6 +585,9 @@ async function ensureAudio(): Promise<AudioState> {
           }
         }
         for (const line of pattern.lines) {
+          if (line.muted) {
+            continue;
+          }
           for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
             if (line.notes[pitch]?.[step]) {
               const midi = SYNTH_PITCHES[pitch];

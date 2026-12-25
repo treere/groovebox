@@ -20,7 +20,8 @@ import {
 import { SYNTH_MAX_CUTOFF, SYNTH_MIN_CUTOFF, type SynthWaveform } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
+const SUPPORTED_VERSIONS = [1, 2];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -62,7 +63,11 @@ function isWaveform(value: unknown): value is SynthWaveform {
 }
 
 export function parseSession(data: unknown): SavedSession | null {
-  if (!isRecord(data) || data.version !== STORAGE_VERSION) {
+  if (
+    !isRecord(data) ||
+    typeof data.version !== 'number' ||
+    !SUPPORTED_VERSIONS.includes(data.version)
+  ) {
     return null;
   }
   if (!isStepCount(data.steps)) {
@@ -108,9 +113,17 @@ export function parseSession(data: unknown): SavedSession | null {
       }
       notes.push([...noteRow]);
     }
+    let muted = false;
+    if (lineRaw.muted !== undefined) {
+      if (typeof lineRaw.muted !== 'boolean') {
+        return null;
+      }
+      muted = lineRaw.muted;
+    }
     lines.push({
       waveform: lineRaw.waveform,
       cutoff: clamp(lineRaw.cutoff, SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF),
+      muted,
       notes,
     });
   }

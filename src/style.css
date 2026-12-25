@@ -236,8 +236,19 @@ button {
   font-weight: 700;
 }
 
+.synth-tab.muted {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
 .synth-tab.synth-add {
   border-style: dashed;
+}
+
+.synth-tab.synth-mute.active {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.16);
+  color: #ffd7e0;
 }
 
 .synth-controls {

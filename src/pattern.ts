@@ -37,6 +37,7 @@ export function synthPitchLabel(index: number): string {
 export interface SynthLine {
   waveform: SynthWaveform;
   cutoff: number;
+  muted: boolean;
   notes: boolean[][];
 }
 
@@ -70,6 +71,7 @@ export function createSynthLine(
   return {
     waveform,
     cutoff,
+    muted: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
   };
 }
@@ -135,6 +137,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
   const lines = pattern.lines.map((line) => ({
     waveform: line.waveform,
     cutoff: line.cutoff,
+    muted: line.muted,
     notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
   }));
   return { drums, lines };
