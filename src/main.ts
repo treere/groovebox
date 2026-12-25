@@ -3,6 +3,8 @@ import {
   addSynthLine,
   DEFAULT_STEPS,
   emptyPattern,
+  MAX_SYNTH_OCTAVE,
+  MIN_SYNTH_OCTAVE,
   PRESETS,
   presetDrums,
   removeSynthLine,
@@ -31,8 +33,11 @@ import {
 import { loadSession, saveSession } from './storage';
 import {
   SYNTH_DEFAULT_CUTOFF,
+  SYNTH_DEFAULT_DECAY,
   SYNTH_MAX_CUTOFF,
+  SYNTH_MAX_DECAY,
   SYNTH_MIN_CUTOFF,
+  SYNTH_MIN_DECAY,
   type SynthWaveform,
   triggerSynth,
   triggerVoice,
@@ -250,6 +255,53 @@ cutoffInput.addEventListener('input', () => {
   persist();
 });
 
+const octaveSelect = document.createElement('select');
+octaveSelect.setAttribute('aria-label', 'Synth octave');
+for (let octave = MIN_SYNTH_OCTAVE; octave <= MAX_SYNTH_OCTAVE; octave++) {
+  const option = document.createElement('option');
+  option.value = String(octave);
+  option.textContent = octave > 0 ? `+${octave}` : String(octave);
+  octaveSelect.append(option);
+}
+const octaveGroup = document.createElement('label');
+octaveGroup.className = 'control';
+const octaveLabel = document.createElement('span');
+octaveLabel.className = 'control-label';
+octaveLabel.textContent = 'Octave';
+octaveGroup.append(octaveLabel, octaveSelect);
+synthControls.append(octaveGroup);
+
+octaveSelect.addEventListener('change', () => {
+  const value = clamp(Math.round(Number(octaveSelect.value)), MIN_SYNTH_OCTAVE, MAX_SYNTH_OCTAVE);
+  currentLine().octave = value;
+  buildGrids();
+  persist();
+});
+
+const decayInput = document.createElement('input');
+decayInput.type = 'range';
+decayInput.min = String(SYNTH_MIN_DECAY * 1000);
+decayInput.max = String(SYNTH_MAX_DECAY * 1000);
+decayInput.step = '10';
+decayInput.value = String(SYNTH_DEFAULT_DECAY * 1000);
+decayInput.setAttribute('aria-label', 'Synth decay');
+const decayReadout = document.createElement('output');
+decayReadout.textContent = `${SYNTH_DEFAULT_DECAY.toFixed(2)} s`;
+const decayGroup = document.createElement('label');
+decayGroup.className = 'control';
+const decayLabel = document.createElement('span');
+decayLabel.className = 'control-label';
+decayLabel.textContent = 'Decay';
+decayGroup.append(decayLabel, decayInput, decayReadout);
+synthControls.append(decayGroup);
+
+decayInput.addEventListener('input', () => {
+  const value = clamp(Number(decayInput.value) / 1000, SYNTH_MIN_DECAY, SYNTH_MAX_DECAY);
+  currentLine().decay = value;
+  decayReadout.textContent = `${value.toFixed(2)} s`;
+  persist();
+});
+
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll';
 synthSection.section.append(synthScroll);
@@ -270,6 +322,9 @@ function syncSynthControls(): void {
   waveformSelect.value = line.waveform;
   cutoffInput.value = String(line.cutoff);
   cutoffReadout.textContent = `${Math.round(line.cutoff)} Hz`;
+  octaveSelect.value = String(line.octave);
+  decayInput.value = String(Math.round(line.decay * 1000));
+  decayReadout.textContent = `${line.decay.toFixed(2)} s`;
 }
 
 function renderLineTabs(): void {
@@ -456,14 +511,15 @@ function buildGrids(): void {
   }
 
   synthCells = SYNTH_PITCHES.map(() => []);
+  const viewOctave = currentLine().octave;
   for (let pitch = SYNTH_PITCHES.length - 1; pitch >= 0; pitch--) {
     const midi = SYNTH_PITCHES[pitch];
     const rowLabel = document.createElement('button');
     rowLabel.type = 'button';
     rowLabel.className = 'row-label row-preview';
-    rowLabel.textContent = synthPitchLabel(pitch);
-    rowLabel.title = `Preview ${synthPitchLabel(pitch)}`;
-    rowLabel.setAttribute('aria-label', `Preview ${synthPitchLabel(pitch)}`);
+    rowLabel.textContent = synthPitchLabel(pitch, viewOctave);
+    rowLabel.title = `Preview ${synthPitchLabel(pitch, viewOctave)}`;
+    rowLabel.setAttribute('aria-label', `Preview ${synthPitchLabel(pitch, viewOctave)}`);
     if (midi !== undefined) {
       rowLabel.addEventListener('click', () => previewSynth(midi));
     }
@@ -477,7 +533,10 @@ function buildGrids(): void {
       cell.dataset.pitch = String(pitch);
       cell.dataset.step = String(step);
       cell.setAttribute('aria-pressed', 'false');
-      cell.setAttribute('aria-label', `Synth ${synthPitchLabel(pitch)} step ${stepLabel(step)}`);
+      cell.setAttribute(
+        'aria-label',
+        `Synth ${synthPitchLabel(pitch, viewOctave)} step ${stepLabel(step)}`,
+      );
       if (step % 4 === 0) {
         cell.classList.add('beat');
       }
@@ -566,7 +625,11 @@ function previewDrum(voice: Voice): void {
 function previewSynth(midi: number): void {
   const line = currentLine();
   void previewSound((ctx, master, time) =>
-    triggerSynth(ctx, master, midi, time, { waveform: line.waveform, cutoff: line.cutoff }),
+    triggerSynth(ctx, master, midi + 12 * line.octave, time, {
+      waveform: line.waveform,
+      cutoff: line.cutoff,
+      decay: line.decay,
+    }),
   );
 }
 
@@ -592,9 +655,10 @@ async function ensureAudio(): Promise<AudioState> {
             if (line.notes[pitch]?.[step]) {
               const midi = SYNTH_PITCHES[pitch];
               if (midi !== undefined) {
-                triggerSynth(ctx, master, midi, time, {
+                triggerSynth(ctx, master, midi + 12 * line.octave, time, {
                   waveform: line.waveform,
                   cutoff: line.cutoff,
+                  decay: line.decay,
                 });
               }
             }

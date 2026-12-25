@@ -8,12 +8,16 @@ export type SynthWaveform = 'sine' | 'triangle' | 'sawtooth' | 'square';
 export interface SynthParams {
   waveform: SynthWaveform;
   cutoff: number;
+  decay: number;
 }
 
 export const SYNTH_MIN_CUTOFF = 200;
 export const SYNTH_MAX_CUTOFF = 8000;
 export const SYNTH_DEFAULT_CUTOFF = 1200;
 export const SYNTH_DEFAULT_WAVEFORM: SynthWaveform = 'sawtooth';
+export const SYNTH_MIN_DECAY = 0.05;
+export const SYNTH_MAX_DECAY = 1.2;
+export const SYNTH_DEFAULT_DECAY = 0.25;
 
 export function midiToFrequency(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
@@ -167,12 +171,13 @@ export function triggerSynth(
   );
   filter.Q.setValueAtTime(0.7, time);
 
+  const decay = Math.min(SYNTH_MAX_DECAY, Math.max(SYNTH_MIN_DECAY, params.decay));
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(0.25, time + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
 
   osc.connect(filter).connect(gain).connect(output);
   osc.start(time);
-  osc.stop(time + 0.3);
+  osc.stop(time + decay + 0.05);
 }

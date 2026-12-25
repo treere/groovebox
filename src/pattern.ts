@@ -1,4 +1,9 @@
-import { SYNTH_DEFAULT_CUTOFF, SYNTH_DEFAULT_WAVEFORM, type SynthWaveform } from './voices';
+import {
+  SYNTH_DEFAULT_CUTOFF,
+  SYNTH_DEFAULT_DECAY,
+  SYNTH_DEFAULT_WAVEFORM,
+  type SynthWaveform,
+} from './voices';
 
 export const VOICES = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'tom'] as const;
 
@@ -25,18 +30,25 @@ export const SYNTH_PITCHES: readonly number[] = [60, 61, 62, 63, 64, 65, 66, 67,
 
 export const SYNTH_PITCH_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-export function synthPitchLabel(index: number): string {
+export function synthPitchLabel(index: number, octave = 0): string {
   const midi = SYNTH_PITCHES[index];
   if (midi === undefined) {
     return '';
   }
-  const name = SYNTH_PITCH_NAMES[index % 12] ?? '';
-  return `${name}${Math.floor(midi / 12) - 1}`;
+  const shifted = midi + 12 * octave;
+  const name = SYNTH_PITCH_NAMES[shifted % 12] ?? '';
+  return `${name}${Math.floor(shifted / 12) - 1}`;
 }
+
+export const MIN_SYNTH_OCTAVE = -2;
+export const MAX_SYNTH_OCTAVE = 2;
+export const DEFAULT_SYNTH_OCTAVE = 0;
 
 export interface SynthLine {
   waveform: SynthWaveform;
   cutoff: number;
+  octave: number;
+  decay: number;
   muted: boolean;
   notes: boolean[][];
 }
@@ -67,10 +79,14 @@ export function createSynthLine(
   steps: number,
   waveform: SynthWaveform = SYNTH_DEFAULT_WAVEFORM,
   cutoff: number = SYNTH_DEFAULT_CUTOFF,
+  octave: number = DEFAULT_SYNTH_OCTAVE,
+  decay: number = SYNTH_DEFAULT_DECAY,
 ): SynthLine {
   return {
     waveform,
     cutoff,
+    octave,
+    decay,
     muted: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
   };
@@ -137,6 +153,8 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
   const lines = pattern.lines.map((line) => ({
     waveform: line.waveform,
     cutoff: line.cutoff,
+    octave: line.octave,
+    decay: line.decay,
     muted: line.muted,
     notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
   }));

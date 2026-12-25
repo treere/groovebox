@@ -1,6 +1,9 @@
 import {
   DEFAULT_STEPS,
+  DEFAULT_SYNTH_OCTAVE,
   emptyPattern,
+  MAX_SYNTH_OCTAVE,
+  MIN_SYNTH_OCTAVE,
   type Pattern,
   STEP_COUNTS,
   type StepCount,
@@ -17,11 +20,18 @@ import {
   MIN_BPM,
   MIN_SWING,
 } from './scheduler';
-import { SYNTH_MAX_CUTOFF, SYNTH_MIN_CUTOFF, type SynthWaveform } from './voices';
+import {
+  SYNTH_DEFAULT_DECAY,
+  SYNTH_MAX_CUTOFF,
+  SYNTH_MAX_DECAY,
+  SYNTH_MIN_CUTOFF,
+  SYNTH_MIN_DECAY,
+  type SynthWaveform,
+} from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-const STORAGE_VERSION = 2;
-const SUPPORTED_VERSIONS = [1, 2];
+const STORAGE_VERSION = 3;
+const SUPPORTED_VERSIONS = [1, 2, 3];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -113,6 +123,20 @@ export function parseSession(data: unknown): SavedSession | null {
       }
       notes.push([...noteRow]);
     }
+    let octave = DEFAULT_SYNTH_OCTAVE;
+    if (lineRaw.octave !== undefined) {
+      if (typeof lineRaw.octave !== 'number' || !Number.isFinite(lineRaw.octave)) {
+        return null;
+      }
+      octave = clamp(Math.round(lineRaw.octave), MIN_SYNTH_OCTAVE, MAX_SYNTH_OCTAVE);
+    }
+    let decay = SYNTH_DEFAULT_DECAY;
+    if (lineRaw.decay !== undefined) {
+      if (typeof lineRaw.decay !== 'number' || !Number.isFinite(lineRaw.decay)) {
+        return null;
+      }
+      decay = clamp(lineRaw.decay, SYNTH_MIN_DECAY, SYNTH_MAX_DECAY);
+    }
     let muted = false;
     if (lineRaw.muted !== undefined) {
       if (typeof lineRaw.muted !== 'boolean') {
@@ -123,6 +147,8 @@ export function parseSession(data: unknown): SavedSession | null {
     lines.push({
       waveform: lineRaw.waveform,
       cutoff: clamp(lineRaw.cutoff, SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF),
+      octave,
+      decay,
       muted,
       notes,
     });
