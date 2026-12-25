@@ -145,7 +145,49 @@ bpmInput.value = String(saved?.bpm ?? DEFAULT_BPM);
 bpmInput.setAttribute('aria-label', 'Tempo in BPM');
 const bpmReadout = document.createElement('output');
 bpmReadout.textContent = `${saved?.bpm ?? DEFAULT_BPM} BPM`;
-makeControl('Tempo', bpmInput, bpmReadout);
+const tempoGroup = makeControl('Tempo', bpmInput, bpmReadout);
+
+const tapButton = document.createElement('button');
+tapButton.type = 'button';
+tapButton.className = 'tap-button';
+tapButton.textContent = 'Tap';
+tapButton.title = 'Tap tempo';
+tapButton.setAttribute('aria-label', 'Tap tempo');
+tempoGroup.append(tapButton);
+
+const tapTimes: number[] = [];
+const TAP_RESET_MS = 2000;
+const TAP_HISTORY = 5;
+
+function applyTempoFromTap(bpm: number): void {
+  const value = Math.round(clamp(bpm, MIN_BPM, MAX_BPM));
+  bpmInput.value = String(value);
+  bpmReadout.textContent = `${value} BPM`;
+  audio?.scheduler.setBpm(value);
+  persist();
+}
+
+tapButton.addEventListener('click', () => {
+  const now = performance.now();
+  const last = tapTimes[tapTimes.length - 1];
+  if (last !== undefined && now - last > TAP_RESET_MS) {
+    tapTimes.length = 0;
+  }
+  tapTimes.push(now);
+  if (tapTimes.length > TAP_HISTORY) {
+    tapTimes.shift();
+  }
+  if (tapTimes.length >= 2) {
+    let total = 0;
+    for (let i = 1; i < tapTimes.length; i++) {
+      total += (tapTimes[i] ?? 0) - (tapTimes[i - 1] ?? 0);
+    }
+    const average = total / (tapTimes.length - 1);
+    if (average > 0) {
+      applyTempoFromTap(60000 / average);
+    }
+  }
+});
 
 const swingInput = document.createElement('input');
 swingInput.type = 'range';

@@ -125,6 +125,20 @@ button {
   background: var(--cell-hover);
 }
 
+.tap-button {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  font-size: 0.72rem;
+}
+
+.tap-button:hover {
+  background: var(--cell-hover);
+}
+
 .control {
   display: flex;
   flex-direction: column;
