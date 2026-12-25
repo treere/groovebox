@@ -28,6 +28,7 @@ import {
   MIN_SWING,
   Scheduler,
 } from './scheduler';
+import { loadSession, saveSession } from './storage';
 import {
   SYNTH_DEFAULT_CUTOFF,
   SYNTH_MAX_CUTOFF,
@@ -43,9 +44,10 @@ interface AudioState {
   scheduler: Scheduler;
 }
 
-let steps: StepCount = DEFAULT_STEPS;
-let pattern = emptyPattern(steps);
-let activeLine = 0;
+const saved = loadSession();
+let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
+let pattern = saved?.pattern ?? emptyPattern(steps);
+let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 0;
 let audio: AudioState | null = null;
 let playing = false;
 
@@ -100,10 +102,10 @@ bpmInput.type = 'range';
 bpmInput.min = String(MIN_BPM);
 bpmInput.max = String(MAX_BPM);
 bpmInput.step = '1';
-bpmInput.value = String(DEFAULT_BPM);
+bpmInput.value = String(saved?.bpm ?? DEFAULT_BPM);
 bpmInput.setAttribute('aria-label', 'Tempo in BPM');
 const bpmReadout = document.createElement('output');
-bpmReadout.textContent = `${DEFAULT_BPM} BPM`;
+bpmReadout.textContent = `${saved?.bpm ?? DEFAULT_BPM} BPM`;
 makeControl('Tempo', bpmInput, bpmReadout);
 
 const swingInput = document.createElement('input');
@@ -111,10 +113,10 @@ swingInput.type = 'range';
 swingInput.min = String(MIN_SWING);
 swingInput.max = String(MAX_SWING);
 swingInput.step = '1';
-swingInput.value = String(DEFAULT_SWING);
+swingInput.value = String(saved?.swing ?? DEFAULT_SWING);
 swingInput.setAttribute('aria-label', 'Swing percentage');
 const swingReadout = document.createElement('output');
-swingReadout.textContent = `${DEFAULT_SWING}%`;
+swingReadout.textContent = `${saved?.swing ?? DEFAULT_SWING}%`;
 makeControl('Swing', swingInput, swingReadout);
 
 const stepsGroup = document.createElement('div');
@@ -160,6 +162,7 @@ for (const preset of PRESETS) {
   button.addEventListener('click', () => {
     pattern = { drums: presetDrums(preset, steps), lines: pattern.lines };
     syncAll();
+    persist();
   });
   presetRow.append(button);
 }
@@ -211,6 +214,7 @@ for (const waveform of ['sine', 'triangle', 'sawtooth', 'square'] as const) {
 }
 waveformSelect.addEventListener('change', () => {
   currentLine().waveform = waveformSelect.value as SynthWaveform;
+  persist();
 });
 const waveformGroup = document.createElement('label');
 waveformGroup.className = 'control';
@@ -241,6 +245,7 @@ cutoffInput.addEventListener('input', () => {
   const value = clamp(Number(cutoffInput.value), SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF);
   currentLine().cutoff = value;
   cutoffReadout.textContent = `${Math.round(value)} Hz`;
+  persist();
 });
 
 const synthScroll = document.createElement('div');
@@ -297,6 +302,7 @@ function refreshSynthLineUi(): void {
   renderLineTabs();
   syncSynthControls();
   buildGrids();
+  persist();
 }
 
 function selectLine(index: number): void {
@@ -423,6 +429,7 @@ function buildGrids(): void {
         if (pattern.drums[activeVoice][activeStep]) {
           previewDrum(activeVoice);
         }
+        persist();
       });
       drumGrid.append(cell);
       rowCells.push(cell);
@@ -468,6 +475,7 @@ function buildGrids(): void {
             previewSynth(midi);
           }
         }
+        persist();
       });
       synthGrid.append(cell);
       rowCells.push(cell);
@@ -495,6 +503,7 @@ function changeSteps(next: StepCount): void {
   audio?.scheduler.setSteps(steps);
   updateStepCountButtons();
   buildGrids();
+  persist();
 }
 
 function setPlayhead(step: number): void {
@@ -520,6 +529,10 @@ function currentBpm(): number {
 
 function currentSwing(): number {
   return clamp(Number(swingInput.value), MIN_SWING, MAX_SWING);
+}
+
+function persist(): void {
+  saveSession({ steps, bpm: currentBpm(), swing: currentSwing(), activeLine, pattern });
 }
 
 async function previewSound(
@@ -607,12 +620,14 @@ bpmInput.addEventListener('input', () => {
   const value = currentBpm();
   bpmReadout.textContent = `${value} BPM`;
   audio?.scheduler.setBpm(value);
+  persist();
 });
 
 swingInput.addEventListener('input', () => {
   const value = currentSwing();
   swingReadout.textContent = `${value}%`;
   audio?.scheduler.setSwing(value);
+  persist();
 });
 
 function frame(): void {
