@@ -394,9 +394,13 @@ function buildGrids(): void {
 
   drumCells = [];
   for (const voice of VOICES) {
-    const rowLabel = document.createElement('div');
-    rowLabel.className = 'row-label';
+    const rowLabel = document.createElement('button');
+    rowLabel.type = 'button';
+    rowLabel.className = 'row-label row-preview';
     rowLabel.textContent = VOICE_LABELS[voice];
+    rowLabel.title = `Preview ${VOICE_LABELS[voice]}`;
+    rowLabel.setAttribute('aria-label', `Preview ${VOICE_LABELS[voice]}`);
+    rowLabel.addEventListener('click', () => previewDrum(voice));
     drumGrid.append(rowLabel);
 
     const rowCells: HTMLButtonElement[] = [];
@@ -416,6 +420,9 @@ function buildGrids(): void {
         const activeStep = Number(cell.dataset.step);
         toggleDrumStep(pattern, activeVoice, activeStep);
         syncDrumCell(activeVoice, activeStep);
+        if (pattern.drums[activeVoice][activeStep]) {
+          previewDrum(activeVoice);
+        }
       });
       drumGrid.append(cell);
       rowCells.push(cell);
@@ -426,9 +433,16 @@ function buildGrids(): void {
 
   synthCells = SYNTH_PITCHES.map(() => []);
   for (let pitch = SYNTH_PITCHES.length - 1; pitch >= 0; pitch--) {
-    const rowLabel = document.createElement('div');
-    rowLabel.className = 'row-label';
+    const midi = SYNTH_PITCHES[pitch];
+    const rowLabel = document.createElement('button');
+    rowLabel.type = 'button';
+    rowLabel.className = 'row-label row-preview';
     rowLabel.textContent = synthPitchLabel(pitch);
+    rowLabel.title = `Preview ${synthPitchLabel(pitch)}`;
+    rowLabel.setAttribute('aria-label', `Preview ${synthPitchLabel(pitch)}`);
+    if (midi !== undefined) {
+      rowLabel.addEventListener('click', () => previewSynth(midi));
+    }
     synthGrid.append(rowLabel);
 
     const rowCells: HTMLButtonElement[] = [];
@@ -448,6 +462,12 @@ function buildGrids(): void {
         const clickedStep = Number(cell.dataset.step);
         toggleSynthStep(pattern, activeLine, clickedPitch, clickedStep);
         syncSynthCell(clickedPitch, clickedStep);
+        if (currentLine().notes[clickedPitch]?.[clickedStep]) {
+          const midi = SYNTH_PITCHES[clickedPitch];
+          if (midi !== undefined) {
+            previewSynth(midi);
+          }
+        }
       });
       synthGrid.append(cell);
       rowCells.push(cell);
@@ -500,6 +520,24 @@ function currentBpm(): number {
 
 function currentSwing(): number {
   return clamp(Number(swingInput.value), MIN_SWING, MAX_SWING);
+}
+
+async function previewSound(
+  play: (ctx: AudioContext, master: GainNode, time: number) => void,
+): Promise<void> {
+  const state = await ensureAudio();
+  play(state.ctx, state.master, state.ctx.currentTime + 0.01);
+}
+
+function previewDrum(voice: Voice): void {
+  void previewSound((ctx, master, time) => triggerVoice(ctx, master, voice, time));
+}
+
+function previewSynth(midi: number): void {
+  const line = currentLine();
+  void previewSound((ctx, master, time) =>
+    triggerSynth(ctx, master, midi, time, { waveform: line.waveform, cutoff: line.cutoff }),
+  );
 }
 
 async function ensureAudio(): Promise<AudioState> {

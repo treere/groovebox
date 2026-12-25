@@ -277,6 +277,21 @@ button {
   white-space: nowrap;
 }
 
+.row-preview {
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+
+.row-preview:hover {
+  color: var(--accent);
+}
+
+.synth-grid .row-preview:hover {
+  color: var(--accent-2);
+}
+
 .step {
   aspect-ratio: 1;
   min-width: 34px;
