@@ -161,6 +161,27 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
   return { drums, lines };
 }
 
+export function clonePattern(source: Pattern): Pattern {
+  return {
+    drums: {
+      kick: [...source.drums.kick],
+      snare: [...source.drums.snare],
+      clap: [...source.drums.clap],
+      closedHat: [...source.drums.closedHat],
+      openHat: [...source.drums.openHat],
+      tom: [...source.drums.tom],
+    },
+    lines: source.lines.map((line) => ({
+      waveform: line.waveform,
+      cutoff: line.cutoff,
+      octave: line.octave,
+      decay: line.decay,
+      muted: line.muted,
+      notes: line.notes.map((row) => [...row]),
+    })),
+  };
+}
+
 export function toggleDrumStep(pattern: Pattern, voice: Voice, step: number): void {
   const row = pattern.drums[voice];
   if (step >= 0 && step < row.length) {

@@ -1,10 +1,12 @@
 import './style.css';
 import {
   addSynthLine,
+  clonePattern,
   DEFAULT_STEPS,
   emptyPattern,
   MAX_SYNTH_OCTAVE,
   MIN_SYNTH_OCTAVE,
+  type Pattern,
   PRESETS,
   presetDrums,
   removeSynthLine,
@@ -49,12 +51,22 @@ interface AudioState {
   scheduler: Scheduler;
 }
 
+interface Snapshot {
+  steps: StepCount;
+  pattern: Pattern;
+  activeLine: number;
+}
+
+const HISTORY_LIMIT = 50;
+
 const saved = loadSession();
 let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
 let pattern = saved?.pattern ?? emptyPattern(steps);
 let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 0;
 let audio: AudioState | null = null;
 let playing = false;
+const undoStack: Snapshot[] = [];
+let redoStack: Snapshot[] = [];
 
 const root = document.querySelector<HTMLDivElement>('#app');
 if (!root) {
@@ -85,6 +97,25 @@ playButton.title = 'Play / Stop (Space)';
 playButton.setAttribute('aria-keyshortcuts', 'Space');
 playButton.textContent = 'Play';
 controls.append(playButton);
+
+const undoButton = document.createElement('button');
+undoButton.type = 'button';
+undoButton.className = 'history-button';
+undoButton.textContent = 'Undo';
+undoButton.title = 'Undo (Ctrl+Z)';
+undoButton.disabled = true;
+controls.append(undoButton);
+
+const redoButton = document.createElement('button');
+redoButton.type = 'button';
+redoButton.className = 'history-button';
+redoButton.textContent = 'Redo';
+redoButton.title = 'Redo (Ctrl+Shift+Z)';
+redoButton.disabled = true;
+controls.append(redoButton);
+
+undoButton.addEventListener('click', () => undo());
+redoButton.addEventListener('click', () => redo());
 
 function makeControl(
   labelText: string,
@@ -167,6 +198,7 @@ for (const preset of PRESETS) {
   button.className = 'preset';
   button.textContent = preset.name;
   button.addEventListener('click', () => {
+    recordHistory();
     pattern = { drums: presetDrums(preset, steps), lines: pattern.lines };
     syncAll();
     persist();
@@ -380,12 +412,14 @@ function selectLine(index: number): void {
 }
 
 function addLine(): void {
+  recordHistory();
   addSynthLine(pattern, steps);
   activeLine = pattern.lines.length - 1;
   refreshSynthLineUi();
 }
 
 function toggleMute(): void {
+  recordHistory();
   const line = currentLine();
   line.muted = !line.muted;
   refreshSynthLineUi();
@@ -395,6 +429,7 @@ function removeLine(): void {
   if (pattern.lines.length <= 1) {
     return;
   }
+  recordHistory();
   removeSynthLine(pattern, activeLine);
   activeLine = Math.min(activeLine, pattern.lines.length - 1);
   refreshSynthLineUi();
@@ -496,6 +531,7 @@ function buildGrids(): void {
       cell.addEventListener('click', () => {
         const activeVoice = cell.dataset.voice as Voice;
         const activeStep = Number(cell.dataset.step);
+        recordHistory();
         toggleDrumStep(pattern, activeVoice, activeStep);
         syncDrumCell(activeVoice, activeStep);
         if (pattern.drums[activeVoice][activeStep]) {
@@ -543,6 +579,7 @@ function buildGrids(): void {
       cell.addEventListener('click', () => {
         const clickedPitch = Number(cell.dataset.pitch);
         const clickedStep = Number(cell.dataset.step);
+        recordHistory();
         toggleSynthStep(pattern, activeLine, clickedPitch, clickedStep);
         syncSynthCell(clickedPitch, clickedStep);
         if (currentLine().notes[clickedPitch]?.[clickedStep]) {
@@ -574,6 +611,7 @@ function changeSteps(next: StepCount): void {
   if (next === steps) {
     return;
   }
+  recordHistory();
   steps = next;
   pattern = resizePattern(pattern, steps);
   audio?.scheduler.setSteps(steps);
@@ -609,6 +647,55 @@ function currentSwing(): number {
 
 function persist(): void {
   saveSession({ steps, bpm: currentBpm(), swing: currentSwing(), activeLine, pattern });
+}
+
+function snapshot(): Snapshot {
+  return { steps, pattern: clonePattern(pattern), activeLine };
+}
+
+function updateHistoryButtons(): void {
+  undoButton.disabled = undoStack.length === 0;
+  redoButton.disabled = redoStack.length === 0;
+}
+
+function recordHistory(): void {
+  undoStack.push(snapshot());
+  if (undoStack.length > HISTORY_LIMIT) {
+    undoStack.shift();
+  }
+  redoStack = [];
+  updateHistoryButtons();
+}
+
+function restoreSnapshot(target: Snapshot): void {
+  steps = target.steps;
+  pattern = clonePattern(target.pattern);
+  activeLine = Math.min(target.activeLine, pattern.lines.length - 1);
+  audio?.scheduler.setSteps(steps);
+  updateStepCountButtons();
+  renderLineTabs();
+  syncSynthControls();
+  buildGrids();
+  persist();
+  updateHistoryButtons();
+}
+
+function undo(): void {
+  const previous = undoStack.pop();
+  if (!previous) {
+    return;
+  }
+  redoStack.push(snapshot());
+  restoreSnapshot(previous);
+}
+
+function redo(): void {
+  const next = redoStack.pop();
+  if (!next) {
+    return;
+  }
+  undoStack.push(snapshot());
+  restoreSnapshot(next);
 }
 
 async function previewSound(
@@ -705,18 +792,33 @@ playButton.addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (event) => {
-  if (event.code !== 'Space' && event.key !== ' ') {
-    return;
-  }
-  if (event.repeat) {
-    event.preventDefault();
-    return;
-  }
   const target = event.target;
   if (
     target instanceof Element &&
     target.closest('input, select, textarea, [contenteditable="true"]')
   ) {
+    return;
+  }
+  const modifier = event.ctrlKey || event.metaKey;
+  if (modifier && event.key.toLowerCase() === 'z') {
+    event.preventDefault();
+    if (event.shiftKey) {
+      redo();
+    } else {
+      undo();
+    }
+    return;
+  }
+  if (modifier && event.key.toLowerCase() === 'y') {
+    event.preventDefault();
+    redo();
+    return;
+  }
+  if (event.code !== 'Space' && event.key !== ' ') {
+    return;
+  }
+  if (event.repeat) {
+    event.preventDefault();
     return;
   }
   event.preventDefault();

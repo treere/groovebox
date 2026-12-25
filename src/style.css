@@ -108,6 +108,23 @@ button {
   color: #f6f2ff;
 }
 
+.history-button {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  font-size: 0.8rem;
+}
+
+.history-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.history-button:hover:not(:disabled) {
+  background: var(--cell-hover);
+}
+
 .control {
   display: flex;
   flex-direction: column;
