@@ -1,0 +1,50 @@
+# Spec Delta
+
+## Purpose
+
+Keeps the current pattern, synth lines, transport settings and length across reloads so
+a session is never lost when the page is closed.
+
+## ADDED Requirements
+
+### Requirement: Session autosave and restore
+
+The app SHALL save the editable session to browser local storage after every change and
+restore it on the next load. The saved session SHALL include the step count, the drum
+pattern, every synth line with its notes, waveform and cutoff, the selected synth line,
+the tempo and the swing value.
+
+#### Scenario: Restore after reload
+
+- **WHEN** the user changes steps, notes, a synth line parameter or tempo and reloads the
+  page
+- **THEN** the same step count, drum and synth notes, waveform, cutoff, selected line,
+  tempo and swing are shown again
+
+#### Scenario: Synth lines survive reload
+
+- **WHEN** the user adds a second synth line with notes and custom settings and reloads
+- **THEN** both lines are restored with their own notes, waveform and cutoff and the same
+  line is selected
+
+#### Scenario: Saved while stopped
+
+- **WHEN** the user edits while playback is stopped or running
+- **THEN** the change is persisted without a save action
+
+### Requirement: Safe fallback on invalid storage
+
+When local storage is empty, unreadable or holds data that does not match the expected
+shape, the app SHALL start with default settings and an empty pattern instead of failing.
+
+#### Scenario: Corrupt stored payload
+
+- **WHEN** the stored value is malformed JSON or has invalid fields
+- **THEN** the app loads with 16 steps, 120 BPM, 0% swing, empty pattern and a default
+  synth line, with no console errors
+
+#### Scenario: Missing stored payload
+
+- **WHEN** local storage has no entry for the app
+- **THEN** the app starts with the default session without writing anything until the
+  first change
