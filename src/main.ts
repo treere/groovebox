@@ -76,6 +76,8 @@ header.append(controls);
 const playButton = document.createElement('button');
 playButton.type = 'button';
 playButton.className = 'play';
+playButton.title = 'Play / Stop (Space)';
+playButton.setAttribute('aria-keyshortcuts', 'Space');
 playButton.textContent = 'Play';
 controls.append(playButton);
 
@@ -604,7 +606,7 @@ function stopPlayback(): void {
   playButton.classList.remove('is-playing');
 }
 
-playButton.addEventListener('click', async () => {
+async function togglePlayback(): Promise<void> {
   if (playing) {
     stopPlayback();
     return;
@@ -614,6 +616,29 @@ playButton.addEventListener('click', async () => {
   playing = true;
   playButton.textContent = 'Stop';
   playButton.classList.add('is-playing');
+}
+
+playButton.addEventListener('click', () => {
+  void togglePlayback();
+});
+
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'Space' && event.key !== ' ') {
+    return;
+  }
+  if (event.repeat) {
+    event.preventDefault();
+    return;
+  }
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest('input, select, textarea, [contenteditable="true"]')
+  ) {
+    return;
+  }
+  event.preventDefault();
+  void togglePlayback();
 });
 
 bpmInput.addEventListener('input', () => {
