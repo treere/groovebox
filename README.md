@@ -31,16 +31,12 @@ The app is static: `npm run build` emits `dist/` that can be hosted on any stati
 ## Deployment
 
 The site is published on GitHub Pages at https://treere.github.io/groovebox/ from the
-`gh-pages` branch (Vite uses a relative `base` so the same build works locally and under
-the `/groovebox/` path).
-
-```bash
-npm run deploy   # builds, then force-pushes dist/ to the gh-pages branch
-```
-
-`scripts/deploy-pages.sh` creates a temporary git worktree, commits the production build
-to an orphan `gh-pages` branch with `.nojekyll` and pushes it. The `main` branch stays
-source-only; Pages serves the built files from `gh-pages`.
+single `main` branch through GitHub Actions (`.github/workflows/deploy.yml`). On every
+push to `main` the workflow installs dependencies with `npm ci`, runs `npm run check`
+(strict typecheck, Biome lint/format and production build) and publishes `dist/` with the
+official `actions/configure-pages`, `actions/upload-pages-artifact` and
+`actions/deploy-pages` actions. Vite uses a relative `base` so the same build works
+locally and under the `/groovebox/` path.
 
 ## Interface guide
 
