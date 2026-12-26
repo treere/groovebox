@@ -28,6 +28,12 @@ function validSession() {
     { slot: 'a', repeats: 2 },
     { slot: 'c', repeats: 1 },
   ];
+  session.pattern.drumProbability.kick[0] = 50;
+  session.pattern.drumRatchet.kick[0] = 3;
+  session.pattern.drumHumanize.kick[0] = 25;
+  session.pattern.lines[0]!.probability[0]![0] = 40;
+  session.pattern.lines[0]!.ratchet[0]![0] = 2;
+  session.pattern.lines[0]!.humanize[0]![0] = 15;
   return session;
 }
 
@@ -55,6 +61,12 @@ describe('session storage', () => {
       { slot: 'a', repeats: 2 },
       { slot: 'c', repeats: 1 },
     ]);
+    expect(parsed?.pattern.drumProbability.kick[0]).toBe(50);
+    expect(parsed?.pattern.drumRatchet.kick[0]).toBe(3);
+    expect(parsed?.pattern.drumHumanize.kick[0]).toBe(25);
+    expect(parsed?.pattern.lines[0]?.probability[0]?.[0]).toBe(40);
+    expect(parsed?.pattern.lines[0]?.ratchet[0]?.[0]).toBe(2);
+    expect(parsed?.pattern.lines[0]?.humanize[0]?.[0]).toBe(15);
     expect(parsed?.pattern.drumVelocity.kick[0]).toBe(1);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
     expect(parsed?.otherPattern.drums.snare[4]).toBe(true);
@@ -115,6 +127,9 @@ describe('session storage', () => {
     expect(parsed?.pattern.drumSound.kick).toEqual({ tune: 0, decay: 1, tone: 0.5 });
     expect(parsed?.pattern.lines[0]?.filterType).toBe('lowpass');
     expect(parsed?.song).toEqual([]);
+    expect(parsed?.pattern.drumProbability.kick[0]).toBe(100);
+    expect(parsed?.pattern.drumRatchet.kick[0]).toBe(1);
+    expect(parsed?.pattern.drumHumanize.kick[0]).toBe(0);
     expect(parsed?.pattern.drumVelocity.kick.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.drumMix.kick.muted).toBe(false);

@@ -9,6 +9,7 @@ import {
   VOICES,
   velocityGain,
 } from './pattern';
+import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { clamp, stepDuration, swingOffset } from './scheduler';
 import { connectMasterLimiter, createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
@@ -139,21 +140,29 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
           (step % 2 === 1 ? swingOffset(config.bpm, options.swing) : 0);
         for (const voice of VOICES) {
           if (slotPattern.drums[voice][step] && isVoiceAudible(slotPattern, voice)) {
+            const probability = slotPattern.drumProbability?.[voice]?.[step] ?? 100;
+            if (!stepTriggers(probability)) {
+              continue;
+            }
             const level = slotPattern.drumVelocity?.[voice]?.[step] ?? 0;
             const mixVolume = slotPattern.drumMix?.[voice]?.volume ?? 1;
-            triggerVoice(
-              ctx,
-              master,
-              voice,
-              time,
-              velocityGain(level) * mixVolume,
-              slotPattern.drumMix?.[voice]?.pan ?? 0,
-              slotPattern.drumSound?.[voice],
-              {
-                node: reverbInput,
-                gain: slotPattern.drumMix?.[voice]?.reverbSend ?? 0,
-              },
-            );
+            const ratchet = slotPattern.drumRatchet?.[voice]?.[step] ?? 1;
+            const humanize = slotPattern.drumHumanize?.[voice]?.[step] ?? 0;
+            for (const offset of ratchetOffsets(ratchet, stepDuration(config.bpm))) {
+              triggerVoice(
+                ctx,
+                master,
+                voice,
+                time + offset + humanizeOffset(humanize),
+                velocityGain(level) * mixVolume,
+                slotPattern.drumMix?.[voice]?.pan ?? 0,
+                slotPattern.drumSound?.[voice],
+                {
+                  node: reverbInput,
+                  gain: slotPattern.drumMix?.[voice]?.reverbSend ?? 0,
+                },
+              );
+            }
           }
         }
         for (const line of slotPattern.lines) {

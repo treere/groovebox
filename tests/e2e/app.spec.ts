@@ -270,7 +270,7 @@ test('example session JSON files are served by the frontend', async ({ request }
     const response = await request.get(`/examples/${name}.json`);
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.version).toBe(15);
+    expect(body.version).toBe(16);
   }
 });
 
@@ -347,4 +347,39 @@ test('song mode sections add, reorder, persist and replace chain', async ({ page
   await expect(page.locator('select[aria-label="Song section 1 slot"]')).toHaveValue('c');
   await expect(page.locator('select[aria-label="Song section 2 slot"]')).toHaveValue('b');
   await expect(page.locator('input[aria-label="Song section 2 repeats"]')).toHaveValue('2');
+});
+
+test('performance brush stores probability, ratchet and humanize per step', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('details.perf-menu summary').click();
+  const setRange = async (label: string, value: string) => {
+    await page.locator(`input[aria-label="${label}"]`).evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  };
+  await setRange('Perf probability', '50');
+  await setRange('Perf ratchet', '3');
+  await setRange('Perf humanize', '25');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  const stored = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('drum-machine/session') || '{}');
+    return {
+      p: s.pattern.drumProbability.kick[0],
+      r: s.pattern.drumRatchet.kick[0],
+      h: s.pattern.drumHumanize.kick[0],
+    };
+  });
+  expect(stored).toEqual({ p: 50, r: 3, h: 25 });
+  await page.reload();
+  const reloaded = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('drum-machine/session') || '{}');
+    return {
+      p: s.pattern.drumProbability.kick[0],
+      r: s.pattern.drumRatchet.kick[0],
+      h: s.pattern.drumHumanize.kick[0],
+    };
+  });
+  expect(reloaded).toEqual({ p: 50, r: 3, h: 25 });
 });

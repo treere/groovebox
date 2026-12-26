@@ -1246,3 +1246,26 @@ input::placeholder {
 .song-add-row select {
   width: 58px;
 }
+
+.perf-panel {
+  min-width: 270px;
+  gap: 6px;
+}
+
+.perf-row {
+  display: grid;
+  grid-template-columns: 78px 1fr 42px;
+  gap: 6px;
+  align-items: center;
+}
+
+.perf-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.perf-row output {
+  font-size: 0.68rem;
+  text-align: right;
+}

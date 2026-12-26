@@ -51,6 +51,12 @@ export interface SongSection {
 export const MAX_SONG_SECTIONS = 32;
 export const MAX_SONG_REPEATS = 16;
 
+export const DEFAULT_PROBABILITY = 100;
+export const MIN_RATCHET = 1;
+export const MAX_RATCHET = 4;
+export const DEFAULT_RATCHET = 1;
+export const DEFAULT_HUMANIZE = 0;
+
 export const VELOCITY_LEVELS = [1, 1.4, 0.45] as const;
 export type VelocityLevel = 0 | 1 | 2;
 
@@ -141,6 +147,9 @@ export interface SynthLine {
   arp: SynthArp;
   filterType: SynthFilterType;
   delaySend: number;
+  probability: number[][];
+  ratchet: number[][];
+  humanize: number[][];
   vibratoDepth: number;
   vibratoRate: number;
   filterEnv: number;
@@ -198,6 +207,9 @@ export interface Pattern {
   drumVelocity: Record<Voice, number[]>;
   drumMix: Record<Voice, DrumMix>;
   drumSound: Record<Voice, DrumSound>;
+  drumProbability: Record<Voice, number[]>;
+  drumRatchet: Record<Voice, number[]>;
+  drumHumanize: Record<Voice, number[]>;
   lines: SynthLine[];
 }
 
@@ -291,7 +303,46 @@ export function createSynthLine(
     solo: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
     velocity: SYNTH_PITCHES.map(() => Array<number>(steps).fill(0)),
+    probability: emptyLineProbability(steps),
+    ratchet: emptyLineRatchet(steps),
+    humanize: emptyLineHumanize(steps),
   };
+}
+
+export function emptyDrumProbability(steps: number): Record<Voice, number[]> {
+  const result = {} as Record<Voice, number[]>;
+  for (const voice of VOICES) {
+    result[voice] = Array<number>(steps).fill(DEFAULT_PROBABILITY);
+  }
+  return result;
+}
+
+export function emptyDrumRatchet(steps: number): Record<Voice, number[]> {
+  const result = {} as Record<Voice, number[]>;
+  for (const voice of VOICES) {
+    result[voice] = Array<number>(steps).fill(DEFAULT_RATCHET);
+  }
+  return result;
+}
+
+export function emptyDrumHumanize(steps: number): Record<Voice, number[]> {
+  const result = {} as Record<Voice, number[]>;
+  for (const voice of VOICES) {
+    result[voice] = Array<number>(steps).fill(DEFAULT_HUMANIZE);
+  }
+  return result;
+}
+
+export function emptyLineProbability(steps: number): number[][] {
+  return SYNTH_PITCHES.map(() => Array<number>(steps).fill(DEFAULT_PROBABILITY));
+}
+
+export function emptyLineRatchet(steps: number): number[][] {
+  return SYNTH_PITCHES.map(() => Array<number>(steps).fill(DEFAULT_RATCHET));
+}
+
+export function emptyLineHumanize(steps: number): number[][] {
+  return SYNTH_PITCHES.map(() => Array<number>(steps).fill(DEFAULT_HUMANIZE));
 }
 
 export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
@@ -300,6 +351,9 @@ export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
     drumVelocity: emptyDrumVelocity(steps),
     drumMix: emptyDrumMix(),
     drumSound: emptyDrumSound(),
+    drumProbability: emptyDrumProbability(steps),
+    drumRatchet: emptyDrumRatchet(steps),
+    drumHumanize: emptyDrumHumanize(steps),
     lines: [createSynthLine(steps)],
   };
 }
@@ -391,6 +445,21 @@ function fitVelocityRow(row: number[] | undefined, steps: number): number[] {
   return Array.from({ length: steps }, (_, i) => normalizeVelocityLevel(row?.[i] ?? 0));
 }
 
+function fitNumberRow(
+  row: number[] | undefined,
+  steps: number,
+  fallback: number,
+  min: number,
+  max: number,
+  integer = false,
+): number[] {
+  return Array.from({ length: steps }, (_, i) => {
+    const value = row?.[i] ?? fallback;
+    const clamped = Math.min(max, Math.max(min, value));
+    return integer ? Math.round(clamped) : clamped;
+  });
+}
+
 export function resizePattern(pattern: Pattern, steps: number): Pattern {
   const drums = emptyDrums(steps);
   const drumVelocity = emptyDrumVelocity(steps);
@@ -419,6 +488,22 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     velocity: SYNTH_PITCHES.map((_, pitchIndex) =>
       fitVelocityRow(line.velocity?.[pitchIndex], steps),
     ),
+    probability: SYNTH_PITCHES.map((_, pitchIndex) =>
+      fitNumberRow(line.probability?.[pitchIndex], steps, DEFAULT_PROBABILITY, 0, 100),
+    ),
+    ratchet: SYNTH_PITCHES.map((_, pitchIndex) =>
+      fitNumberRow(
+        line.ratchet?.[pitchIndex],
+        steps,
+        DEFAULT_RATCHET,
+        MIN_RATCHET,
+        MAX_RATCHET,
+        true,
+      ),
+    ),
+    humanize: SYNTH_PITCHES.map((_, pitchIndex) =>
+      fitNumberRow(line.humanize?.[pitchIndex], steps, DEFAULT_HUMANIZE, 0, 100),
+    ),
   }));
   const drumMix = emptyDrumMix();
   for (const voice of VOICES) {
@@ -444,10 +529,47 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
       };
     }
   }
-  return { drums, drumVelocity, drumMix, drumSound, lines };
+  const drumProbability = emptyDrumProbability(steps);
+  const drumRatchet = emptyDrumRatchet(steps);
+  const drumHumanize = emptyDrumHumanize(steps);
+  for (const voice of VOICES) {
+    drumProbability[voice] = fitNumberRow(
+      pattern.drumProbability?.[voice],
+      steps,
+      DEFAULT_PROBABILITY,
+      0,
+      100,
+    );
+    drumRatchet[voice] = fitNumberRow(
+      pattern.drumRatchet?.[voice],
+      steps,
+      DEFAULT_RATCHET,
+      MIN_RATCHET,
+      MAX_RATCHET,
+      true,
+    );
+    drumHumanize[voice] = fitNumberRow(
+      pattern.drumHumanize?.[voice],
+      steps,
+      DEFAULT_HUMANIZE,
+      0,
+      100,
+    );
+  }
+  return {
+    drums,
+    drumVelocity,
+    drumMix,
+    drumSound,
+    drumProbability,
+    drumRatchet,
+    drumHumanize,
+    lines,
+  };
 }
 
 export function clonePattern(source: Pattern): Pattern {
+  const steps = source.drums.kick.length;
   return {
     drums: {
       kick: [...source.drums.kick],
@@ -531,6 +653,44 @@ export function clonePattern(source: Pattern): Pattern {
       rim: { ...(source.drumSound?.rim ?? emptyDrumSound().rim) },
       cowbell: { ...(source.drumSound?.cowbell ?? emptyDrumSound().cowbell) },
     },
+    drumProbability: {
+      kick: [...(source.drumProbability?.kick ?? Array<number>(steps).fill(DEFAULT_PROBABILITY))],
+      snare: [...(source.drumProbability?.snare ?? Array<number>(steps).fill(DEFAULT_PROBABILITY))],
+      clap: [...(source.drumProbability?.clap ?? Array<number>(steps).fill(DEFAULT_PROBABILITY))],
+      closedHat: [
+        ...(source.drumProbability?.closedHat ?? Array<number>(steps).fill(DEFAULT_PROBABILITY)),
+      ],
+      openHat: [
+        ...(source.drumProbability?.openHat ?? Array<number>(steps).fill(DEFAULT_PROBABILITY)),
+      ],
+      tom: [...(source.drumProbability?.tom ?? Array<number>(steps).fill(DEFAULT_PROBABILITY))],
+      rim: [...(source.drumProbability?.rim ?? Array<number>(steps).fill(DEFAULT_PROBABILITY))],
+      cowbell: [
+        ...(source.drumProbability?.cowbell ?? Array<number>(steps).fill(DEFAULT_PROBABILITY)),
+      ],
+    },
+    drumRatchet: {
+      kick: [...(source.drumRatchet?.kick ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+      snare: [...(source.drumRatchet?.snare ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+      clap: [...(source.drumRatchet?.clap ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+      closedHat: [...(source.drumRatchet?.closedHat ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+      openHat: [...(source.drumRatchet?.openHat ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+      tom: [...(source.drumRatchet?.tom ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+      rim: [...(source.drumRatchet?.rim ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+      cowbell: [...(source.drumRatchet?.cowbell ?? Array<number>(steps).fill(DEFAULT_RATCHET))],
+    },
+    drumHumanize: {
+      kick: [...(source.drumHumanize?.kick ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+      snare: [...(source.drumHumanize?.snare ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+      clap: [...(source.drumHumanize?.clap ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+      closedHat: [
+        ...(source.drumHumanize?.closedHat ?? Array<number>(steps).fill(DEFAULT_HUMANIZE)),
+      ],
+      openHat: [...(source.drumHumanize?.openHat ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+      tom: [...(source.drumHumanize?.tom ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+      rim: [...(source.drumHumanize?.rim ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+      cowbell: [...(source.drumHumanize?.cowbell ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+    },
     drumVelocity: {
       kick: [...(source.drumVelocity?.kick ?? [])],
       snare: [...(source.drumVelocity?.snare ?? [])],
@@ -560,6 +720,9 @@ export function clonePattern(source: Pattern): Pattern {
       solo: line.solo,
       notes: line.notes.map((row) => [...row]),
       velocity: line.velocity.map((row) => [...row]),
+      probability: (line.probability ?? emptyLineProbability(steps)).map((row) => [...row]),
+      ratchet: (line.ratchet ?? emptyLineRatchet(steps)).map((row) => [...row]),
+      humanize: (line.humanize ?? emptyLineHumanize(steps)).map((row) => [...row]),
     })),
   };
 }
@@ -584,6 +747,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
   if (!source) {
     return null;
   }
+  const steps = source.notes[0]?.length ?? 0;
   const copy: SynthLine = {
     waveform: source.waveform,
     cutoff: source.cutoff,
@@ -603,6 +767,9 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     solo: false,
     notes: source.notes.map((row) => [...row]),
     velocity: source.velocity.map((row) => [...row]),
+    probability: (source.probability ?? emptyLineProbability(steps)).map((row) => [...row]),
+    ratchet: (source.ratchet ?? emptyLineRatchet(steps)).map((row) => [...row]),
+    humanize: (source.humanize ?? emptyLineHumanize(steps)).map((row) => [...row]),
   };
   pattern.lines.splice(lineIndex + 1, 0, copy);
   return copy;

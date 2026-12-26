@@ -78,6 +78,28 @@ function fromBase64Url(value: string): string | null {
   }
 }
 
+function decodeNumberRow(
+  raw: unknown,
+  steps: number,
+  min: number,
+  max: number,
+  fallback: number,
+  integer = false,
+): number[] {
+  const result = Array<number>(steps).fill(fallback);
+  if (!Array.isArray(raw)) {
+    return result;
+  }
+  for (let i = 0; i < steps; i++) {
+    const value = raw[i];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const clamped = Math.min(max, Math.max(min, value));
+      result[i] = integer ? Math.round(clamped) : clamped;
+    }
+  }
+  return result;
+}
+
 function encodePattern(pattern: Pattern): Record<string, unknown> {
   const drums: Record<Voice, string> = {
     kick: toBits(pattern.drums.kick),
@@ -161,6 +183,9 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
     d: drums,
     dv: drumVelocity,
     dm: drumMix,
+    dp: pattern.drumProbability,
+    dr: pattern.drumRatchet,
+    dh: pattern.drumHumanize,
     dso: Object.fromEntries(
       VOICES.map((voice) => {
         const sound = pattern.drumSound?.[voice] ?? { tune: 0, decay: 1, tone: 0.5 };
@@ -178,6 +203,9 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       v: line.level,
       p: line.arp,
       ft: line.filterType,
+      lp: line.probability,
+      lr: line.ratchet,
+      lh: line.humanize,
       ds: line.delaySend,
       vd: line.vibratoDepth,
       vr: line.vibratoRate,
@@ -314,6 +342,33 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       };
     }
   }
+  const drumProbability: Record<Voice, number[]> = {} as Record<Voice, number[]>;
+  const drumRatchet: Record<Voice, number[]> = {} as Record<Voice, number[]>;
+  const drumHumanize: Record<Voice, number[]> = {} as Record<Voice, number[]>;
+  for (const voice of VOICES) {
+    drumProbability[voice] = decodeNumberRow(
+      isRecord(data.dp) ? data.dp[voice] : undefined,
+      steps,
+      0,
+      100,
+      100,
+    );
+    drumRatchet[voice] = decodeNumberRow(
+      isRecord(data.dr) ? data.dr[voice] : undefined,
+      steps,
+      1,
+      4,
+      1,
+      true,
+    );
+    drumHumanize[voice] = decodeNumberRow(
+      isRecord(data.dh) ? data.dh[voice] : undefined,
+      steps,
+      0,
+      100,
+      0,
+    );
+  }
   if (!Array.isArray(data.l) || data.l.length === 0) {
     return null;
   }
@@ -353,6 +408,28 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
     if (lineRaw.so !== 0 && lineRaw.so !== 1) {
       return null;
     }
+    const probability = SYNTH_PITCHES.map((_, pitch) =>
+      decodeNumberRow(
+        Array.isArray(lineRaw.lp) ? lineRaw.lp[pitch] : undefined,
+        steps,
+        0,
+        100,
+        100,
+      ),
+    );
+    const ratchet = SYNTH_PITCHES.map((_, pitch) =>
+      decodeNumberRow(
+        Array.isArray(lineRaw.lr) ? lineRaw.lr[pitch] : undefined,
+        steps,
+        1,
+        4,
+        1,
+        true,
+      ),
+    );
+    const humanize = SYNTH_PITCHES.map((_, pitch) =>
+      decodeNumberRow(Array.isArray(lineRaw.lh) ? lineRaw.lh[pitch] : undefined, steps, 0, 100, 0),
+    );
     lines.push({
       waveform: lineRaw.w,
       cutoff: lineRaw.c,
@@ -372,9 +449,21 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       solo: lineRaw.so === 1,
       notes,
       ...(velocity ? { velocity } : {}),
+      probability,
+      ratchet,
+      humanize,
     });
   }
-  return { drums, drumVelocity, drumMix, drumSound, lines };
+  return {
+    drums,
+    drumVelocity,
+    drumMix,
+    drumSound,
+    drumProbability,
+    drumRatchet,
+    drumHumanize,
+    lines,
+  };
 }
 
 export function encodeSession(session: SavedSession): string {
@@ -438,7 +527,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 15,
+    version: 16,
     steps,
     bpm: data.b,
     swing: data.w,

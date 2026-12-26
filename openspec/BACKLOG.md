@@ -5,7 +5,7 @@ Remaining improvements, to be delivered one OpenSpec change at a time
 
 - [x] Per-drum reverb send
 - [x] Song mode (named arrangements with repeats)
-- [ ] Probability, ratchet and humanize per step
+- [x] Probability, ratchet and humanize per step
 - [ ] Per-line delay time
 - [ ] Sample import for drum voices
 - [ ] Modulation (LFO/automation) and chorus/phaser

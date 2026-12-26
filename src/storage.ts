@@ -7,6 +7,9 @@ import {
   DEFAULT_ECHO_STEPS,
   DEFAULT_FILTER_ENV,
   DEFAULT_FILTER_TYPE,
+  DEFAULT_HUMANIZE,
+  DEFAULT_PROBABILITY,
+  DEFAULT_RATCHET,
   DEFAULT_REVERB_MIX,
   DEFAULT_REVERB_SIZE,
   DEFAULT_STEPS,
@@ -17,11 +20,18 @@ import {
   type DrumMix,
   type DrumSound,
   type EchoSteps,
+  emptyDrumHumanize,
   emptyDrumMix,
+  emptyDrumProbability,
+  emptyDrumRatchet,
+  emptyLineHumanize,
+  emptyLineProbability,
+  emptyLineRatchet,
   emptyPattern,
   MAX_DRUM_DECAY,
   MAX_DRUM_TUNE,
   MAX_ECHO_FEEDBACK,
+  MAX_RATCHET,
   MAX_REVERB_SIZE,
   MAX_SONG_REPEATS,
   MAX_SONG_SECTIONS,
@@ -30,6 +40,7 @@ import {
   MIN_DRUM_DECAY,
   MIN_DRUM_TUNE,
   MIN_ECHO_FEEDBACK,
+  MIN_RATCHET,
   MIN_REVERB_SIZE,
   MIN_SYNTH_OCTAVE,
   MIN_VIBRATO_RATE,
@@ -75,8 +86,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 15;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+export const STORAGE_VERSION = 16;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -158,6 +169,35 @@ function isStepCount(value: unknown): value is StepCount {
 
 function isWaveform(value: unknown): value is SynthWaveform {
   return typeof value === 'string' && (WAVEFORMS as readonly string[]).includes(value);
+}
+
+function parseNumberRow(
+  raw: unknown,
+  steps: number,
+  min: number,
+  max: number,
+  fallback: number,
+  integer = false,
+): number[] | null {
+  if (raw === undefined) {
+    return Array<number>(steps).fill(fallback);
+  }
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+  const result = Array<number>(steps).fill(fallback);
+  for (let i = 0; i < steps; i++) {
+    const value = raw[i];
+    if (value === undefined) {
+      continue;
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return null;
+    }
+    const clamped = Math.min(max, Math.max(min, value));
+    result[i] = integer ? Math.round(clamped) : clamped;
+  }
+  return result;
 }
 
 function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
@@ -288,6 +328,39 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       tone = clamp(soundRaw.tone, 0, 1);
     }
     drumSound[voice] = { tune, decay, tone };
+  }
+  const drumProbability = emptyDrumProbability(steps);
+  const drumRatchet = emptyDrumRatchet(steps);
+  const drumHumanize = emptyDrumHumanize(steps);
+  for (const voice of VOICES) {
+    const prob = parseNumberRow(
+      isRecord(raw.drumProbability) ? raw.drumProbability[voice] : undefined,
+      steps,
+      0,
+      100,
+      DEFAULT_PROBABILITY,
+    );
+    const rat = parseNumberRow(
+      isRecord(raw.drumRatchet) ? raw.drumRatchet[voice] : undefined,
+      steps,
+      MIN_RATCHET,
+      MAX_RATCHET,
+      DEFAULT_RATCHET,
+      true,
+    );
+    const hum = parseNumberRow(
+      isRecord(raw.drumHumanize) ? raw.drumHumanize[voice] : undefined,
+      steps,
+      0,
+      100,
+      DEFAULT_HUMANIZE,
+    );
+    if (!prob || !rat || !hum) {
+      return null;
+    }
+    drumProbability[voice] = prob;
+    drumRatchet[voice] = rat;
+    drumHumanize[voice] = hum;
   }
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
     return null;
@@ -432,6 +505,39 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       solo = lineRaw.solo;
     }
+    const probability = emptyLineProbability(steps);
+    const ratchet = emptyLineRatchet(steps);
+    const humanize = emptyLineHumanize(steps);
+    for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
+      const prob = parseNumberRow(
+        Array.isArray(lineRaw.probability) ? lineRaw.probability[pitch] : undefined,
+        steps,
+        0,
+        100,
+        DEFAULT_PROBABILITY,
+      );
+      const rat = parseNumberRow(
+        Array.isArray(lineRaw.ratchet) ? lineRaw.ratchet[pitch] : undefined,
+        steps,
+        MIN_RATCHET,
+        MAX_RATCHET,
+        DEFAULT_RATCHET,
+        true,
+      );
+      const hum = parseNumberRow(
+        Array.isArray(lineRaw.humanize) ? lineRaw.humanize[pitch] : undefined,
+        steps,
+        0,
+        100,
+        DEFAULT_HUMANIZE,
+      );
+      if (!prob || !rat || !hum) {
+        return null;
+      }
+      probability[pitch] = prob;
+      ratchet[pitch] = rat;
+      humanize[pitch] = hum;
+    }
     lines.push({
       waveform: lineRaw.waveform,
       cutoff: clamp(lineRaw.cutoff, SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF),
@@ -451,9 +557,21 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       solo,
       notes,
       velocity,
+      probability,
+      ratchet,
+      humanize,
     });
   }
-  return { drums, drumVelocity, drumMix, drumSound, lines };
+  return {
+    drums,
+    drumVelocity,
+    drumMix,
+    drumSound,
+    drumProbability,
+    drumRatchet,
+    drumHumanize,
+    lines,
+  };
 }
 
 export function parseSession(data: unknown): SavedSession | null {

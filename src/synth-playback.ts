@@ -1,9 +1,11 @@
 import { SYNTH_PITCHES, type SynthLine, velocityGain } from './pattern';
+import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { synthParamsForLine, triggerSynth } from './voices';
 
 interface StepHit {
   midi: number;
   velocity: number;
+  timeOffset: number;
 }
 
 export function triggerLineStep(
@@ -20,8 +22,20 @@ export function triggerLineStep(
     if (line.notes[pitch]?.[step]) {
       const midi = SYNTH_PITCHES[pitch];
       if (midi !== undefined) {
+        const probability = line.probability?.[pitch]?.[step] ?? 100;
+        if (!stepTriggers(probability)) {
+          continue;
+        }
         const level = line.velocity?.[pitch]?.[step] ?? 0;
-        pitches.push({ midi, velocity: velocityGain(level) });
+        const ratchet = line.ratchet?.[pitch]?.[step] ?? 1;
+        const humanize = line.humanize?.[pitch]?.[step] ?? 0;
+        for (const offset of ratchetOffsets(ratchet, stepDuration)) {
+          pitches.push({
+            midi,
+            velocity: velocityGain(level),
+            timeOffset: offset + humanizeOffset(humanize),
+          });
+        }
       }
     }
   }

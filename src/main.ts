@@ -18,6 +18,9 @@ import {
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
+  DEFAULT_HUMANIZE,
+  DEFAULT_PROBABILITY,
+  DEFAULT_RATCHET,
   DEFAULT_REVERB_MIX,
   DEFAULT_REVERB_SIZE,
   DEFAULT_STEPS,
@@ -30,6 +33,7 @@ import {
   isVoiceAudible,
   MAX_DRUM_DECAY,
   MAX_DRUM_TUNE,
+  MAX_RATCHET,
   MAX_REVERB_SIZE,
   MAX_SONG_REPEATS,
   MAX_SYNTH_OCTAVE,
@@ -68,6 +72,7 @@ import {
   type Voice,
   velocityGain,
 } from './pattern';
+import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { renderSessionWav, renderStems } from './render';
 import {
   clamp,
@@ -224,6 +229,11 @@ let echoSteps: EchoSteps = saved?.echoSteps ?? DEFAULT_ECHO_STEPS;
 let reverbMix = saved?.reverbMix ?? DEFAULT_REVERB_MIX;
 let reverbSize = saved?.reverbSize ?? DEFAULT_REVERB_SIZE;
 let velocityBrush: VelocityLevel = 0;
+const perfBrush = {
+  probability: DEFAULT_PROBABILITY,
+  ratchet: DEFAULT_RATCHET,
+  humanize: DEFAULT_HUMANIZE,
+};
 let chainPosition = 0;
 let chainStarted = false;
 let audio: AudioState | null = null;
@@ -893,6 +903,9 @@ drumPresetSelect.addEventListener('change', () => {
       drumVelocity: emptyDrumVelocity(steps),
       drumMix: pattern.drumMix,
       drumSound: pattern.drumSound,
+      drumProbability: pattern.drumProbability,
+      drumRatchet: pattern.drumRatchet,
+      drumHumanize: pattern.drumHumanize,
       lines: pattern.lines,
     };
     syncAll();
@@ -1184,6 +1197,72 @@ drumSoundKitSelect.addEventListener('change', () => {
 });
 drumSoundMenu.append(drumSoundSummary, drumSoundPanel);
 drumTools.append(drumSoundMenu);
+
+const perfMenu = document.createElement('details');
+perfMenu.className = 'menu perf-menu';
+const perfSummary = document.createElement('summary');
+perfSummary.className = 'menu-toggle';
+perfSummary.textContent = 'Perf';
+const perfPanel = document.createElement('div');
+perfPanel.className = 'menu-panel perf-panel';
+const perfHint = document.createElement('p');
+perfHint.className = 'song-hint';
+perfHint.textContent = 'Brush values applied to steps you activate next.';
+const perfProbability = document.createElement('input');
+perfProbability.type = 'range';
+perfProbability.min = '0';
+perfProbability.max = '100';
+perfProbability.step = '1';
+perfProbability.value = String(DEFAULT_PROBABILITY);
+perfProbability.setAttribute('aria-label', 'Perf probability');
+const perfProbabilityOut = document.createElement('output');
+perfProbabilityOut.textContent = `${DEFAULT_PROBABILITY}%`;
+const perfRatchet = document.createElement('input');
+perfRatchet.type = 'range';
+perfRatchet.min = '1';
+perfRatchet.max = String(MAX_RATCHET);
+perfRatchet.step = '1';
+perfRatchet.value = String(DEFAULT_RATCHET);
+perfRatchet.setAttribute('aria-label', 'Perf ratchet');
+const perfRatchetOut = document.createElement('output');
+perfRatchetOut.textContent = `${DEFAULT_RATCHET}×`;
+const perfHumanize = document.createElement('input');
+perfHumanize.type = 'range';
+perfHumanize.min = '0';
+perfHumanize.max = '100';
+perfHumanize.step = '1';
+perfHumanize.value = String(DEFAULT_HUMANIZE);
+perfHumanize.setAttribute('aria-label', 'Perf humanize');
+const perfHumanizeOut = document.createElement('output');
+perfHumanizeOut.textContent = `${DEFAULT_HUMANIZE}%`;
+for (const [labelText, input, output] of [
+  ['Probability', perfProbability, perfProbabilityOut],
+  ['Ratchet', perfRatchet, perfRatchetOut],
+  ['Humanize', perfHumanize, perfHumanizeOut],
+] as [string, HTMLInputElement, HTMLOutputElement][]) {
+  const row = document.createElement('label');
+  row.className = 'perf-row';
+  const label = document.createElement('span');
+  label.className = 'control-label';
+  label.textContent = labelText;
+  row.append(label, input, output);
+  perfPanel.append(row);
+}
+perfPanel.prepend(perfHint);
+perfProbability.addEventListener('input', () => {
+  perfBrush.probability = clamp(Number(perfProbability.value), 0, 100);
+  perfProbabilityOut.textContent = `${Math.round(perfBrush.probability)}%`;
+});
+perfRatchet.addEventListener('input', () => {
+  perfBrush.ratchet = Math.min(MAX_RATCHET, Math.max(1, Math.round(Number(perfRatchet.value))));
+  perfRatchetOut.textContent = `${perfBrush.ratchet}×`;
+});
+perfHumanize.addEventListener('input', () => {
+  perfBrush.humanize = clamp(Number(perfHumanize.value), 0, 100);
+  perfHumanizeOut.textContent = `${Math.round(perfBrush.humanize)}%`;
+});
+perfMenu.append(perfSummary, perfPanel);
+drumTools.append(perfMenu);
 
 const sessionMenu = document.createElement('details');
 sessionMenu.className = 'menu session-menu';
@@ -2522,6 +2601,15 @@ function setDrumCell(voice: Voice, step: number, active: boolean, level = 0): vo
     return;
   }
   setDrumStep(pattern, voice, step, active, nextLevel);
+  if (pattern.drumProbability?.[voice]) {
+    pattern.drumProbability[voice][step] = active ? perfBrush.probability : DEFAULT_PROBABILITY;
+  }
+  if (pattern.drumRatchet?.[voice]) {
+    pattern.drumRatchet[voice][step] = active ? perfBrush.ratchet : DEFAULT_RATCHET;
+  }
+  if (pattern.drumHumanize?.[voice]) {
+    pattern.drumHumanize[voice][step] = active ? perfBrush.humanize : DEFAULT_HUMANIZE;
+  }
   syncDrumCell(voice, step);
   if (active) {
     previewDrum(voice, nextLevel);
@@ -2543,6 +2631,15 @@ function setSynthCell(pitch: number, step: number, active: boolean, level = 0): 
     return;
   }
   setSynthStep(pattern, activeLine, pitch, step, active, nextLevel);
+  if (line.probability?.[pitch]) {
+    line.probability[pitch][step] = active ? perfBrush.probability : DEFAULT_PROBABILITY;
+  }
+  if (line.ratchet?.[pitch]) {
+    line.ratchet[pitch][step] = active ? perfBrush.ratchet : DEFAULT_RATCHET;
+  }
+  if (line.humanize?.[pitch]) {
+    line.humanize[pitch][step] = active ? perfBrush.humanize : DEFAULT_HUMANIZE;
+  }
   syncSynthCell(pitch, step);
   if (active) {
     const midi = SYNTH_PITCHES[pitch];
@@ -3448,21 +3545,29 @@ async function ensureAudio(): Promise<AudioState> {
         }
         for (const voice of VOICES) {
           if (pattern.drums[voice][step] && isVoiceAudible(pattern, voice)) {
+            const probability = pattern.drumProbability?.[voice]?.[step] ?? 100;
+            if (!stepTriggers(probability)) {
+              continue;
+            }
             const level = pattern.drumVelocity[voice]?.[step] ?? 0;
             const mixVolume = pattern.drumMix[voice]?.volume ?? 1;
-            triggerVoice(
-              ctx,
-              master,
-              voice,
-              time,
-              velocityGain(level) * mixVolume,
-              pattern.drumMix[voice]?.pan ?? 0,
-              pattern.drumSound[voice],
-              {
-                node: reverbInput,
-                gain: pattern.drumMix[voice]?.reverbSend ?? 0,
-              },
-            );
+            const ratchet = pattern.drumRatchet?.[voice]?.[step] ?? 1;
+            const humanize = pattern.drumHumanize?.[voice]?.[step] ?? 0;
+            for (const offset of ratchetOffsets(ratchet, stepDuration(currentBpm()))) {
+              triggerVoice(
+                ctx,
+                master,
+                voice,
+                time + offset + humanizeOffset(humanize),
+                velocityGain(level) * mixVolume,
+                pattern.drumMix[voice]?.pan ?? 0,
+                pattern.drumSound[voice],
+                {
+                  node: reverbInput,
+                  gain: pattern.drumMix[voice]?.reverbSend ?? 0,
+                },
+              );
+            }
           }
         }
         for (const line of pattern.lines) {
