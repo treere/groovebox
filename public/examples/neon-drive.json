@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "steps": 32,
   "bpm": 112,
   "swing": 0,
@@ -285,49 +285,57 @@
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "snare": {
         "muted": false,
         "solo": false,
         "volume": 0.8,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0.25
       },
       "clap": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "closedHat": {
         "muted": false,
         "solo": false,
         "volume": 0.35,
-        "pan": 0.18
+        "pan": 0.18,
+        "reverbSend": 0
       },
       "openHat": {
         "muted": false,
         "solo": false,
         "volume": 0.4,
-        "pan": -0.2
+        "pan": -0.2,
+        "reverbSend": 0
       },
       "tom": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "rim": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "cowbell": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       }
     },
     "drumSound": {
@@ -2123,49 +2131,57 @@
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "snare": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "clap": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "closedHat": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "openHat": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "tom": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "rim": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       },
       "cowbell": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0,
+        "reverbSend": 0
       }
     },
     "drumSound": {
@@ -3013,49 +3029,57 @@
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
           "volume": 0.8,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0.25
         },
         "clap": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
           "volume": 0.35,
-          "pan": 0.18
+          "pan": 0.18,
+          "reverbSend": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
           "volume": 0.4,
-          "pan": -0.2
+          "pan": -0.2,
+          "reverbSend": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         }
       },
       "drumSound": {
@@ -4851,49 +4875,57 @@
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         }
       },
       "drumSound": {
@@ -5733,49 +5765,57 @@
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         }
       },
       "drumSound": {
@@ -6615,49 +6655,57 @@
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0,
+          "reverbSend": 0
         }
       },
       "drumSound": {

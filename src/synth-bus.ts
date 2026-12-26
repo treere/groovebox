@@ -21,6 +21,7 @@ export interface SynthBusOptions {
 export interface SynthBusGraph {
   synthBus: GainNode;
   echoInput: GainNode;
+  reverbInput: GainNode;
   echoDelay: DelayNode;
   echoWet: GainNode;
   echoFeedback: GainNode;
@@ -35,6 +36,7 @@ export function createSynthBus(
 ): SynthBusGraph {
   const synthBus = ctx.createGain();
   const echoInput = ctx.createGain();
+  const reverbInput = ctx.createGain();
   const echoDelay = ctx.createDelay(2);
   const echoWet = ctx.createGain();
   const echoFeedback = ctx.createGain();
@@ -55,9 +57,19 @@ export function createSynthBus(
   echoInput.connect(echoDelay);
   echoDelay.connect(echoWet).connect(master);
   echoDelay.connect(echoFeedback).connect(echoDelay);
-  synthBus.connect(reverbConvolver);
+  synthBus.connect(reverbInput);
+  reverbInput.connect(reverbConvolver);
   reverbConvolver.connect(reverbWet).connect(master);
-  return { synthBus, echoInput, echoDelay, echoWet, echoFeedback, reverbConvolver, reverbWet };
+  return {
+    synthBus,
+    echoInput,
+    reverbInput,
+    echoDelay,
+    echoWet,
+    echoFeedback,
+    reverbConvolver,
+    reverbWet,
+  };
 }
 
 export function connectMasterLimiter(

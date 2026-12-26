@@ -247,6 +247,7 @@ export function triggerVoice(
   velocity = 1,
   pan = 0,
   sound: DrumParams = { tune: 0, decay: 1, tone: 0.5 },
+  send?: { node: AudioNode; gain: number },
 ): void {
   const shape: DrumShape = {
     ratio: 2 ** (Math.min(12, Math.max(-12, sound.tune)) / 12),
@@ -262,6 +263,11 @@ export function triggerVoice(
     panner.connect(output);
   } else {
     scaled.connect(output);
+  }
+  if (send && send.gain > 0) {
+    const sendGain = ctx.createGain();
+    sendGain.gain.setValueAtTime(Math.min(1, Math.max(0, send.gain)), time);
+    scaled.connect(sendGain).connect(send.node);
   }
   switch (voice) {
     case 'kick':

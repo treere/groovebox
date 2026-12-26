@@ -116,7 +116,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
   connectMasterLimiter(ctx, master);
-  const { synthBus, echoInput } = createSynthBus(ctx, master, {
+  const { synthBus, echoInput, reverbInput } = createSynthBus(ctx, master, {
     bpm: options.bpm,
     echoMix: options.echoMix,
     echoFeedback: options.echoFeedback,
@@ -148,6 +148,11 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
               time,
               velocityGain(level) * mixVolume,
               slotPattern.drumMix?.[voice]?.pan ?? 0,
+              slotPattern.drumSound?.[voice],
+              {
+                node: reverbInput,
+                gain: slotPattern.drumMix?.[voice]?.reverbSend ?? 0,
+              },
             );
           }
         }

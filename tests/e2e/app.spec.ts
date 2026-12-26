@@ -109,6 +109,12 @@ test('drum mix mute/volume persist and stems export downloads a zip', async ({ p
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await expect(page.locator('input[aria-label="Kick pan"]')).toHaveValue('-50');
+  await page.locator('input[aria-label="Kick reverb send"]').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = '40';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('input[aria-label="Kick reverb send"]')).toHaveValue('40');
   await page.locator('details.session-menu summary').click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),

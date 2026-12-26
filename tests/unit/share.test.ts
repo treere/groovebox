@@ -25,6 +25,7 @@ describe('share links', () => {
     session.pattern.lines[0]!.filterEnv = 0.4;
     session.pattern.lines[0]!.delaySend = 0.6;
     session.pattern.drumMix.kick.pan = 0.5;
+    session.pattern.drumMix.kick.reverbSend = 0.4;
     session.pattern.drumSound.kick = { tune: 4, decay: 1.5, tone: 0.8 };
     session.pattern.lines[0]!.filterType = 'highpass';
     const decoded = decodeSession(encodeSession(session));
@@ -40,6 +41,7 @@ describe('share links', () => {
     expect(decoded?.pattern.lines[0]?.filterEnv).toBe(0.4);
     expect(decoded?.pattern.lines[0]?.delaySend).toBe(0.6);
     expect(decoded?.pattern.drumMix.kick.pan).toBe(0.5);
+    expect(decoded?.pattern.drumMix.kick.reverbSend).toBe(0.4);
     expect(decoded?.pattern.drumSound.kick).toEqual({ tune: 4, decay: 1.5, tone: 0.8 });
     expect(decoded?.pattern.lines[0]?.filterType).toBe('highpass');
     expect(decoded?.pattern.drumVelocity.kick[0]).toBe(1);

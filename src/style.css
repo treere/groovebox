@@ -406,13 +406,13 @@ button {
 }
 
 .drum-mix-panel {
-  min-width: 430px;
+  min-width: 520px;
   gap: 6px;
 }
 
 .mix-row {
   display: grid;
-  grid-template-columns: 76px 28px 28px 1fr 42px 1fr;
+  grid-template-columns: 76px 28px 28px 1fr 42px 1fr 1fr;
   gap: 6px;
   align-items: center;
 }

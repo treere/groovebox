@@ -118,6 +118,7 @@ interface AudioState {
   master: GainNode;
   synthBus: GainNode;
   echoInput: GainNode;
+  reverbInput: GainNode;
   echoDelay: DelayNode;
   echoWet: GainNode;
   echoFeedback: GainNode;
@@ -765,6 +766,7 @@ const drumMixControls = new Map<
     volume: HTMLInputElement;
     readout: HTMLOutputElement;
     pan: HTMLInputElement;
+    reverbSend: HTMLInputElement;
   }
 >();
 for (const voice of VOICES) {
@@ -801,8 +803,16 @@ for (const voice of VOICES) {
   pan.step = '5';
   pan.value = '0';
   pan.setAttribute('aria-label', `${VOICE_LABELS[voice]} pan`);
+  const reverbSend = document.createElement('input');
+  reverbSend.type = 'range';
+  reverbSend.min = '0';
+  reverbSend.max = '100';
+  reverbSend.step = '1';
+  reverbSend.value = '0';
+  reverbSend.setAttribute('aria-label', `${VOICE_LABELS[voice]} reverb send`);
   let mixGestureRecorded = false;
   let panGestureRecorded = false;
+  let reverbGestureRecorded = false;
   mute.addEventListener('click', () => {
     recordHistory();
     const mix = pattern.drumMix[voice];
@@ -844,9 +854,21 @@ for (const voice of VOICES) {
   pan.addEventListener('change', () => {
     panGestureRecorded = false;
   });
-  row.append(name, mute, solo, volume, readout, pan);
+  reverbSend.addEventListener('input', () => {
+    if (!reverbGestureRecorded) {
+      recordHistory();
+      reverbGestureRecorded = true;
+    }
+    const value = clamp(Number(reverbSend.value), 0, 100);
+    pattern.drumMix[voice].reverbSend = value / 100;
+    persist();
+  });
+  reverbSend.addEventListener('change', () => {
+    reverbGestureRecorded = false;
+  });
+  row.append(name, mute, solo, volume, readout, pan, reverbSend);
   drumMixPanel.append(row);
-  drumMixControls.set(voice, { mute, solo, volume, readout, pan });
+  drumMixControls.set(voice, { mute, solo, volume, readout, pan, reverbSend });
 }
 drumTools.append(drumMixMenu);
 
@@ -2650,6 +2672,7 @@ function syncDrumMixControls(): void {
     controls.volume.value = String(Math.round(mix.volume * 100));
     controls.readout.textContent = `${Math.round(mix.volume * 100)}%`;
     controls.pan.value = String(Math.round((mix.pan ?? 0) * 100));
+    controls.reverbSend.value = String(Math.round((mix.reverbSend ?? 0) * 100));
   }
 }
 
@@ -3175,6 +3198,7 @@ async function ensureAudio(): Promise<AudioState> {
     const {
       synthBus,
       echoInput,
+      reverbInput,
       echoDelay,
       echoWet,
       echoFeedback: echoFeedbackNode,
@@ -3210,6 +3234,10 @@ async function ensureAudio(): Promise<AudioState> {
               velocityGain(level) * mixVolume,
               pattern.drumMix[voice]?.pan ?? 0,
               pattern.drumSound[voice],
+              {
+                node: reverbInput,
+                gain: pattern.drumMix[voice]?.reverbSend ?? 0,
+              },
             );
           }
         }
@@ -3229,6 +3257,7 @@ async function ensureAudio(): Promise<AudioState> {
       master,
       synthBus,
       echoInput,
+      reverbInput,
       echoDelay,
       echoWet,
       echoFeedback: echoFeedbackNode,

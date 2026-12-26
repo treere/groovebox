@@ -72,8 +72,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 13;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+export const STORAGE_VERSION = 14;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -229,7 +229,14 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       pan = clamp(mixRaw.pan, -1, 1);
     }
-    const mix: DrumMix = { muted, solo, volume, pan };
+    let reverbSend = 0;
+    if (mixRaw.reverbSend !== undefined) {
+      if (typeof mixRaw.reverbSend !== 'number' || !Number.isFinite(mixRaw.reverbSend)) {
+        return null;
+      }
+      reverbSend = clamp(mixRaw.reverbSend, 0, 1);
+    }
+    const mix: DrumMix = { muted, solo, volume, pan, reverbSend };
     drumMix[voice] = mix;
   }
   const drumSound: Record<Voice, DrumSound> = {

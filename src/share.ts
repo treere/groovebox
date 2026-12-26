@@ -98,54 +98,62 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
     rim: toDigits(pattern.drumVelocity.rim),
     cowbell: toDigits(pattern.drumVelocity.cowbell),
   };
-  const drumMix: Record<Voice, { m: number; s: number; v: number; p: number }> = {
+  const drumMix: Record<Voice, { m: number; s: number; v: number; p: number; r: number }> = {
     kick: {
       m: pattern.drumMix.kick.muted ? 1 : 0,
       s: pattern.drumMix.kick.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.kick.volume * 100),
       p: Math.round(pattern.drumMix.kick.pan * 100),
+      r: Math.round((pattern.drumMix.kick.reverbSend ?? 0) * 100),
     },
     snare: {
       m: pattern.drumMix.snare.muted ? 1 : 0,
       s: pattern.drumMix.snare.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.snare.volume * 100),
       p: Math.round(pattern.drumMix.snare.pan * 100),
+      r: Math.round((pattern.drumMix.snare.reverbSend ?? 0) * 100),
     },
     clap: {
       m: pattern.drumMix.clap.muted ? 1 : 0,
       s: pattern.drumMix.clap.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.clap.volume * 100),
       p: Math.round(pattern.drumMix.clap.pan * 100),
+      r: Math.round((pattern.drumMix.clap.reverbSend ?? 0) * 100),
     },
     closedHat: {
       m: pattern.drumMix.closedHat.muted ? 1 : 0,
       s: pattern.drumMix.closedHat.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.closedHat.volume * 100),
       p: Math.round(pattern.drumMix.closedHat.pan * 100),
+      r: Math.round((pattern.drumMix.closedHat.reverbSend ?? 0) * 100),
     },
     openHat: {
       m: pattern.drumMix.openHat.muted ? 1 : 0,
       s: pattern.drumMix.openHat.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.openHat.volume * 100),
       p: Math.round(pattern.drumMix.openHat.pan * 100),
+      r: Math.round((pattern.drumMix.openHat.reverbSend ?? 0) * 100),
     },
     tom: {
       m: pattern.drumMix.tom.muted ? 1 : 0,
       s: pattern.drumMix.tom.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.tom.volume * 100),
       p: Math.round(pattern.drumMix.tom.pan * 100),
+      r: Math.round((pattern.drumMix.tom.reverbSend ?? 0) * 100),
     },
     rim: {
       m: pattern.drumMix.rim.muted ? 1 : 0,
       s: pattern.drumMix.rim.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.rim.volume * 100),
       p: Math.round(pattern.drumMix.rim.pan * 100),
+      r: Math.round((pattern.drumMix.rim.reverbSend ?? 0) * 100),
     },
     cowbell: {
       m: pattern.drumMix.cowbell.muted ? 1 : 0,
       s: pattern.drumMix.cowbell.solo ? 1 : 0,
       v: Math.round(pattern.drumMix.cowbell.volume * 100),
       p: Math.round(pattern.drumMix.cowbell.pan * 100),
+      r: Math.round((pattern.drumMix.cowbell.reverbSend ?? 0) * 100),
     },
   };
   return {
@@ -216,15 +224,18 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
     }
     drumVelocity[voice] = row;
   }
-  const drumMix: Record<Voice, { muted: boolean; solo: boolean; volume: number; pan: number }> = {
-    kick: { muted: false, solo: false, volume: 1, pan: 0 },
-    snare: { muted: false, solo: false, volume: 1, pan: 0 },
-    clap: { muted: false, solo: false, volume: 1, pan: 0 },
-    closedHat: { muted: false, solo: false, volume: 1, pan: 0 },
-    openHat: { muted: false, solo: false, volume: 1, pan: 0 },
-    tom: { muted: false, solo: false, volume: 1, pan: 0 },
-    rim: { muted: false, solo: false, volume: 1, pan: 0 },
-    cowbell: { muted: false, solo: false, volume: 1, pan: 0 },
+  const drumMix: Record<
+    Voice,
+    { muted: boolean; solo: boolean; volume: number; pan: number; reverbSend: number }
+  > = {
+    kick: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    snare: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    clap: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    closedHat: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    openHat: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    tom: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    rim: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    cowbell: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
   };
   if (data.dm !== undefined) {
     if (!isRecord(data.dm)) {
@@ -254,6 +265,10 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
         pan:
           typeof rawMix.p === 'number' && Number.isFinite(rawMix.p)
             ? Math.min(1, Math.max(-1, rawMix.p / 100))
+            : 0,
+        reverbSend:
+          typeof rawMix.r === 'number' && Number.isFinite(rawMix.r)
+            ? Math.min(1, Math.max(0, rawMix.r / 100))
             : 0,
       };
     }
@@ -421,7 +436,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 13,
+    version: 14,
     steps,
     bpm: data.b,
     swing: data.w,

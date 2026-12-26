@@ -295,7 +295,7 @@ export const DEMO_SONGS: DemoSong[] = [
         {
           closedHat: { volume: 0.35, pan: 0.18 },
           openHat: { volume: 0.4, pan: -0.2 },
-          snare: { volume: 0.8 },
+          snare: { volume: 0.8, reverbSend: 0.25 },
         },
       ),
   },
@@ -367,7 +367,7 @@ export const DEMO_SONGS: DemoSong[] = [
         },
         {
           closedHat: { volume: 0.35, pan: -0.15 },
-          snare: { volume: 0.8 },
+          snare: { volume: 0.8, reverbSend: 0.25 },
           rim: { volume: 0.5, pan: 0.25 },
         },
       ),
@@ -440,7 +440,7 @@ export const DEMO_SONGS: DemoSong[] = [
         },
         {
           closedHat: { volume: 0.32, pan: 0.12 },
-          clap: { volume: 0.55, pan: -0.18 },
+          clap: { volume: 0.55, pan: -0.18, reverbSend: 0.3 },
         },
       ),
   },
@@ -509,7 +509,7 @@ export const DEMO_SONGS: DemoSong[] = [
         },
         {
           closedHat: { volume: 0.32, pan: 0.15 },
-          snare: { volume: 0.75 },
+          snare: { volume: 0.75, reverbSend: 0.2 },
         },
       ),
   },

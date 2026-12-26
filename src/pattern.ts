@@ -152,6 +152,7 @@ export interface DrumMix {
   solo: boolean;
   volume: number;
   pan: number;
+  reverbSend: number;
 }
 
 export interface DrumSound {
@@ -194,14 +195,14 @@ export interface Pattern {
 
 export function emptyDrumMix(): Record<Voice, DrumMix> {
   return {
-    kick: { muted: false, solo: false, volume: 1, pan: 0 },
-    snare: { muted: false, solo: false, volume: 1, pan: 0 },
-    clap: { muted: false, solo: false, volume: 1, pan: 0 },
-    closedHat: { muted: false, solo: false, volume: 1, pan: 0 },
-    openHat: { muted: false, solo: false, volume: 1, pan: 0 },
-    tom: { muted: false, solo: false, volume: 1, pan: 0 },
-    rim: { muted: false, solo: false, volume: 1, pan: 0 },
-    cowbell: { muted: false, solo: false, volume: 1, pan: 0 },
+    kick: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    snare: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    clap: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    closedHat: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    openHat: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    tom: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    rim: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
+    cowbell: { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 },
   };
 }
 
@@ -420,6 +421,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
         solo: mix.solo,
         volume: Math.min(1, Math.max(0, mix.volume)),
         pan: Math.min(1, Math.max(-1, mix.pan ?? 0)),
+        reverbSend: Math.min(1, Math.max(0, mix.reverbSend ?? 0)),
       };
     }
   }
@@ -450,16 +452,66 @@ export function clonePattern(source: Pattern): Pattern {
       cowbell: [...source.drums.cowbell],
     },
     drumMix: {
-      kick: { ...(source.drumMix?.kick ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
-      snare: { ...(source.drumMix?.snare ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
-      clap: { ...(source.drumMix?.clap ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
-      closedHat: {
-        ...(source.drumMix?.closedHat ?? { muted: false, solo: false, volume: 1, pan: 0 }),
+      kick: {
+        ...(source.drumMix?.kick ?? {
+          muted: false,
+          solo: false,
+          volume: 1,
+          pan: 0,
+          reverbSend: 0,
+        }),
       },
-      openHat: { ...(source.drumMix?.openHat ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
-      tom: { ...(source.drumMix?.tom ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
-      rim: { ...(source.drumMix?.rim ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
-      cowbell: { ...(source.drumMix?.cowbell ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
+      snare: {
+        ...(source.drumMix?.snare ?? {
+          muted: false,
+          solo: false,
+          volume: 1,
+          pan: 0,
+          reverbSend: 0,
+        }),
+      },
+      clap: {
+        ...(source.drumMix?.clap ?? {
+          muted: false,
+          solo: false,
+          volume: 1,
+          pan: 0,
+          reverbSend: 0,
+        }),
+      },
+      closedHat: {
+        ...(source.drumMix?.closedHat ?? {
+          muted: false,
+          solo: false,
+          volume: 1,
+          pan: 0,
+          reverbSend: 0,
+        }),
+      },
+      openHat: {
+        ...(source.drumMix?.openHat ?? {
+          muted: false,
+          solo: false,
+          volume: 1,
+          pan: 0,
+          reverbSend: 0,
+        }),
+      },
+      tom: {
+        ...(source.drumMix?.tom ?? { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 }),
+      },
+      rim: {
+        ...(source.drumMix?.rim ?? { muted: false, solo: false, volume: 1, pan: 0, reverbSend: 0 }),
+      },
+      cowbell: {
+        ...(source.drumMix?.cowbell ?? {
+          muted: false,
+          solo: false,
+          volume: 1,
+          pan: 0,
+          reverbSend: 0,
+        }),
+      },
     },
     drumSound: {
       kick: { ...(source.drumSound?.kick ?? emptyDrumSound().kick) },
