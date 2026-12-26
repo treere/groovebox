@@ -2064,13 +2064,20 @@ toolbar.className = 'toolbar controls';
 const timingGroup = document.createElement('div');
 timingGroup.className = 'toolbar-group';
 timingGroup.append(tempoGroup, swingGroup, volumeGroup);
+const songModeGroup = document.createElement('div');
+songModeGroup.className = 'control';
+const songModeLabel = document.createElement('span');
+songModeLabel.className = 'control-label';
+songModeLabel.textContent = 'Arrangement';
+songModeGroup.append(songModeLabel, songMenu);
+
 const structureGroup = document.createElement('div');
 structureGroup.className = 'toolbar-group';
 structureGroup.append(
   stepsGroup,
   slotGroup,
   chainGroup,
-  songMenu,
+  songModeGroup,
   velocityGroup,
   recordingGroup,
   songGroup,

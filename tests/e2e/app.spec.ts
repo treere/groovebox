@@ -582,3 +582,26 @@ test('demo song share URL fits in QR and LFO controls disable when off', async (
   await expect(lfoRate).toBeEnabled();
   await expect(page.locator('.grid-legend')).toContainText('Active step');
 });
+
+test('toolbar labels align and no control label is clipped', async ({ page }) => {
+  await page.goto('/app.html');
+  const metrics = await page.evaluate(() => {
+    const labels = [...document.querySelectorAll('.control-label')];
+    const clipped = labels
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.textContent);
+    const findTop = (text: string) => {
+      const label = labels.find((el) => el.textContent === text);
+      return label ? Math.round(label.getBoundingClientRect().top) : -1;
+    };
+    return {
+      clipped,
+      tempo: findTop('Tempo'),
+      swing: findTop('Swing'),
+      arrangement: findTop('Arrangement'),
+    };
+  });
+  expect(metrics.clipped).toEqual([]);
+  expect(Math.abs(metrics.tempo - metrics.swing)).toBeLessThanOrEqual(2);
+  expect(metrics.arrangement).toBeGreaterThan(0);
+});
