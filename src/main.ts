@@ -287,7 +287,7 @@ swingInput.value = String(saved?.swing ?? DEFAULT_SWING);
 swingInput.setAttribute('aria-label', 'Swing percentage');
 const swingReadout = document.createElement('output');
 swingReadout.textContent = `${saved?.swing ?? DEFAULT_SWING}%`;
-makeControl('Swing', swingInput, swingReadout);
+const swingGroup = makeControl('Swing', swingInput, swingReadout);
 
 const volumeInput = document.createElement('input');
 volumeInput.type = 'range';
@@ -298,7 +298,7 @@ volumeInput.value = String(Math.round(volume * 100));
 volumeInput.setAttribute('aria-label', 'Volume');
 const volumeReadout = document.createElement('output');
 volumeReadout.textContent = `${Math.round(volume * 100)}%`;
-makeControl('Volume', volumeInput, volumeReadout);
+const volumeGroup = makeControl('Volume', volumeInput, volumeReadout);
 
 volumeInput.addEventListener('input', () => {
   const percent = clamp(Number(volumeInput.value), 0, 100);
@@ -332,32 +332,35 @@ for (const count of STEP_COUNTS) {
   stepCountButtons.set(count, button);
 }
 
-const presetsGroup = document.createElement('div');
-presetsGroup.className = 'presets';
-controls.append(presetsGroup);
+const drumTools = document.createElement('div');
+drumTools.className = 'section-tools';
 
-const presetsLabel = document.createElement('span');
-presetsLabel.className = 'control-label';
-presetsLabel.textContent = 'Presets';
-presetsGroup.append(presetsLabel);
-
-const presetRow = document.createElement('div');
-presetRow.className = 'preset-row';
-presetsGroup.append(presetRow);
-
+const drumPresetSelect = document.createElement('select');
+drumPresetSelect.className = 'drum-preset-select';
+drumPresetSelect.setAttribute('aria-label', 'Drum preset');
+const drumPresetPlaceholder = document.createElement('option');
+drumPresetPlaceholder.value = '';
+drumPresetPlaceholder.textContent = 'Preset…';
+drumPresetPlaceholder.disabled = true;
+drumPresetPlaceholder.selected = true;
+drumPresetSelect.append(drumPresetPlaceholder);
 for (const preset of PRESETS) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'preset';
-  button.textContent = preset.name;
-  button.addEventListener('click', () => {
+  const option = document.createElement('option');
+  option.value = preset.id;
+  option.textContent = preset.name;
+  drumPresetSelect.append(option);
+}
+drumPresetSelect.addEventListener('change', () => {
+  const preset = PRESETS.find((entry) => entry.id === drumPresetSelect.value);
+  if (preset) {
     recordHistory();
     pattern = { drums: presetDrums(preset, steps), lines: pattern.lines };
     syncAll();
     persist();
-  });
-  presetRow.append(button);
-}
+  }
+  drumPresetSelect.value = '';
+});
+drumTools.append(drumPresetSelect);
 
 const randomButton = document.createElement('button');
 randomButton.type = 'button';
@@ -370,7 +373,7 @@ randomButton.addEventListener('click', () => {
   syncAll();
   persist();
 });
-presetRow.append(randomButton);
+drumTools.append(randomButton);
 
 const clearButton = document.createElement('button');
 clearButton.type = 'button';
@@ -383,7 +386,16 @@ clearButton.addEventListener('click', () => {
   syncAll();
   persist();
 });
-presetRow.append(clearButton);
+drumTools.append(clearButton);
+
+const sessionMenu = document.createElement('details');
+sessionMenu.className = 'menu session-menu';
+const sessionSummary = document.createElement('summary');
+sessionSummary.className = 'menu-toggle';
+sessionSummary.textContent = 'Session';
+const sessionPanel = document.createElement('div');
+sessionPanel.className = 'menu-panel';
+sessionMenu.append(sessionSummary, sessionPanel);
 
 const repeatsSelect = document.createElement('select');
 repeatsSelect.className = 'loop-repeat';
@@ -395,7 +407,13 @@ for (const count of [1, 2, 4]) {
   repeatsSelect.append(option);
 }
 repeatsSelect.value = '1';
-presetRow.append(repeatsSelect);
+const repeatsLabel = document.createElement('label');
+repeatsLabel.className = 'control';
+const repeatsLabelText = document.createElement('span');
+repeatsLabelText.className = 'control-label';
+repeatsLabelText.textContent = 'WAV loops';
+repeatsLabel.append(repeatsLabelText, repeatsSelect);
+sessionPanel.append(repeatsLabel);
 
 const exportWavButton = document.createElement('button');
 exportWavButton.type = 'button';
@@ -436,9 +454,10 @@ async function exportWav(): Promise<void> {
 }
 
 exportWavButton.addEventListener('click', () => {
+  sessionMenu.open = false;
   void exportWav();
 });
-presetRow.append(exportWavButton);
+sessionPanel.append(exportWavButton);
 
 const shareButton = document.createElement('button');
 shareButton.type = 'button';
@@ -473,9 +492,10 @@ async function shareSession(): Promise<void> {
 }
 
 shareButton.addEventListener('click', () => {
+  sessionMenu.open = false;
   void shareSession();
 });
-presetRow.append(shareButton);
+sessionPanel.append(shareButton);
 
 const exportJsonButton = document.createElement('button');
 exportJsonButton.type = 'button';
@@ -483,6 +503,7 @@ exportJsonButton.className = 'preset export-json';
 exportJsonButton.textContent = 'Export JSON';
 exportJsonButton.title = 'Download this session as a JSON file';
 exportJsonButton.addEventListener('click', () => {
+  sessionMenu.open = false;
   const session: SavedSession = {
     steps,
     bpm: currentBpm(),
@@ -501,7 +522,7 @@ exportJsonButton.addEventListener('click', () => {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-presetRow.append(exportJsonButton);
+sessionPanel.append(exportJsonButton);
 
 const importButton = document.createElement('button');
 importButton.type = 'button';
@@ -528,6 +549,7 @@ function setImportFeedback(text: string): void {
 }
 
 importButton.addEventListener('click', () => {
+  sessionMenu.open = false;
   importInput.click();
 });
 
@@ -553,7 +575,27 @@ importInput.addEventListener('change', () => {
     }
   })();
 });
-presetRow.append(importButton);
+sessionPanel.append(importButton);
+
+const topRow = document.createElement('div');
+topRow.className = 'top-row';
+const transportGroup = document.createElement('div');
+transportGroup.className = 'transport-group';
+transportGroup.append(playButton, undoButton, redoButton, clickButton);
+topRow.append(title, transportGroup, sessionMenu);
+
+const toolbar = document.createElement('div');
+toolbar.className = 'toolbar controls';
+const timingGroup = document.createElement('div');
+timingGroup.className = 'toolbar-group';
+timingGroup.append(tempoGroup, swingGroup, volumeGroup);
+const structureGroup = document.createElement('div');
+structureGroup.className = 'toolbar-group';
+structureGroup.append(stepsGroup);
+toolbar.append(timingGroup, structureGroup);
+
+header.innerHTML = '';
+header.append(topRow, toolbar);
 
 const body = document.createElement('main');
 shell.append(body);
@@ -572,6 +614,7 @@ function makeSection(name: string): { section: HTMLElement; header: HTMLElement 
 }
 
 const drumSection = makeSection('Drums');
+drumSection.header.append(drumTools);
 const drumScroll = document.createElement('div');
 drumScroll.className = 'grid-scroll';
 drumSection.section.append(drumScroll);
@@ -580,23 +623,37 @@ drumGrid.className = 'grid';
 drumScroll.append(drumGrid);
 
 const synthSection = makeSection('Synth');
-const synthTools = document.createElement('div');
-synthTools.className = 'synth-tools';
-synthSection.header.append(synthTools);
-
 const lineTabs = document.createElement('div');
 lineTabs.className = 'synth-tabs';
-synthTools.append(lineTabs);
+synthSection.header.append(lineTabs);
 
-const synthControls = document.createElement('div');
-synthControls.className = 'synth-controls';
-synthTools.append(synthControls);
+const synthSettings = document.createElement('div');
+synthSettings.className = 'synth-settings synth-controls';
+
+function makeParamPanel(titleText: string): { panel: HTMLDivElement; grid: HTMLDivElement } {
+  const panel = document.createElement('div');
+  panel.className = 'param-panel';
+  const title = document.createElement('div');
+  title.className = 'param-title';
+  title.textContent = titleText;
+  const grid = document.createElement('div');
+  grid.className = 'param-grid';
+  panel.append(title, grid);
+  return { panel, grid };
+}
+
+const tonePanel = makeParamPanel('Tone');
+const shapePanel = makeParamPanel('Shape');
+const toneGrid = tonePanel.grid;
+const shapeGrid = shapePanel.grid;
+synthSettings.append(tonePanel.panel, shapePanel.panel);
+synthSection.section.append(synthSettings);
 
 const soundSelect = document.createElement('select');
 soundSelect.setAttribute('aria-label', 'Synth sound preset');
 const soundPlaceholder = document.createElement('option');
 soundPlaceholder.value = '';
-soundPlaceholder.textContent = 'Sound preset';
+soundPlaceholder.textContent = 'Preset…';
 soundPlaceholder.disabled = true;
 soundPlaceholder.selected = true;
 soundSelect.append(soundPlaceholder);
@@ -612,7 +669,7 @@ const soundLabel = document.createElement('span');
 soundLabel.className = 'control-label';
 soundLabel.textContent = 'Sound';
 soundGroup.append(soundLabel, soundSelect);
-synthControls.append(soundGroup);
+toneGrid.append(soundGroup);
 
 soundSelect.addEventListener('change', () => {
   const preset = SYNTH_SOUND_PRESETS.find((entry) => entry.id === soundSelect.value);
@@ -642,7 +699,7 @@ const waveformLabel = document.createElement('span');
 waveformLabel.className = 'control-label';
 waveformLabel.textContent = 'Waveform';
 waveformGroup.append(waveformLabel, waveformSelect);
-synthControls.append(waveformGroup);
+toneGrid.append(waveformGroup);
 
 const cutoffInput = document.createElement('input');
 cutoffInput.type = 'range';
@@ -659,7 +716,7 @@ const cutoffLabel = document.createElement('span');
 cutoffLabel.className = 'control-label';
 cutoffLabel.textContent = 'Cutoff';
 cutoffGroup.append(cutoffLabel, cutoffInput, cutoffReadout);
-synthControls.append(cutoffGroup);
+toneGrid.append(cutoffGroup);
 
 cutoffInput.addEventListener('input', () => {
   const value = clamp(Number(cutoffInput.value), SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF);
@@ -682,7 +739,7 @@ const octaveLabel = document.createElement('span');
 octaveLabel.className = 'control-label';
 octaveLabel.textContent = 'Octave';
 octaveGroup.append(octaveLabel, octaveSelect);
-synthControls.append(octaveGroup);
+shapeGrid.append(octaveGroup);
 
 octaveSelect.addEventListener('change', () => {
   const value = clamp(Math.round(Number(octaveSelect.value)), MIN_SYNTH_OCTAVE, MAX_SYNTH_OCTAVE);
@@ -707,7 +764,7 @@ const transposeLabel = document.createElement('span');
 transposeLabel.className = 'control-label';
 transposeLabel.textContent = 'Transpose';
 transposeGroup.append(transposeLabel, transposeInput, transposeReadout);
-synthControls.append(transposeGroup);
+shapeGrid.append(transposeGroup);
 
 function applyTranspose(value: number): void {
   const clamped = clamp(Math.round(value), MIN_SYNTH_TRANSPOSE, MAX_SYNTH_TRANSPOSE);
@@ -754,7 +811,7 @@ const decayLabel = document.createElement('span');
 decayLabel.className = 'control-label';
 decayLabel.textContent = 'Decay';
 decayGroup.append(decayLabel, decayInput, decayReadout);
-synthControls.append(decayGroup);
+shapeGrid.append(decayGroup);
 
 decayInput.addEventListener('input', () => {
   const value = clamp(Number(decayInput.value) / 1000, SYNTH_MIN_DECAY, SYNTH_MAX_DECAY);
@@ -773,6 +830,7 @@ function addSynthRange(options: {
   value: number;
   format: (value: number) => string;
   apply: (value: number) => void;
+  container: HTMLElement;
 }): HTMLInputElement {
   const input = document.createElement('input');
   input.type = 'range';
@@ -790,7 +848,7 @@ function addSynthRange(options: {
   label.className = 'control-label';
   label.textContent = options.label;
   group.append(label, input, readout);
-  synthControls.append(group);
+  options.container.append(group);
   input.addEventListener('input', () => {
     const value = clamp(Number(input.value), options.min, options.max);
     readout.textContent = options.format(value);
@@ -812,6 +870,7 @@ const resonanceInput = addSynthRange({
   apply: (value) => {
     currentLine().resonance = value;
   },
+  container: toneGrid,
 });
 
 const attackInput = addSynthRange({
@@ -826,6 +885,7 @@ const attackInput = addSynthRange({
   apply: (value) => {
     currentLine().attack = value / 1000;
   },
+  container: shapeGrid,
 });
 
 const levelInput = addSynthRange({
@@ -840,6 +900,7 @@ const levelInput = addSynthRange({
   apply: (value) => {
     currentLine().level = value / 100;
   },
+  container: toneGrid,
 });
 
 const arpSelect = document.createElement('select');
@@ -857,7 +918,7 @@ const arpLabel = document.createElement('span');
 arpLabel.className = 'control-label';
 arpLabel.textContent = 'Arp';
 arpGroup.append(arpLabel, arpSelect);
-synthControls.append(arpGroup);
+shapeGrid.append(arpGroup);
 
 arpSelect.addEventListener('change', () => {
   currentLine().arp = arpSelect.value as SynthArp;
@@ -929,12 +990,6 @@ function renderLineTabs(): void {
   addButton.textContent = '+ Add';
   addButton.addEventListener('click', addLine);
   lineTabs.append(addButton);
-  const duplicateButton = document.createElement('button');
-  duplicateButton.type = 'button';
-  duplicateButton.className = 'synth-tab synth-duplicate';
-  duplicateButton.textContent = 'Duplicate';
-  duplicateButton.addEventListener('click', duplicateLine);
-  lineTabs.append(duplicateButton);
   const muteButton = document.createElement('button');
   muteButton.type = 'button';
   muteButton.className = 'synth-tab synth-mute';
@@ -951,13 +1006,30 @@ function renderLineTabs(): void {
   soloButton.classList.toggle('active', currentLine().solo);
   soloButton.addEventListener('click', toggleSolo);
   lineTabs.append(soloButton);
+
+  const lineMenu = document.createElement('details');
+  lineMenu.className = 'menu line-menu';
+  const lineSummary = document.createElement('summary');
+  lineSummary.className = 'menu-toggle';
+  lineSummary.textContent = 'Line';
+  const linePanel = document.createElement('div');
+  linePanel.className = 'menu-panel';
+  lineMenu.append(lineSummary, linePanel);
+  lineTabs.append(lineMenu);
+
+  const duplicateButton = document.createElement('button');
+  duplicateButton.type = 'button';
+  duplicateButton.className = 'preset synth-duplicate';
+  duplicateButton.textContent = 'Duplicate';
+  duplicateButton.addEventListener('click', duplicateLine);
+  linePanel.append(duplicateButton);
   const removeButton = document.createElement('button');
   removeButton.type = 'button';
-  removeButton.className = 'synth-tab synth-remove';
+  removeButton.className = 'preset synth-remove';
   removeButton.textContent = 'Remove';
   removeButton.disabled = pattern.lines.length <= 1;
   removeButton.addEventListener('click', removeLine);
-  lineTabs.append(removeButton);
+  linePanel.append(removeButton);
 }
 
 function refreshSynthLineUi(): void {

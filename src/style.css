@@ -49,8 +49,49 @@ body {
 .header {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.top-row h1 {
+  margin-right: 4px;
+}
+
+.transport-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.session-menu {
+  margin-left: auto;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
 }
 
 h1 {
@@ -251,23 +292,120 @@ button {
 .section-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 10px 12px;
+  margin-bottom: 12px;
 }
 
-.synth-tools {
+.section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-head h2::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.section:nth-of-type(2) .section-head h2::before {
+  background: var(--accent-2);
+}
+
+.section-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+}
+
+.drum-preset-select {
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background: var(--cell);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
 }
 
 .synth-tabs {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  font-size: 0.8rem;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu > summary::after {
+  content: " ▾";
+  font-size: 0.72em;
+  color: var(--muted);
+}
+
+.menu > summary:hover {
+  background: var(--cell-hover);
+}
+
+.menu[open] > summary {
+  border-color: var(--accent-2);
+  background: rgba(124, 92, 255, 0.14);
+}
+
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 190px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+.menu-panel .preset {
+  text-align: left;
+}
+
+.menu-panel .control output {
+  display: none;
+}
+
+.line-menu .menu-panel {
+  left: 0;
+  right: auto;
+}
+
+.session-menu .menu-panel {
+  min-width: 210px;
 }
 
 .synth-tab {
@@ -320,25 +458,49 @@ button {
   color: #ffe8a3;
 }
 
-.synth-controls {
+.synth-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.param-panel {
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.13);
+}
+
+.param-title {
+  margin-bottom: 8px;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.param-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(96px, 1fr));
   gap: 10px 12px;
   width: 100%;
 }
 
-.synth-controls input[type="range"] {
+.param-grid input[type="range"] {
   width: 100%;
 }
 
-.synth-controls select,
-.synth-controls .synth-number {
+.param-grid select,
+.param-grid .synth-number {
   width: 100%;
 }
 
 .grid-scroll {
   overflow-x: auto;
   padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 
 .grid {
@@ -481,12 +643,23 @@ button {
     width: 118px;
   }
 
-  .synth-tools,
+  .top-row {
+    align-items: flex-start;
+  }
+
+  .session-menu {
+    margin-left: auto;
+  }
+
+  .toolbar {
+    padding: 10px;
+  }
+
   .synth-tabs {
     width: 100%;
   }
 
-  .synth-controls {
+  .param-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
