@@ -7,22 +7,6 @@ plays them back in a loop with adjustable tempo and swing.
 
 ## Requirements
 
-### Requirement: Six synthesized drum voices
-
-The system SHALL provide six drum voices — kick, snare, clap, closed hat, open hat and
-tom — generated live with the Web Audio API, with no audio sample files loaded.
-
-#### Scenario: Grid shows all voices
-
-- **WHEN** the app finishes loading
-- **THEN** the step grid shows one labeled row for each of the six voices
-
-#### Scenario: Active step triggers its voice
-
-- **WHEN** playback reaches an active step in a voice row
-- **THEN** the synthesizer for that voice produces sound at that step's time
-
-
 ### Requirement: Loop playback with playhead
 
 Pressing Play SHALL start a continuous loop over the configured number of steps,
@@ -272,4 +256,32 @@ gain of the exported WAV. The value SHALL be persisted with the session.
 
 - **WHEN** the user sets volume to a non-default value and reloads the page
 - **THEN** the slider and readout show that value again and the master gain uses it
+
+
+### Requirement: Eight synthesized drum voices
+
+The system SHALL provide eight drum voices — kick, snare, clap, closed hat, open hat, tom,
+rim and cowbell — generated live with the Web Audio API and no sample files; older saved
+sessions without the new rows SHALL load with rim and cowbell silent.
+
+#### Scenario: Grid shows all voices
+
+- **WHEN** the app finishes loading
+- **THEN** the step grid shows one labeled row for each of the eight voices including Rim
+  and Cowbell
+
+#### Scenario: New voices preview and play
+
+- **WHEN** the user activates a rim or cowbell step or clicks its row label
+- **THEN** the corresponding synthesized sound is heard and saved with the pattern
+
+#### Scenario: Older saves migrate silently
+
+- **WHEN** a version 4 session without rim and cowbell rows is loaded
+- **THEN** the session opens with all eight rows present and the two new rows inactive
+
+#### Scenario: Preset library includes new grooves
+
+- **WHEN** the app loads
+- **THEN** the preset list includes Trap and Techno in addition to the existing presets
 
