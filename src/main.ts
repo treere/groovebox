@@ -2,6 +2,7 @@ import './style.css';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { encodeMidi } from './midi';
+import { ccTarget, ccValueToUnit, DEFAULT_CC_MAP, type MidiCcTarget } from './midi-cc';
 import {
   drumVoiceForKeyboardKey,
   drumVoiceForMidiNote,
@@ -212,6 +213,9 @@ let recording = false;
 let midiEnabled = false;
 let midiAccess: MidiAccessLike | null = null;
 let midiClockTimer: number | null = null;
+let midiCcMap: Record<number, MidiCcTarget> = { ...DEFAULT_CC_MAP };
+let midiLearnArmed = false;
+let midiLearnTarget: MidiCcTarget | null = null;
 const undoStack: Snapshot[] = [];
 let redoStack: Snapshot[] = [];
 
@@ -302,6 +306,16 @@ midiButton.title = 'Enable Web MIDI input (drums on GM notes, synth notes on act
 midiButton.setAttribute('aria-label', 'Toggle MIDI input');
 midiButton.setAttribute('aria-pressed', 'false');
 controls.append(midiButton);
+
+const midiLearnButton = document.createElement('button');
+midiLearnButton.type = 'button';
+midiLearnButton.className = 'history-button midi-learn-button';
+midiLearnButton.textContent = 'Learn';
+midiLearnButton.title =
+  'MIDI CC learn: click Learn, touch a control (Volume, Cutoff, Resonance), then move a MIDI CC knob';
+midiLearnButton.setAttribute('aria-label', 'MIDI CC learn');
+midiLearnButton.setAttribute('aria-pressed', 'false');
+controls.append(midiLearnButton);
 
 function makeControl(
   labelText: string,
@@ -438,6 +452,7 @@ volumeInput.max = '100';
 volumeInput.step = '1';
 volumeInput.value = String(Math.round(volume * 100));
 volumeInput.setAttribute('aria-label', 'Volume');
+volumeInput.dataset.midiTarget = 'masterVolume';
 const volumeReadout = document.createElement('output');
 volumeReadout.textContent = `${Math.round(volume * 100)}%`;
 const volumeGroup = makeControl('Volume', volumeInput, volumeReadout);
@@ -1072,7 +1087,15 @@ const topRow = document.createElement('div');
 topRow.className = 'top-row';
 const transportGroup = document.createElement('div');
 transportGroup.className = 'transport-group';
-transportGroup.append(playButton, undoButton, redoButton, clickButton, recordButton, midiButton);
+transportGroup.append(
+  playButton,
+  undoButton,
+  redoButton,
+  clickButton,
+  recordButton,
+  midiButton,
+  midiLearnButton,
+);
 topRow.append(title, transportGroup, sessionMenu);
 
 const toolbar = document.createElement('div');
@@ -1191,6 +1214,7 @@ cutoffInput.max = String(SYNTH_MAX_CUTOFF);
 cutoffInput.step = '10';
 cutoffInput.value = String(SYNTH_DEFAULT_CUTOFF);
 cutoffInput.setAttribute('aria-label', 'Synth cutoff in Hz');
+cutoffInput.dataset.midiTarget = 'synthCutoff';
 const cutoffReadout = document.createElement('output');
 cutoffReadout.textContent = `${SYNTH_DEFAULT_CUTOFF} Hz`;
 const cutoffGroup = document.createElement('label');
@@ -1363,6 +1387,8 @@ const resonanceInput = addSynthRange({
   },
   container: toneGrid,
 });
+
+resonanceInput.dataset.midiTarget = 'synthResonance';
 
 const attackInput = addSynthRange({
   label: 'Attack',
@@ -2534,6 +2560,10 @@ function handleMidiMessage(event: { data?: Uint8Array | null }): void {
   const status = (data[0] ?? 0) & 0xf0;
   const note = data[1] ?? 0;
   const velocity = data[2] ?? 0;
+  if (status === 0xb0) {
+    handleMidiCc(note, velocity);
+    return;
+  }
   if (status !== 0x90 || velocity <= 0) {
     return;
   }
@@ -2563,6 +2593,91 @@ function handleMidiMessage(event: { data?: Uint8Array | null }): void {
     previewSynth(midi, level);
   }
 }
+
+function updateMidiLearnButton(): void {
+  midiLearnButton.classList.toggle('active', midiLearnArmed);
+  midiLearnButton.setAttribute('aria-pressed', String(midiLearnArmed));
+  midiLearnButton.textContent = midiLearnArmed
+    ? midiLearnTarget
+      ? 'Learn CC…'
+      : 'Learn?'
+    : 'Learn';
+}
+
+function applyMidiCc(target: MidiCcTarget, unit: number): void {
+  if (target === 'masterVolume') {
+    volume = unit;
+    volumeInput.value = String(Math.round(unit * 100));
+    volumeReadout.textContent = `${Math.round(unit * 100)}%`;
+    if (audio) {
+      audio.master.gain.setValueAtTime(volume, audio.ctx.currentTime);
+    }
+    persist();
+    return;
+  }
+  if (target === 'synthCutoff') {
+    currentLine().cutoff = SYNTH_MIN_CUTOFF + unit * (SYNTH_MAX_CUTOFF - SYNTH_MIN_CUTOFF);
+  } else {
+    currentLine().resonance =
+      SYNTH_MIN_RESONANCE + unit * (SYNTH_MAX_RESONANCE - SYNTH_MIN_RESONANCE);
+  }
+  syncSynthControls();
+  persist();
+}
+
+function handleMidiCc(cc: number, value: number): void {
+  const unit = ccValueToUnit(value);
+  if (midiLearnArmed && midiLearnTarget) {
+    midiCcMap = { ...midiCcMap, [cc]: midiLearnTarget };
+    midiLearnArmed = false;
+    midiLearnTarget = null;
+    updateMidiLearnButton();
+    return;
+  }
+  const target = ccTarget(cc, midiCcMap);
+  if (!target) {
+    return;
+  }
+  applyMidiCc(target, unit);
+}
+
+midiLearnButton.addEventListener('click', () => {
+  midiLearnArmed = !midiLearnArmed;
+  midiLearnTarget = null;
+  updateMidiLearnButton();
+});
+
+document.addEventListener(
+  'pointerdown',
+  (event) => {
+    if (!midiLearnArmed || !(event.target instanceof Element)) {
+      return;
+    }
+    const control = event.target.closest<HTMLElement>('[data-midi-target]');
+    const target = control?.dataset.midiTarget as MidiCcTarget | undefined;
+    if (target) {
+      midiLearnTarget = target;
+      updateMidiLearnButton();
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  'input',
+  (event) => {
+    if (!midiLearnArmed || !(event.target instanceof Element)) {
+      return;
+    }
+    const control = event.target.closest<HTMLElement>('[data-midi-target]');
+    const target = control?.dataset.midiTarget as MidiCcTarget | undefined;
+    if (target) {
+      midiLearnTarget = target;
+      updateMidiLearnButton();
+    }
+  },
+  true,
+);
 
 function recordDrumHit(voice: Voice, step: number, level: number): void {
   recordHistory();

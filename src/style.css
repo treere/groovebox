@@ -853,3 +853,9 @@ summary:focus-visible {
   font-size: 0.72rem;
   pointer-events: none;
 }
+
+.midi-learn-button.active {
+  border-color: #9d7bff;
+  background: rgba(157, 123, 255, 0.18);
+  color: #e6ddff;
+}

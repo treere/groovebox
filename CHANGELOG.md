@@ -14,6 +14,7 @@
 - Keyboard drum pads (1–8), chain chips, duplicate slot, master limiter, offline pill; CI hardening (PR CI, CodeQL, Dependabot, PR dist artifact), CONTRIBUTING and issue/PR templates.
 - Per-line delay send and per-voice drum pan (storage v12).
 - Coverage thresholds in CI, MIDI clock output (start/clock/stop), release workflow on tags, README demo GIF.
+- MIDI CC learn (volume/cutoff/resonance), visual regression baseline, Dependabot updates merged.
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
 - WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
   autosave (storage v12).

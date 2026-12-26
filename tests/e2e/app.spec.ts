@@ -176,6 +176,7 @@ test('record and MIDI buttons are present and record toggles playback', async ({
   const midi = page.locator('button[aria-label="Toggle MIDI input"]');
   await expect(record).toBeVisible();
   await expect(midi).toBeVisible();
+  await expect(page.locator('button[aria-label="MIDI CC learn"]')).toBeVisible();
   await record.click();
   await expect(record).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.play')).toHaveText('Stop');
@@ -200,4 +201,13 @@ test('chain chips remove steps and duplicate slot copies the pattern', async ({ 
     'aria-pressed',
     'true',
   );
+});
+
+test('visual regression: slot bar layout is stable', async ({ page }) => {
+  await page.goto('/');
+  await page.addStyleTag({ content: '.slot-button { color: transparent !important; }' });
+  await expect(page.locator('.slot-row')).toHaveScreenshot('slot-row.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
 });
