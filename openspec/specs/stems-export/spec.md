@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Export individual tracks for mixing in a DAW.
+Export individual drum and synth tracks as WAV stems for mixing and production in a DAW.
 
 ## Requirements
 
