@@ -179,20 +179,45 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       r: Math.round((pattern.drumMix.cowbell.reverbSend ?? 0) * 100),
     },
   };
-  return {
-    d: drums,
-    dv: drumVelocity,
-    dm: drumMix,
-    dp: pattern.drumProbability,
-    dr: pattern.drumRatchet,
-    dh: pattern.drumHumanize,
-    dso: Object.fromEntries(
+  const out: Record<string, unknown> = { d: drums };
+  const dvDefault = VOICES.every((voice) =>
+    pattern.drumVelocity[voice].every((value) => value === 0),
+  );
+  if (!dvDefault) {
+    out.dv = drumVelocity;
+  }
+  const dmDefault = VOICES.every((voice) => {
+    const mix = pattern.drumMix[voice];
+    return (
+      !mix.muted && !mix.solo && mix.volume === 1 && mix.pan === 0 && (mix.reverbSend ?? 0) === 0
+    );
+  });
+  if (!dmDefault) {
+    out.dm = drumMix;
+  }
+  if (!VOICES.every((voice) => pattern.drumProbability[voice].every((value) => value === 100))) {
+    out.dp = pattern.drumProbability;
+  }
+  if (!VOICES.every((voice) => pattern.drumRatchet[voice].every((value) => value === 1))) {
+    out.dr = pattern.drumRatchet;
+  }
+  if (!VOICES.every((voice) => pattern.drumHumanize[voice].every((value) => value === 0))) {
+    out.dh = pattern.drumHumanize;
+  }
+  const dsoDefault = VOICES.every((voice) => {
+    const sound = pattern.drumSound?.[voice] ?? { tune: 0, decay: 1, tone: 0.5 };
+    return sound.tune === 0 && sound.decay === 1 && sound.tone === 0.5;
+  });
+  if (!dsoDefault) {
+    out.dso = Object.fromEntries(
       VOICES.map((voice) => {
         const sound = pattern.drumSound?.[voice] ?? { tune: 0, decay: 1, tone: 0.5 };
         return [voice, [sound.tune, sound.decay, Math.round(sound.tone * 100)]];
       }),
-    ),
-    l: pattern.lines.map((line) => ({
+    );
+  }
+  out.l = pattern.lines.map((line) => {
+    const lineOut: Record<string, unknown> = {
       w: line.waveform,
       c: line.cutoff,
       o: line.octave,
@@ -202,24 +227,34 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       r: line.resonance,
       v: line.level,
       p: line.arp,
-      ft: line.filterType,
-      dt: line.delaySteps,
-      lft: line.lfoTarget,
-      lfr: line.lfoRate,
-      lfd: line.lfoDepth,
-      lp: line.probability,
-      lr: line.ratchet,
-      lh: line.humanize,
-      ds: line.delaySend,
-      vd: line.vibratoDepth,
-      vr: line.vibratoRate,
-      fe: line.filterEnv,
-      m: line.muted ? 1 : 0,
-      so: line.solo ? 1 : 0,
       n: line.notes.map(toBits),
-      z: line.velocity.map(toDigits),
-    })),
-  };
+    };
+    if (line.filterType !== 'lowpass') lineOut.ft = line.filterType;
+    if (line.delaySteps !== 0) lineOut.dt = line.delaySteps;
+    if (line.lfoTarget !== 'off') lineOut.lft = line.lfoTarget;
+    if (line.lfoRate !== 1) lineOut.lfr = line.lfoRate;
+    if (line.lfoDepth !== 0) lineOut.lfd = line.lfoDepth;
+    if (!line.probability.every((row) => row.every((value) => value === 100))) {
+      lineOut.lp = line.probability;
+    }
+    if (!line.ratchet.every((row) => row.every((value) => value === 1))) {
+      lineOut.lr = line.ratchet;
+    }
+    if (!line.humanize.every((row) => row.every((value) => value === 0))) {
+      lineOut.lh = line.humanize;
+    }
+    if (line.delaySend !== 1) lineOut.ds = line.delaySend;
+    if (line.vibratoDepth !== 0) lineOut.vd = line.vibratoDepth;
+    if (line.vibratoRate !== 5.5) lineOut.vr = line.vibratoRate;
+    if (line.filterEnv !== 0) lineOut.fe = line.filterEnv;
+    if (line.muted) lineOut.m = 1;
+    if (line.solo) lineOut.so = 1;
+    if (!line.velocity.every((row) => row.every((value) => value === 0))) {
+      lineOut.z = line.velocity.map(toDigits);
+    }
+    return lineOut;
+  });
+  return out;
 }
 
 function decodePattern(data: unknown, steps: StepCount): Record<string, unknown> | null {
@@ -406,10 +441,10 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
         velocity.push(row);
       }
     }
-    if (lineRaw.m !== 0 && lineRaw.m !== 1) {
+    if (lineRaw.m !== undefined && lineRaw.m !== 0 && lineRaw.m !== 1) {
       return null;
     }
-    if (lineRaw.so !== 0 && lineRaw.so !== 1) {
+    if (lineRaw.so !== undefined && lineRaw.so !== 0 && lineRaw.so !== 1) {
       return null;
     }
     const probability = SYNTH_PITCHES.map((_, pitch) =>
@@ -484,8 +519,15 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
   };
 }
 
+function patternHasContent(pattern: Pattern): boolean {
+  return (
+    VOICES.some((voice) => pattern.drums[voice].some(Boolean)) ||
+    pattern.lines.some((line) => line.notes.some((row) => row.some(Boolean)))
+  );
+}
+
 export function encodeSession(session: SavedSession): string {
-  const compact = {
+  const compact: Record<string, unknown> = {
     s: session.steps,
     b: session.bpm,
     w: session.swing,
@@ -505,10 +547,9 @@ export function encodeSession(session: SavedSession): string {
     pr: session.phaserRate,
     pd: session.phaserDepth,
     p: encodePattern(session.pattern),
-    q: encodePattern(session.otherPattern),
     sg: session.song.map((section) => [section.slot, section.repeats]),
     sl: Object.fromEntries(
-      SLOT_IDS.map((slot) => [
+      SLOT_IDS.filter((slot) => patternHasContent(session.slots[slot])).map((slot) => [
         slot,
         {
           p: encodePattern(session.slots[slot]),
@@ -518,6 +559,9 @@ export function encodeSession(session: SavedSession): string {
       ]),
     ),
   };
+  if (patternHasContent(session.otherPattern)) {
+    compact.q = encodePattern(session.otherPattern);
+  }
   return toBase64Url(JSON.stringify(compact));
 }
 

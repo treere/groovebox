@@ -1,4 +1,5 @@
 import './style.css';
+import qrcode from 'qrcode-generator';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { applyDrumKit, DRUM_KITS } from './drum-presets';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
@@ -1803,6 +1804,13 @@ shareButton.addEventListener('click', () => {
   void shareSession();
 });
 sessionPanel.append(shareButton);
+
+const shareQrButton = document.createElement('button');
+shareQrButton.type = 'button';
+shareQrButton.className = 'preset share-qr';
+shareQrButton.textContent = 'Show QR';
+shareQrButton.title = 'Show a QR code for the current share link';
+sessionPanel.append(shareQrButton);
 
 const exportJsonButton = document.createElement('button');
 exportJsonButton.type = 'button';
@@ -4468,6 +4476,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.key === 'Escape') {
     shortcutsOverlay.hidden = true;
+    qrOverlay.hidden = true;
     return;
   }
   const padVoice = drumVoiceForKeyboardKey(event.code);
@@ -4575,6 +4584,50 @@ shortcutsOverlay.addEventListener('click', (event) => {
 document.body.append(shortcutsOverlay);
 shortcutsButton.addEventListener('click', () => {
   shortcutsOverlay.hidden = !shortcutsOverlay.hidden;
+});
+
+const qrOverlay = document.createElement('div');
+qrOverlay.className = 'qr-overlay';
+qrOverlay.hidden = true;
+const qrCard = document.createElement('div');
+qrCard.className = 'qr-card';
+const qrTitle = document.createElement('h2');
+qrTitle.textContent = 'Share QR';
+const qrCode = document.createElement('div');
+qrCode.className = 'qr-code';
+const qrNote = document.createElement('p');
+qrNote.className = 'qr-note';
+const qrClose = document.createElement('button');
+qrClose.type = 'button';
+qrClose.className = 'preset qr-close';
+qrClose.textContent = 'Close';
+qrClose.addEventListener('click', () => {
+  qrOverlay.hidden = true;
+});
+qrCard.append(qrTitle, qrCode, qrNote, qrClose);
+qrOverlay.append(qrCard);
+qrOverlay.addEventListener('click', (event) => {
+  if (event.target === qrOverlay) {
+    qrOverlay.hidden = true;
+  }
+});
+document.body.append(qrOverlay);
+
+shareQrButton.addEventListener('click', () => {
+  sessionMenu.open = false;
+  const url = buildShareUrl(window.location.href, currentSession());
+  qrCode.replaceChildren();
+  qrNote.textContent = '';
+  try {
+    const qr = qrcode(0, 'L');
+    qr.addData(url);
+    qr.make();
+    qrCode.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    qrNote.textContent = `${url.length} characters — scan to open this session`;
+  } catch {
+    qrNote.textContent = `Share URL is too long for a QR code (${url.length} characters). Use Copy link instead.`;
+  }
+  qrOverlay.hidden = false;
 });
 
 const offlinePill = document.createElement('div');

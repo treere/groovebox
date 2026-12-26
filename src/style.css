@@ -1356,3 +1356,53 @@ button.param-title::after {
 .scroll-hint[hidden] {
   display: none;
 }
+
+.qr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(5, 5, 10, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.qr-overlay[hidden] {
+  display: none;
+}
+
+.qr-card {
+  width: min(380px, 100%);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.qr-card h2 {
+  margin-bottom: 12px;
+}
+
+.qr-code {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+}
+
+.qr-code svg {
+  width: min(280px, 70vw);
+  height: auto;
+  background: #fff;
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.qr-note {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}

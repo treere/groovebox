@@ -503,3 +503,14 @@ test('synth parameter panels collapse and expand', async ({ page }) => {
   await expect(title).toHaveAttribute('aria-expanded', 'true');
   await expect(tone.locator('.param-grid')).toBeVisible();
 });
+
+test('share QR modal renders a QR code for the current session', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('details.session-menu summary').click();
+  await page.locator('.share-qr').click();
+  await expect(page.locator('.qr-overlay')).toBeVisible();
+  await expect(page.locator('.qr-code svg')).toBeVisible();
+  await expect(page.locator('.qr-note')).toContainText('characters');
+  await page.locator('.qr-close').click();
+  await expect(page.locator('.qr-overlay')).toBeHidden();
+});
