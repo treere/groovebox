@@ -100,3 +100,19 @@ values alongside the existing settings; older versions SHALL load them with defa
 - **WHEN** local storage holds a version 5 session without shaping fields
 - **THEN** the session loads with attack 0.005 s, resonance 0.7, level 100% and transpose 0
 
+
+### Requirement: Arp mode persists
+
+The saved session SHALL store each synth line's arpeggiator mode with the other line
+settings; older versions SHALL load it as `off`.
+
+#### Scenario: Arp mode survives reload
+
+- **WHEN** a line's arp mode is set to `down` and the page reloads
+- **THEN** the Arp selector shows `down` and playback arpeggiates descending
+
+#### Scenario: Version 6 save still loads
+
+- **WHEN** local storage holds a version 6 session without arp fields
+- **THEN** every synth line loads with arp `off`
+
