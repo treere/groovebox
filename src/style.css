@@ -321,17 +321,19 @@ button {
 }
 
 .synth-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(96px, 1fr));
+  gap: 10px 12px;
+  width: 100%;
 }
 
 .synth-controls input[type="range"] {
-  width: 112px;
+  width: 100%;
 }
 
-.synth-number {
-  width: 56px;
+.synth-controls select,
+.synth-controls .synth-number {
+  width: 100%;
 }
 
 .grid-scroll {
@@ -482,6 +484,10 @@ button {
   .synth-tools,
   .synth-tabs {
     width: 100%;
+  }
+
+  .synth-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .grid {
