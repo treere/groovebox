@@ -11,8 +11,8 @@ a session is never lost when the page is closed.
 
 The app SHALL save the editable session to browser local storage after every change and
 restore it on the next load. The saved session SHALL include the step count, the drum
-pattern, every synth line with its notes, waveform, cutoff, octave, decay and mute state,
-the selected synth line, the tempo and the swing value.
+pattern, every synth line with its notes, waveform, cutoff, octave, decay, mute and solo
+state, the selected synth line, the tempo, the swing value and the master volume.
 
 #### Scenario: Restore after reload
 
@@ -52,6 +52,17 @@ the selected synth line, the tempo and the swing value.
 - **WHEN** a synth line uses a non-default octave and decay and the page reloads
 - **THEN** the line keeps the same octave and decay, the grid labels reflect the octave
   and the controls show both values
+
+#### Scenario: Solo and volume survive reload
+
+- **WHEN** a synth line is soloed and the master volume is changed, then the page reloads
+- **THEN** the line is restored soloed with its highlighted tab and the volume slider and
+  master gain use the saved value
+
+#### Scenario: Version 3 save still loads
+
+- **WHEN** local storage holds a version 3 session without solo or volume fields
+- **THEN** the session is restored with every synth line not soloed and volume at 80%
 
 
 ### Requirement: Safe fallback on invalid storage

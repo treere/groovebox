@@ -154,6 +154,7 @@ tapping a cell SHALL toggle that step between active and inactive for that voice
 - **WHEN** the user toggles a step in one row
 - **THEN** no step in any other row changes
 
+
 ### Requirement: Row labels stay visible while scrolling
 
 In both the drum grid and the synth grid, row labels SHALL remain visible at the left
@@ -168,6 +169,7 @@ edge of the grid scroll container while the step columns scroll horizontally.
 
 - **WHEN** steps scroll underneath the label column
 - **THEN** cells do not show through the label text
+
 
 ### Requirement: Clear all notes
 
@@ -186,6 +188,7 @@ entry.
 
 - **WHEN** the user undoes after pressing Clear
 - **THEN** all previously active notes on every line return and are persisted
+
 
 ### Requirement: Tap tempo
 
@@ -214,6 +217,7 @@ a single tap SHALL NOT change the tempo.
 
 - **WHEN** more than 2 seconds pass after the last tap
 - **THEN** the next tap starts a new measurement and does not use the old interval
+
 
 ### Requirement: Drag paint steps
 
@@ -245,3 +249,27 @@ touch dragging SHALL scroll the grid without painting.
 - **WHEN** the user touches a cell and moves the finger horizontally to scroll on a touch
   screen
 - **THEN** no cell is toggled by the scroll; a single tap still toggles that cell
+
+
+### Requirement: Master volume
+
+The interface SHALL provide a master volume control from 0% to 100%, starting at 80%,
+that adjusts the output gain immediately for live playback and previews and is used as the
+gain of the exported WAV. The value SHALL be persisted with the session.
+
+#### Scenario: Volume changes output gain
+
+- **WHEN** the user moves the volume slider while playback or previews are active
+- **THEN** the master gain follows the selected percentage immediately and the readout
+  shows it
+
+#### Scenario: Zero volume silences export
+
+- **WHEN** volume is set to 0% and the user exports a WAV with an active pattern
+- **THEN** the downloaded file has the correct duration and header but all samples are zero
+
+#### Scenario: Volume survives reload
+
+- **WHEN** the user sets volume to a non-default value and reloads the page
+- **THEN** the slider and readout show that value again and the master gain uses it
+

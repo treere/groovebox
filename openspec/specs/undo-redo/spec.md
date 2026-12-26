@@ -11,9 +11,9 @@ redone without touching tempo or sound parameters.
 
 The app SHALL record an undo snapshot before each note-level edit: toggling a drum or
 synth cell, loading a preset, changing the step count, adding or removing a synth line and
-toggling a synth line's mute state. Undo SHALL restore the previous snapshot (steps,
-pattern and selected line) and make the pre-undo state available for redo; redo SHALL
-reapply it. Each snapshot SHALL be persisted after the restore.
+toggling a synth line's mute or solo state. Undo SHALL restore the previous snapshot
+(steps, pattern and selected line) and make the pre-undo state available for redo; redo
+SHALL reapply it. Each snapshot SHALL be persisted after the restore.
 
 #### Scenario: Undo a cell toggle
 
@@ -34,6 +34,12 @@ reapply it. Each snapshot SHALL be persisted after the restore.
 
 - **WHEN** the user adds a synth line and undoes, or removes a line and undoes
 - **THEN** the synth line list and selected line return to the previous state
+
+#### Scenario: Undo solo toggle
+
+- **WHEN** the user toggles Solo on a line and then undoes
+- **THEN** the line's solo state returns to what it was before and storage agrees
+
 
 ### Requirement: Undo and redo controls
 
@@ -56,3 +62,4 @@ SHALL reapply the undone edit and enable Undo if further snapshots exist.
 
 - **WHEN** more than 50 edits are recorded
 - **THEN** the oldest snapshots are dropped and the latest ones remain undoable
+
