@@ -204,6 +204,9 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       p: line.arp,
       ft: line.filterType,
       dt: line.delaySteps,
+      lft: line.lfoTarget,
+      lfr: line.lfoRate,
+      lfd: line.lfoDepth,
       lp: line.probability,
       lr: line.ratchet,
       lh: line.humanize,
@@ -443,6 +446,9 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       arp: lineRaw.p,
       ...(lineRaw.ft !== undefined ? { filterType: lineRaw.ft } : {}),
       ...(lineRaw.dt !== undefined ? { delaySteps: lineRaw.dt } : {}),
+      ...(lineRaw.lft !== undefined ? { lfoTarget: lineRaw.lft } : {}),
+      ...(lineRaw.lfr !== undefined ? { lfoRate: lineRaw.lfr } : {}),
+      ...(lineRaw.lfd !== undefined ? { lfoDepth: lineRaw.lfd } : {}),
       ...(lineRaw.ds !== undefined ? { delaySend: lineRaw.ds } : {}),
       ...(lineRaw.vd !== undefined ? { vibratoDepth: lineRaw.vd } : {}),
       ...(lineRaw.vr !== undefined ? { vibratoRate: lineRaw.vr } : {}),
@@ -492,6 +498,12 @@ export function encodeSession(session: SavedSession): string {
     et: session.echoSteps,
     rm: session.reverbMix,
     rs: session.reverbSize,
+    cm: session.chorusMix,
+    cr: session.chorusRate,
+    cd: session.chorusDepth,
+    pm: session.phaserMix,
+    pr: session.phaserRate,
+    pd: session.phaserDepth,
     p: encodePattern(session.pattern),
     q: encodePattern(session.otherPattern),
     sg: session.song.map((section) => [section.slot, section.repeats]),
@@ -539,7 +551,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 18,
+    version: 19,
     steps,
     bpm: data.b,
     swing: data.w,
@@ -617,6 +629,12 @@ export function decodeSession(encoded: string): SavedSession | null {
   if (data.rs !== undefined) {
     raw.reverbSize = data.rs;
   }
+  if (data.cm !== undefined) raw.chorusMix = data.cm;
+  if (data.cr !== undefined) raw.chorusRate = data.cr;
+  if (data.cd !== undefined) raw.chorusDepth = data.cd;
+  if (data.pm !== undefined) raw.phaserMix = data.pm;
+  if (data.pr !== undefined) raw.phaserRate = data.pr;
+  if (data.pd !== undefined) raw.phaserDepth = data.pd;
   return parseSession(raw);
 }
 

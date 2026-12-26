@@ -1,4 +1,7 @@
 import {
+  DEFAULT_CHORUS_DEPTH,
+  DEFAULT_CHORUS_MIX,
+  DEFAULT_CHORUS_RATE,
   DEFAULT_DELAY_SEND,
   DEFAULT_DELAY_STEPS,
   DEFAULT_DRUM_DECAY,
@@ -9,6 +12,12 @@ import {
   DEFAULT_FILTER_ENV,
   DEFAULT_FILTER_TYPE,
   DEFAULT_HUMANIZE,
+  DEFAULT_LFO_DEPTH,
+  DEFAULT_LFO_RATE,
+  DEFAULT_LFO_TARGET,
+  DEFAULT_PHASER_DEPTH,
+  DEFAULT_PHASER_MIX,
+  DEFAULT_PHASER_RATE,
   DEFAULT_PROBABILITY,
   DEFAULT_RATCHET,
   DEFAULT_REVERB_MIX,
@@ -32,18 +41,26 @@ import {
   emptyLineProbability,
   emptyLineRatchet,
   emptyPattern,
+  LFO_TARGETS,
+  type LfoTarget,
+  MAX_CHORUS_RATE,
   MAX_DRUM_DECAY,
   MAX_DRUM_TUNE,
   MAX_ECHO_FEEDBACK,
+  MAX_LFO_RATE,
+  MAX_PHASER_RATE,
   MAX_RATCHET,
   MAX_REVERB_SIZE,
   MAX_SONG_REPEATS,
   MAX_SONG_SECTIONS,
   MAX_SYNTH_OCTAVE,
   MAX_VIBRATO_RATE,
+  MIN_CHORUS_RATE,
   MIN_DRUM_DECAY,
   MIN_DRUM_TUNE,
   MIN_ECHO_FEEDBACK,
+  MIN_LFO_RATE,
+  MIN_PHASER_RATE,
   MIN_RATCHET,
   MIN_REVERB_SIZE,
   MIN_SYNTH_OCTAVE,
@@ -90,8 +107,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 18;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+export const STORAGE_VERSION = 19;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -109,6 +126,12 @@ export interface SavedSession {
   echoSteps: EchoSteps;
   reverbMix: number;
   reverbSize: number;
+  chorusMix: number;
+  chorusRate: number;
+  chorusDepth: number;
+  phaserMix: number;
+  phaserRate: number;
+  phaserDepth: number;
   slots: Record<SlotId, Pattern>;
   slotSteps: Record<SlotId, StepCount>;
   slotBpm: Record<SlotId, number>;
@@ -133,6 +156,12 @@ export function defaultSession(): SavedSession {
     echoSteps: DEFAULT_ECHO_STEPS,
     reverbMix: DEFAULT_REVERB_MIX,
     reverbSize: DEFAULT_REVERB_SIZE,
+    chorusMix: DEFAULT_CHORUS_MIX,
+    chorusRate: DEFAULT_CHORUS_RATE,
+    chorusDepth: DEFAULT_CHORUS_DEPTH,
+    phaserMix: DEFAULT_PHASER_MIX,
+    phaserRate: DEFAULT_PHASER_RATE,
+    phaserDepth: DEFAULT_PHASER_DEPTH,
     slots: {
       a: pattern,
       b: otherPattern,
@@ -499,6 +528,30 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       filterType = lineRaw.filterType as SynthFilterType;
     }
+    let lfoTarget: LfoTarget = DEFAULT_LFO_TARGET;
+    if (lineRaw.lfoTarget !== undefined) {
+      if (
+        typeof lineRaw.lfoTarget !== 'string' ||
+        !(LFO_TARGETS as string[]).includes(lineRaw.lfoTarget)
+      ) {
+        return null;
+      }
+      lfoTarget = lineRaw.lfoTarget as LfoTarget;
+    }
+    let lfoRate = DEFAULT_LFO_RATE;
+    if (lineRaw.lfoRate !== undefined) {
+      if (typeof lineRaw.lfoRate !== 'number' || !Number.isFinite(lineRaw.lfoRate)) {
+        return null;
+      }
+      lfoRate = clamp(lineRaw.lfoRate, MIN_LFO_RATE, MAX_LFO_RATE);
+    }
+    let lfoDepth = DEFAULT_LFO_DEPTH;
+    if (lineRaw.lfoDepth !== undefined) {
+      if (typeof lineRaw.lfoDepth !== 'number' || !Number.isFinite(lineRaw.lfoDepth)) {
+        return null;
+      }
+      lfoDepth = clamp(lineRaw.lfoDepth, 0, 1);
+    }
     let delaySteps: DelaySteps = DEFAULT_DELAY_STEPS;
     if (lineRaw.delaySteps !== undefined) {
       if (
@@ -599,6 +652,9 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       filterType,
       delaySend,
       delaySteps,
+      lfoTarget,
+      lfoRate,
+      lfoDepth,
       vibratoDepth,
       vibratoRate,
       filterEnv,
@@ -795,6 +851,35 @@ export function parseSession(data: unknown): SavedSession | null {
       song.push({ slot: rawSlot as SlotId, repeats: rawRepeats });
     }
   }
+  let chorusMix = DEFAULT_CHORUS_MIX;
+  let chorusRate = DEFAULT_CHORUS_RATE;
+  let chorusDepth = DEFAULT_CHORUS_DEPTH;
+  let phaserMix = DEFAULT_PHASER_MIX;
+  let phaserRate = DEFAULT_PHASER_RATE;
+  let phaserDepth = DEFAULT_PHASER_DEPTH;
+  for (const [key, min, max] of [
+    ['chorusMix', 0, 1],
+    ['chorusRate', MIN_CHORUS_RATE, MAX_CHORUS_RATE],
+    ['chorusDepth', 0, 1],
+    ['phaserMix', 0, 1],
+    ['phaserRate', MIN_PHASER_RATE, MAX_PHASER_RATE],
+    ['phaserDepth', 0, 1],
+  ] as [string, number, number][]) {
+    const raw = data[key];
+    if (raw === undefined) {
+      continue;
+    }
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+      return null;
+    }
+    const value = clamp(raw, min, max);
+    if (key === 'chorusMix') chorusMix = value;
+    else if (key === 'chorusRate') chorusRate = value;
+    else if (key === 'chorusDepth') chorusDepth = value;
+    else if (key === 'phaserMix') phaserMix = value;
+    else if (key === 'phaserRate') phaserRate = value;
+    else phaserDepth = value;
+  }
   const activePattern = slots[activeSlot] ?? pattern;
   const activeRaw = data.activeLine;
   const activeLine =
@@ -820,6 +905,12 @@ export function parseSession(data: unknown): SavedSession | null {
     echoSteps,
     reverbMix,
     reverbSize,
+    chorusMix,
+    chorusRate,
+    chorusDepth,
+    phaserMix,
+    phaserRate,
+    phaserDepth,
     slots,
     slotSteps,
     slotBpm,

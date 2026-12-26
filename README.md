@@ -90,10 +90,10 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **Tone** panel also has **Filter** type (lowpass, bandpass, highpass) per synth line.
 - **Shape** panel — **Octave** (−2…+2), **Transpose** (−12…+12 semitones), **Decay**
   (0.05–1.2 s), **Attack** (1–500 ms), **Arp** (`off` / `up` / `down`).
-- **Mod** panel — **Vibrato** depth (0–100%), **Rate** (0.5–12 Hz), **Delay send**
+- **Mod** panel — **LFO target** (Off/Cutoff/Level), **LFO rate** (0.1–10 Hz), **LFO depth** (0–100%), **Vibrato** depth (0–100%), **Rate** (0.5–12 Hz), **Delay send**
   (0–100% to the echo bus, default 100%), **Delay time** (Global or 1/16–1/4 per line)
   and **Filter env** (0–100%, filter cutoff envelope over the decay time).
-- **FX** panel — tempo-synced synth echo (**Echo** mix 0–100%, **Feedback** 0–80%,
+- **FX** panel — **Chorus** (mix/rate/depth) and **Phaser** (mix/rate/depth) on the synth bus, plus tempo-synced synth echo (**Echo** mix 0–100%, **Feedback** 0–80%,
   **Time** `1/16`/`1/8`/`3/16`/`1/4`) and convolution **Reverb** (**Reverb** mix 0–100%,
   **Size** 0.3–4 s). Drums stay dry; previews, playback, WAV and stems share the same
   synth bus.

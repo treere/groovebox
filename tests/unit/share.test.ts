@@ -26,6 +26,11 @@ describe('share links', () => {
     session.pattern.lines[0]!.delaySend = 0.6;
     session.pattern.drumMix.kick.pan = 0.5;
     session.pattern.drumMix.kick.reverbSend = 0.4;
+    session.pattern.lines[0]!.lfoTarget = 'level';
+    session.pattern.lines[0]!.lfoRate = 3;
+    session.pattern.lines[0]!.lfoDepth = 0.5;
+    session.chorusMix = 0.2;
+    session.phaserMix = 0.15;
     session.pattern.drumSound.kick = { tune: 4, decay: 1.5, tone: 0.8 };
     session.pattern.lines[0]!.filterType = 'highpass';
     session.pattern.lines[0]!.delaySteps = 4;
@@ -50,6 +55,11 @@ describe('share links', () => {
     expect(decoded?.pattern.lines[0]?.delaySend).toBe(0.6);
     expect(decoded?.pattern.drumMix.kick.pan).toBe(0.5);
     expect(decoded?.pattern.drumMix.kick.reverbSend).toBe(0.4);
+    expect(decoded?.pattern.lines[0]?.lfoTarget).toBe('level');
+    expect(decoded?.pattern.lines[0]?.lfoRate).toBe(3);
+    expect(decoded?.pattern.lines[0]?.lfoDepth).toBe(0.5);
+    expect(decoded?.chorusMix).toBe(0.2);
+    expect(decoded?.phaserMix).toBe(0.15);
     expect(decoded?.pattern.drumSound.kick).toEqual({ tune: 4, decay: 1.5, tone: 0.8 });
     expect(decoded?.pattern.lines[0]?.filterType).toBe('highpass');
     expect(decoded?.pattern.lines[0]?.delaySteps).toBe(4);

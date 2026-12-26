@@ -1,7 +1,13 @@
 import {
+  DEFAULT_CHORUS_DEPTH,
+  DEFAULT_CHORUS_MIX,
+  DEFAULT_CHORUS_RATE,
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
+  DEFAULT_PHASER_DEPTH,
+  DEFAULT_PHASER_MIX,
+  DEFAULT_PHASER_RATE,
   DEFAULT_REVERB_MIX,
   DEFAULT_REVERB_SIZE,
   type EchoSteps,
@@ -16,6 +22,12 @@ export interface SynthBusOptions {
   echoSteps: EchoSteps | undefined;
   reverbMix: number | undefined;
   reverbSize: number | undefined;
+  chorusMix: number | undefined;
+  chorusRate: number | undefined;
+  chorusDepth: number | undefined;
+  phaserMix: number | undefined;
+  phaserRate: number | undefined;
+  phaserDepth: number | undefined;
 }
 
 export interface SynthBusGraph {
@@ -27,6 +39,14 @@ export interface SynthBusGraph {
   echoFeedback: GainNode;
   reverbConvolver: ConvolverNode;
   reverbWet: GainNode;
+  chorusDelay: DelayNode;
+  chorusWet: GainNode;
+  chorusLfo: OscillatorNode;
+  chorusLfoGain: GainNode;
+  phaserFilters: BiquadFilterNode[];
+  phaserWet: GainNode;
+  phaserLfo: OscillatorNode;
+  phaserLfoGain: GainNode;
 }
 
 export function createSynthBus(
@@ -53,11 +73,63 @@ export function createSynthBus(
   echoFeedback.gain.setValueAtTime(echoFeedbackValue, now);
   reverbConvolver.buffer = createReverbImpulse(ctx, reverbSize);
   reverbWet.gain.setValueAtTime(reverbMix, now);
-  synthBus.connect(master);
+  const chorusMix = clamp(options.chorusMix ?? DEFAULT_CHORUS_MIX, 0, 1);
+  const chorusRate = clamp(options.chorusRate ?? DEFAULT_CHORUS_RATE, 0.1, 5);
+  const chorusDepth = clamp(options.chorusDepth ?? DEFAULT_CHORUS_DEPTH, 0, 1);
+  const phaserMix = clamp(options.phaserMix ?? DEFAULT_PHASER_MIX, 0, 1);
+  const phaserRate = clamp(options.phaserRate ?? DEFAULT_PHASER_RATE, 0.1, 5);
+  const phaserDepth = clamp(options.phaserDepth ?? DEFAULT_PHASER_DEPTH, 0, 1);
+  const chorusDry = ctx.createGain();
+  const chorusDelay = ctx.createDelay(0.1);
+  const chorusWet = ctx.createGain();
+  const chorusOut = ctx.createGain();
+  const chorusLfo = ctx.createOscillator();
+  const chorusLfoGain = ctx.createGain();
+  chorusDry.gain.setValueAtTime(1, now);
+  chorusDelay.delayTime.setValueAtTime(0.02, now);
+  chorusWet.gain.setValueAtTime(chorusMix, now);
+  chorusLfo.type = 'sine';
+  chorusLfo.frequency.setValueAtTime(chorusRate, now);
+  chorusLfoGain.gain.setValueAtTime(chorusDepth * 0.008, now);
+  chorusLfo.connect(chorusLfoGain).connect(chorusDelay.delayTime);
+  chorusLfo.start(now);
+  synthBus.connect(chorusDry).connect(chorusOut);
+  synthBus.connect(chorusDelay).connect(chorusWet).connect(chorusOut);
+
+  const phaserDry = ctx.createGain();
+  const phaserWet = ctx.createGain();
+  const phaserOut = ctx.createGain();
+  const phaserLfo = ctx.createOscillator();
+  const phaserLfoGain = ctx.createGain();
+  phaserDry.gain.setValueAtTime(1, now);
+  phaserWet.gain.setValueAtTime(phaserMix, now);
+  phaserLfo.type = 'sine';
+  phaserLfo.frequency.setValueAtTime(phaserRate, now);
+  phaserLfoGain.gain.setValueAtTime(phaserDepth * 700, now);
+  phaserLfo.connect(phaserLfoGain);
+  const phaserFilters: BiquadFilterNode[] = [];
+  for (let i = 0; i < 4; i++) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'allpass';
+    filter.frequency.setValueAtTime(800 + i * 350, now);
+    filter.Q.setValueAtTime(0.7, now);
+    phaserLfoGain.connect(filter.frequency);
+    phaserFilters.push(filter);
+  }
+  phaserLfo.start(now);
+  chorusOut.connect(phaserDry).connect(phaserOut);
+  let phaserChain: AudioNode = chorusOut;
+  for (const filter of phaserFilters) {
+    phaserChain.connect(filter);
+    phaserChain = filter;
+  }
+  phaserChain.connect(phaserWet).connect(phaserOut);
+
+  phaserOut.connect(master);
+  phaserOut.connect(reverbInput);
   echoInput.connect(echoDelay);
   echoDelay.connect(echoWet).connect(master);
   echoDelay.connect(echoFeedback).connect(echoDelay);
-  synthBus.connect(reverbInput);
   reverbInput.connect(reverbConvolver);
   reverbConvolver.connect(reverbWet).connect(master);
   return {
@@ -69,6 +141,14 @@ export function createSynthBus(
     echoFeedback,
     reverbConvolver,
     reverbWet,
+    chorusDelay,
+    chorusWet,
+    chorusLfo,
+    chorusLfoGain,
+    phaserFilters,
+    phaserWet,
+    phaserLfo,
+    phaserLfoGain,
   };
 }
 

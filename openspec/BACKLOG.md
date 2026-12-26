@@ -8,7 +8,7 @@ Remaining improvements, to be delivered one OpenSpec change at a time
 - [x] Probability, ratchet and humanize per step
 - [x] Per-line delay time
 - [x] Sample import for drum voices
-- [ ] Modulation (LFO/automation) and chorus/phaser
+- [x] Modulation (LFO/automation) and chorus/phaser
 - [ ] MIDI clock input/sync and persisted CC map
 - [ ] Configurable record quantize and metronome accents
 - [ ] Collapsible panels and mobile 8x2 grid

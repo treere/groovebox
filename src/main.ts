@@ -16,10 +16,16 @@ import {
   addSynthLine,
   clearNotes,
   clonePattern,
+  DEFAULT_CHORUS_DEPTH,
+  DEFAULT_CHORUS_MIX,
+  DEFAULT_CHORUS_RATE,
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
   DEFAULT_HUMANIZE,
+  DEFAULT_PHASER_DEPTH,
+  DEFAULT_PHASER_MIX,
+  DEFAULT_PHASER_RATE,
   DEFAULT_PROBABILITY,
   DEFAULT_RATCHET,
   DEFAULT_REVERB_MIX,
@@ -32,16 +38,24 @@ import {
   emptyPattern,
   isLineAudible,
   isVoiceAudible,
+  LFO_TARGETS,
+  type LfoTarget,
+  MAX_CHORUS_RATE,
   MAX_DRUM_DECAY,
   MAX_DRUM_TUNE,
+  MAX_LFO_RATE,
+  MAX_PHASER_RATE,
   MAX_RATCHET,
   MAX_REVERB_SIZE,
   MAX_SONG_REPEATS,
   MAX_SYNTH_OCTAVE,
   MAX_SYNTH_TRANSPOSE,
   MAX_VIBRATO_RATE,
+  MIN_CHORUS_RATE,
   MIN_DRUM_DECAY,
   MIN_DRUM_TUNE,
+  MIN_LFO_RATE,
+  MIN_PHASER_RATE,
   MIN_REVERB_SIZE,
   MIN_SYNTH_OCTAVE,
   MIN_SYNTH_TRANSPOSE,
@@ -134,6 +148,14 @@ interface AudioState {
   reverbConvolver: ConvolverNode;
   reverbWet: GainNode;
   reverbSize: number;
+  chorusDelay: DelayNode;
+  chorusWet: GainNode;
+  chorusLfo: OscillatorNode;
+  chorusLfoGain: GainNode;
+  phaserFilters: BiquadFilterNode[];
+  phaserWet: GainNode;
+  phaserLfo: OscillatorNode;
+  phaserLfoGain: GainNode;
   lineDelays: (LineDelay | undefined)[];
   scheduler: Scheduler;
 }
@@ -156,6 +178,12 @@ interface Snapshot {
   echoSteps: EchoSteps;
   reverbMix: number;
   reverbSize: number;
+  chorusMix: number;
+  chorusRate: number;
+  chorusDepth: number;
+  phaserMix: number;
+  phaserRate: number;
+  phaserDepth: number;
 }
 
 const HISTORY_LIMIT = 50;
@@ -231,6 +259,12 @@ let echoFeedback = saved?.echoFeedback ?? DEFAULT_ECHO_FEEDBACK;
 let echoSteps: EchoSteps = saved?.echoSteps ?? DEFAULT_ECHO_STEPS;
 let reverbMix = saved?.reverbMix ?? DEFAULT_REVERB_MIX;
 let reverbSize = saved?.reverbSize ?? DEFAULT_REVERB_SIZE;
+let chorusMix = saved?.chorusMix ?? DEFAULT_CHORUS_MIX;
+let chorusRate = saved?.chorusRate ?? DEFAULT_CHORUS_RATE;
+let chorusDepth = saved?.chorusDepth ?? DEFAULT_CHORUS_DEPTH;
+let phaserMix = saved?.phaserMix ?? DEFAULT_PHASER_MIX;
+let phaserRate = saved?.phaserRate ?? DEFAULT_PHASER_RATE;
+let phaserDepth = saved?.phaserDepth ?? DEFAULT_PHASER_DEPTH;
 let velocityBrush: VelocityLevel = 0;
 const perfBrush = {
   probability: DEFAULT_PROBABILITY,
@@ -1481,6 +1515,12 @@ async function exportWav(): Promise<void> {
       echoSteps,
       reverbMix,
       reverbSize,
+      chorusMix,
+      chorusRate,
+      chorusDepth,
+      phaserMix,
+      phaserRate,
+      phaserDepth,
       sampleData: await collectSampleData(),
     });
     const url = URL.createObjectURL(blob);
@@ -1566,6 +1606,12 @@ exportStemsButton.addEventListener('click', () => {
         echoSteps,
         reverbMix,
         reverbSize,
+        chorusMix,
+        chorusRate,
+        chorusDepth,
+        phaserMix,
+        phaserRate,
+        phaserDepth,
         sampleData: await collectSampleData(),
       });
       const files = await Promise.all(
@@ -2329,6 +2375,56 @@ delayTimeSelect.addEventListener('change', () => {
   persist();
 });
 
+const lfoTargetSelect = document.createElement('select');
+lfoTargetSelect.setAttribute('aria-label', 'Synth LFO target');
+for (const target of LFO_TARGETS) {
+  const option = document.createElement('option');
+  option.value = target;
+  option.textContent = target === 'off' ? 'Off' : target === 'cutoff' ? 'Cutoff' : 'Level';
+  lfoTargetSelect.append(option);
+}
+const lfoTargetGroup = document.createElement('label');
+lfoTargetGroup.className = 'control';
+const lfoTargetLabel = document.createElement('span');
+lfoTargetLabel.className = 'control-label';
+lfoTargetLabel.textContent = 'LFO target';
+lfoTargetGroup.append(lfoTargetLabel, lfoTargetSelect);
+modGrid.append(lfoTargetGroup);
+lfoTargetSelect.addEventListener('change', () => {
+  currentLine().lfoTarget = lfoTargetSelect.value as LfoTarget;
+  persist();
+});
+
+const lfoRateInput = addSynthRange({
+  label: 'LFO rate',
+  aria: 'Synth LFO rate',
+  className: 'out-lfo-rate',
+  min: MIN_LFO_RATE,
+  max: MAX_LFO_RATE,
+  step: 0.1,
+  value: currentLine().lfoRate,
+  format: (value) => `${value.toFixed(1)} Hz`,
+  apply: (value) => {
+    currentLine().lfoRate = value;
+  },
+  container: modGrid,
+});
+
+const lfoDepthInput = addSynthRange({
+  label: 'LFO depth',
+  aria: 'Synth LFO depth',
+  className: 'out-lfo-depth',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(currentLine().lfoDepth * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    currentLine().lfoDepth = value / 100;
+  },
+  container: modGrid,
+});
+
 const filterEnvInput = addSynthRange({
   label: 'Filter env',
   aria: 'Synth filter envelope',
@@ -2433,6 +2529,102 @@ const reverbSizeInput = addSynthRange({
   container: fxGrid,
 });
 
+const chorusMixInput = addSynthRange({
+  label: 'Chorus',
+  aria: 'Chorus mix',
+  className: 'out-chorus-mix',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(chorusMix * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    chorusMix = value / 100;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const chorusRateInput = addSynthRange({
+  label: 'Chorus rate',
+  aria: 'Chorus rate',
+  className: 'out-chorus-rate',
+  min: MIN_CHORUS_RATE,
+  max: MAX_CHORUS_RATE,
+  step: 0.1,
+  value: chorusRate,
+  format: (value) => `${value.toFixed(1)} Hz`,
+  apply: (value) => {
+    chorusRate = value;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const chorusDepthInput = addSynthRange({
+  label: 'Chorus depth',
+  aria: 'Chorus depth',
+  className: 'out-chorus-depth',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(chorusDepth * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    chorusDepth = value / 100;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const phaserMixInput = addSynthRange({
+  label: 'Phaser',
+  aria: 'Phaser mix',
+  className: 'out-phaser-mix',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(phaserMix * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    phaserMix = value / 100;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const phaserRateInput = addSynthRange({
+  label: 'Phaser rate',
+  aria: 'Phaser rate',
+  className: 'out-phaser-rate',
+  min: MIN_PHASER_RATE,
+  max: MAX_PHASER_RATE,
+  step: 0.1,
+  value: phaserRate,
+  format: (value) => `${value.toFixed(1)} Hz`,
+  apply: (value) => {
+    phaserRate = value;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const phaserDepthInput = addSynthRange({
+  label: 'Phaser depth',
+  aria: 'Phaser depth',
+  className: 'out-phaser-depth',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(phaserDepth * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    phaserDepth = value / 100;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll';
 synthSection.section.append(synthScroll);
@@ -2481,6 +2673,18 @@ function syncSynthControls(): void {
     levelOut.textContent = `${Math.round(line.level * 100)}%`;
   }
   delayTimeSelect.value = String(line.delaySteps ?? 0);
+  lfoTargetSelect.value = line.lfoTarget ?? 'off';
+  lfoRateInput.value = String(line.lfoRate ?? 1);
+  const lfoRateOut = lfoRateInput.parentElement?.querySelector<HTMLOutputElement>('.out-lfo-rate');
+  if (lfoRateOut) {
+    lfoRateOut.textContent = `${(line.lfoRate ?? 1).toFixed(1)} Hz`;
+  }
+  lfoDepthInput.value = String(Math.round((line.lfoDepth ?? 0) * 100));
+  const lfoDepthOut =
+    lfoDepthInput.parentElement?.querySelector<HTMLOutputElement>('.out-lfo-depth');
+  if (lfoDepthOut) {
+    lfoDepthOut.textContent = `${Math.round((line.lfoDepth ?? 0) * 100)}%`;
+  }
   delaySendInput.value = String(Math.round((line.delaySend ?? 1) * 100));
   const delayOut =
     delaySendInput.parentElement?.querySelector<HTMLOutputElement>('.out-delay-send');
@@ -3115,6 +3319,12 @@ function currentSession(): SavedSession {
     echoSteps,
     reverbMix,
     reverbSize,
+    chorusMix,
+    chorusRate,
+    chorusDepth,
+    phaserMix,
+    phaserRate,
+    phaserDepth,
     slots,
     slotSteps: { ...slotSteps },
     slotBpm: { ...slotBpm },
@@ -3137,6 +3347,12 @@ function updateEchoAudio(): void {
   audio.echoWet.gain.setValueAtTime(echoMix, now);
   audio.echoFeedback.gain.setValueAtTime(echoFeedback, now);
   audio.reverbWet.gain.setValueAtTime(reverbMix, now);
+  audio.chorusWet.gain.setValueAtTime(chorusMix, now);
+  audio.chorusLfo.frequency.setValueAtTime(chorusRate, now);
+  audio.chorusLfoGain.gain.setValueAtTime(chorusDepth * 0.008, now);
+  audio.phaserWet.gain.setValueAtTime(phaserMix, now);
+  audio.phaserLfo.frequency.setValueAtTime(phaserRate, now);
+  audio.phaserLfoGain.gain.setValueAtTime(phaserDepth * 700, now);
   const currentAudio = audio;
   currentAudio.lineDelays.forEach((lineDelay, index) => {
     if (!lineDelay) {
@@ -3272,6 +3488,39 @@ function syncEchoControls(): void {
   if (sizeOut) {
     sizeOut.textContent = `${reverbSize.toFixed(1)} s`;
   }
+  const setRange = (input: HTMLInputElement, className: string, value: string, text: string) => {
+    input.value = value;
+    const out = input.parentElement?.querySelector<HTMLOutputElement>(`.${className}`);
+    if (out) {
+      out.textContent = text;
+    }
+  };
+  setRange(
+    chorusMixInput,
+    'out-chorus-mix',
+    String(Math.round(chorusMix * 100)),
+    `${Math.round(chorusMix * 100)}%`,
+  );
+  setRange(chorusRateInput, 'out-chorus-rate', String(chorusRate), `${chorusRate.toFixed(1)} Hz`);
+  setRange(
+    chorusDepthInput,
+    'out-chorus-depth',
+    String(Math.round(chorusDepth * 100)),
+    `${Math.round(chorusDepth * 100)}%`,
+  );
+  setRange(
+    phaserMixInput,
+    'out-phaser-mix',
+    String(Math.round(phaserMix * 100)),
+    `${Math.round(phaserMix * 100)}%`,
+  );
+  setRange(phaserRateInput, 'out-phaser-rate', String(phaserRate), `${phaserRate.toFixed(1)} Hz`);
+  setRange(
+    phaserDepthInput,
+    'out-phaser-depth',
+    String(Math.round(phaserDepth * 100)),
+    `${Math.round(phaserDepth * 100)}%`,
+  );
   updateEchoAudio();
 }
 
@@ -3297,6 +3546,12 @@ function snapshot(): Snapshot {
     echoSteps,
     reverbMix,
     reverbSize,
+    chorusMix,
+    chorusRate,
+    chorusDepth,
+    phaserMix,
+    phaserRate,
+    phaserDepth,
   };
 }
 
@@ -3331,6 +3586,12 @@ function restoreSnapshot(target: Snapshot): void {
   echoSteps = target.echoSteps;
   reverbMix = target.reverbMix;
   reverbSize = target.reverbSize;
+  chorusMix = target.chorusMix;
+  chorusRate = target.chorusRate;
+  chorusDepth = target.chorusDepth;
+  phaserMix = target.phaserMix;
+  phaserRate = target.phaserRate;
+  phaserDepth = target.phaserDepth;
   bpmInput.value = String(target.bpm);
   bpmNumber.value = String(target.bpm);
   bpmReadout.textContent = `${target.bpm} BPM`;
@@ -3374,6 +3635,12 @@ function applySession(session: SavedSession, resetHistory = true): void {
   echoSteps = session.echoSteps;
   reverbMix = session.reverbMix;
   reverbSize = session.reverbSize;
+  chorusMix = session.chorusMix;
+  chorusRate = session.chorusRate;
+  chorusDepth = session.chorusDepth;
+  phaserMix = session.phaserMix;
+  phaserRate = session.phaserRate;
+  phaserDepth = session.phaserDepth;
   activeLine = Math.min(session.activeLine, pattern.lines.length - 1);
   volume = session.volume;
   const sessionBpm = slotBpm[activeSlot] ?? session.bpm;
@@ -3742,6 +4009,12 @@ async function ensureAudio(): Promise<AudioState> {
       echoSteps,
       reverbMix,
       reverbSize,
+      chorusMix,
+      chorusRate,
+      chorusDepth,
+      phaserMix,
+      phaserRate,
+      phaserDepth,
     });
     const {
       synthBus,
@@ -3752,6 +4025,14 @@ async function ensureAudio(): Promise<AudioState> {
       echoFeedback: echoFeedbackNode,
       reverbConvolver,
       reverbWet,
+      chorusDelay,
+      chorusWet,
+      chorusLfo,
+      chorusLfoGain,
+      phaserFilters,
+      phaserWet,
+      phaserLfo,
+      phaserLfoGain,
     } = graph;
     const scheduler = new Scheduler(
       ctx,
@@ -3882,6 +4163,14 @@ async function ensureAudio(): Promise<AudioState> {
       reverbConvolver,
       reverbWet,
       reverbSize,
+      chorusDelay,
+      chorusWet,
+      chorusLfo,
+      chorusLfoGain,
+      phaserFilters,
+      phaserWet,
+      phaserLfo,
+      phaserLfoGain,
       lineDelays: [],
       scheduler,
     };

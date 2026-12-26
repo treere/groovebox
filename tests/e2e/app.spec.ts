@@ -270,7 +270,7 @@ test('example session JSON files are served by the frontend', async ({ request }
     const response = await request.get(`/examples/${name}.json`);
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.version).toBe(18);
+    expect(body.version).toBe(19);
   }
 });
 
@@ -431,4 +431,26 @@ test('drum sample upload stores metadata and trim persists', async ({ page }) =>
   await page.locator('details.samples-menu summary').click();
   await expect(page.locator('.sample-name')).toHaveText('test-kick.wav');
   await expect(page.locator('input[aria-label="Sample start"]')).toHaveValue('20');
+});
+
+test('synth LFO and chorus/phaser controls persist', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.selectOption('select[aria-label="Synth LFO target"]', 'cutoff');
+  const setRange = async (label: string, value: string) => {
+    await page.locator(`input[aria-label="${label}"]`).evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  };
+  await setRange('Synth LFO rate', '2.5');
+  await setRange('Synth LFO depth', '60');
+  await setRange('Chorus mix', '30');
+  await setRange('Phaser mix', '25');
+  await page.reload();
+  await expect(page.locator('select[aria-label="Synth LFO target"]')).toHaveValue('cutoff');
+  await expect(page.locator('input[aria-label="Synth LFO rate"]')).toHaveValue('2.5');
+  await expect(page.locator('input[aria-label="Synth LFO depth"]')).toHaveValue('60');
+  await expect(page.locator('input[aria-label="Chorus mix"]')).toHaveValue('30');
+  await expect(page.locator('input[aria-label="Phaser mix"]')).toHaveValue('25');
 });

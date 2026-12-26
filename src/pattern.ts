@@ -58,6 +58,23 @@ export const DEFAULT_RATCHET = 1;
 export const DEFAULT_HUMANIZE = 0;
 export type DelaySteps = 0 | EchoSteps;
 export const DEFAULT_DELAY_STEPS: DelaySteps = 0;
+export type LfoTarget = 'off' | 'cutoff' | 'level';
+export const LFO_TARGETS: LfoTarget[] = ['off', 'cutoff', 'level'];
+export const DEFAULT_LFO_TARGET: LfoTarget = 'off';
+export const MIN_LFO_RATE = 0.1;
+export const MAX_LFO_RATE = 10;
+export const DEFAULT_LFO_RATE = 1;
+export const DEFAULT_LFO_DEPTH = 0;
+export const MIN_CHORUS_RATE = 0.1;
+export const MAX_CHORUS_RATE = 5;
+export const MIN_PHASER_RATE = 0.1;
+export const MAX_PHASER_RATE = 5;
+export const DEFAULT_CHORUS_MIX = 0;
+export const DEFAULT_CHORUS_RATE = 0.8;
+export const DEFAULT_CHORUS_DEPTH = 0.5;
+export const DEFAULT_PHASER_MIX = 0;
+export const DEFAULT_PHASER_RATE = 0.5;
+export const DEFAULT_PHASER_DEPTH = 0.5;
 
 export interface DrumSample {
   id: string;
@@ -170,6 +187,9 @@ export interface SynthLine {
   filterType: SynthFilterType;
   delaySend: number;
   delaySteps: DelaySteps;
+  lfoTarget: LfoTarget;
+  lfoRate: number;
+  lfoDepth: number;
   probability: number[][];
   ratchet: number[][];
   humanize: number[][];
@@ -308,6 +328,9 @@ export function createSynthLine(
   delaySend: number = DEFAULT_DELAY_SEND,
   filterType: SynthFilterType = DEFAULT_FILTER_TYPE,
   delaySteps: DelaySteps = DEFAULT_DELAY_STEPS,
+  lfoTarget: LfoTarget = DEFAULT_LFO_TARGET,
+  lfoRate: number = DEFAULT_LFO_RATE,
+  lfoDepth: number = DEFAULT_LFO_DEPTH,
 ): SynthLine {
   return {
     waveform,
@@ -322,6 +345,9 @@ export function createSynthLine(
     filterType,
     delaySend,
     delaySteps,
+    lfoTarget,
+    lfoRate,
+    lfoDepth,
     vibratoDepth,
     vibratoRate,
     filterEnv,
@@ -507,6 +533,9 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
     delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
+    lfoTarget: line.lfoTarget ?? DEFAULT_LFO_TARGET,
+    lfoRate: line.lfoRate ?? DEFAULT_LFO_RATE,
+    lfoDepth: line.lfoDepth ?? DEFAULT_LFO_DEPTH,
     vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
@@ -760,6 +789,9 @@ export function clonePattern(source: Pattern): Pattern {
       filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
       delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
       delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
+      lfoTarget: line.lfoTarget ?? DEFAULT_LFO_TARGET,
+      lfoRate: line.lfoRate ?? DEFAULT_LFO_RATE,
+      lfoDepth: line.lfoDepth ?? DEFAULT_LFO_DEPTH,
       vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
       vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
       filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
@@ -808,6 +840,9 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     filterType: source.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: source.delaySend ?? DEFAULT_DELAY_SEND,
     delaySteps: source.delaySteps ?? DEFAULT_DELAY_STEPS,
+    lfoTarget: source.lfoTarget ?? DEFAULT_LFO_TARGET,
+    lfoRate: source.lfoRate ?? DEFAULT_LFO_RATE,
+    lfoDepth: source.lfoDepth ?? DEFAULT_LFO_DEPTH,
     vibratoDepth: source.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: source.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     filterEnv: source.filterEnv ?? DEFAULT_FILTER_ENV,

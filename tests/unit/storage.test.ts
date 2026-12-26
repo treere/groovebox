@@ -41,6 +41,15 @@ function validSession() {
     start: 0.1,
     end: 0.8,
   };
+  session.pattern.lines[0]!.lfoTarget = 'cutoff';
+  session.pattern.lines[0]!.lfoRate = 2.5;
+  session.pattern.lines[0]!.lfoDepth = 0.6;
+  session.chorusMix = 0.3;
+  session.chorusRate = 1.2;
+  session.chorusDepth = 0.4;
+  session.phaserMix = 0.25;
+  session.phaserRate = 0.7;
+  session.phaserDepth = 0.5;
   return session;
 }
 
@@ -81,6 +90,15 @@ describe('session storage', () => {
       start: 0.1,
       end: 0.8,
     });
+    expect(parsed?.pattern.lines[0]?.lfoTarget).toBe('cutoff');
+    expect(parsed?.pattern.lines[0]?.lfoRate).toBe(2.5);
+    expect(parsed?.pattern.lines[0]?.lfoDepth).toBe(0.6);
+    expect(parsed?.chorusMix).toBe(0.3);
+    expect(parsed?.chorusRate).toBe(1.2);
+    expect(parsed?.chorusDepth).toBe(0.4);
+    expect(parsed?.phaserMix).toBe(0.25);
+    expect(parsed?.phaserRate).toBe(0.7);
+    expect(parsed?.phaserDepth).toBe(0.5);
     expect(parsed?.pattern.drumVelocity.kick[0]).toBe(1);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
     expect(parsed?.otherPattern.drums.snare[4]).toBe(true);
@@ -146,6 +164,9 @@ describe('session storage', () => {
     expect(parsed?.pattern.drumRatchet.kick[0]).toBe(1);
     expect(parsed?.pattern.drumHumanize.kick[0]).toBe(0);
     expect(parsed?.pattern.drumSamples.kick).toBeNull();
+    expect(parsed?.pattern.lines[0]?.lfoTarget).toBe('off');
+    expect(parsed?.chorusMix).toBe(0);
+    expect(parsed?.phaserMix).toBe(0);
     expect(parsed?.pattern.drumVelocity.kick.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.drumMix.kick.muted).toBe(false);

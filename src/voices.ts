@@ -1,4 +1,4 @@
-import type { SynthFilterType, SynthLine, Voice } from './pattern';
+import type { LfoTarget, SynthFilterType, SynthLine, Voice } from './pattern';
 
 const NOISE_SECONDS = 1;
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -16,6 +16,9 @@ export interface SynthParams {
   vibratoDepth: number;
   vibratoRate: number;
   filterEnv: number;
+  lfoTarget: LfoTarget;
+  lfoRate: number;
+  lfoDepth: number;
 }
 
 export function synthParamsForLine(line: SynthLine): SynthParams {
@@ -30,6 +33,9 @@ export function synthParamsForLine(line: SynthLine): SynthParams {
     vibratoDepth: line.vibratoDepth ?? 0,
     vibratoRate: line.vibratoRate ?? 5.5,
     filterEnv: line.filterEnv ?? 0,
+    lfoTarget: line.lfoTarget ?? 'off',
+    lfoRate: line.lfoRate ?? 1,
+    lfoDepth: line.lfoDepth ?? 0,
   };
 }
 
@@ -352,6 +358,23 @@ export function triggerSynth(
   gain.gain.linearRampToValueAtTime(peak, time + attack);
   gain.gain.exponentialRampToValueAtTime(0.001, time + attack + decay);
 
+  const lfoTarget = params.lfoTarget ?? 'off';
+  const lfoDepth = Math.min(1, Math.max(0, params.lfoDepth ?? 0));
+  if (lfoTarget !== 'off' && lfoDepth > 0) {
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(Math.min(10, Math.max(0.1, params.lfoRate ?? 1)), time);
+    const lfoGain = ctx.createGain();
+    if (lfoTarget === 'cutoff') {
+      lfoGain.gain.setValueAtTime(lfoDepth * baseCutoff * 0.8, time);
+      lfo.connect(lfoGain).connect(filter.frequency);
+    } else {
+      lfoGain.gain.setValueAtTime(lfoDepth * peak * 0.5, time);
+      lfo.connect(lfoGain).connect(gain.gain);
+    }
+    lfo.start(time);
+    lfo.stop(time + attack + decay + 0.05);
+  }
   osc.connect(filter).connect(gain).connect(output);
   if (send && send.gain > 0) {
     const sendGain = ctx.createGain();

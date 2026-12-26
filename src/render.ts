@@ -39,6 +39,12 @@ export interface RenderOptions {
   echoSteps?: EchoSteps;
   reverbMix?: number;
   reverbSize?: number;
+  chorusMix?: number;
+  chorusRate?: number;
+  chorusDepth?: number;
+  phaserMix?: number;
+  phaserRate?: number;
+  phaserDepth?: number;
   sampleData?: Record<string, ArrayBuffer>;
 }
 
@@ -137,6 +143,12 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
     echoSteps: options.echoSteps,
     reverbMix: options.reverbMix,
     reverbSize: options.reverbSize,
+    chorusMix: options.chorusMix,
+    chorusRate: options.chorusRate,
+    chorusDepth: options.chorusDepth,
+    phaserMix: options.phaserMix,
+    phaserRate: options.phaserRate,
+    phaserDepth: options.phaserDepth,
   });
 
   const lineDelays: (ReturnType<typeof createLineDelay> | undefined)[] = [];
