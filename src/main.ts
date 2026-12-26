@@ -33,6 +33,7 @@ import {
   randomizeGroove,
   removeSynthLine,
   resizePattern,
+  SLOT_IDS,
   type SlotId,
   STEP_COUNTS,
   type StepCount,
@@ -110,7 +111,9 @@ interface AudioState {
 interface Snapshot {
   steps: StepCount;
   pattern: Pattern;
-  otherPattern: Pattern;
+  slotPatterns: Record<SlotId, Pattern>;
+  slotSteps: Record<SlotId, StepCount>;
+  slotBpm: Record<SlotId, number>;
   activeSlot: SlotId;
   chain: string;
   activeLine: number;
@@ -139,10 +142,33 @@ if (sharedSession) {
 if (demoSaved) {
   saveSession(demoSaved);
 }
-let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
-let pattern = saved?.pattern ?? emptyPattern(steps);
-let otherPattern = saved?.otherPattern ?? emptyPattern(steps);
 let activeSlot: SlotId = saved?.activeSlot ?? 'a';
+let slotSteps: Record<SlotId, StepCount> = {
+  a: saved?.slotSteps?.a ?? saved?.steps ?? DEFAULT_STEPS,
+  b: saved?.slotSteps?.b ?? saved?.steps ?? DEFAULT_STEPS,
+  c: saved?.slotSteps?.c ?? saved?.steps ?? DEFAULT_STEPS,
+  d: saved?.slotSteps?.d ?? saved?.steps ?? DEFAULT_STEPS,
+};
+let slotBpm: Record<SlotId, number> = {
+  a: saved?.slotBpm?.a ?? saved?.bpm ?? DEFAULT_BPM,
+  b: saved?.slotBpm?.b ?? saved?.bpm ?? DEFAULT_BPM,
+  c: saved?.slotBpm?.c ?? saved?.bpm ?? DEFAULT_BPM,
+  d: saved?.slotBpm?.d ?? saved?.bpm ?? DEFAULT_BPM,
+};
+let slotPatterns: Record<SlotId, Pattern> = {
+  a:
+    saved?.slots?.a ??
+    (activeSlot === 'a' ? saved?.pattern : saved?.otherPattern) ??
+    emptyPattern(slotSteps.a),
+  b:
+    saved?.slots?.b ??
+    (activeSlot === 'b' ? saved?.pattern : saved?.otherPattern) ??
+    emptyPattern(slotSteps.b),
+  c: saved?.slots?.c ?? emptyPattern(slotSteps.c),
+  d: saved?.slots?.d ?? emptyPattern(slotSteps.d),
+};
+let steps: StepCount = slotSteps[activeSlot] ?? saved?.steps ?? DEFAULT_STEPS;
+let pattern = slotPatterns[activeSlot] ?? emptyPattern(steps);
 let chain = saved?.chain ?? '';
 let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 0;
 let volume = saved?.volume ?? MASTER_DEFAULT_VOLUME;
@@ -245,10 +271,10 @@ bpmInput.type = 'range';
 bpmInput.min = String(MIN_BPM);
 bpmInput.max = String(MAX_BPM);
 bpmInput.step = '1';
-bpmInput.value = String(saved?.bpm ?? DEFAULT_BPM);
+bpmInput.value = String(slotBpm[activeSlot] ?? saved?.bpm ?? DEFAULT_BPM);
 bpmInput.setAttribute('aria-label', 'Tempo in BPM');
 const bpmReadout = document.createElement('output');
-bpmReadout.textContent = `${saved?.bpm ?? DEFAULT_BPM} BPM`;
+bpmReadout.textContent = `${slotBpm[activeSlot] ?? saved?.bpm ?? DEFAULT_BPM} BPM`;
 const tempoGroup = makeControl('Tempo', bpmInput, bpmReadout);
 
 const bpmNumber = document.createElement('input');
@@ -256,7 +282,7 @@ bpmNumber.type = 'number';
 bpmNumber.min = String(MIN_BPM);
 bpmNumber.max = String(MAX_BPM);
 bpmNumber.step = '1';
-bpmNumber.value = String(saved?.bpm ?? DEFAULT_BPM);
+bpmNumber.value = String(slotBpm[activeSlot] ?? saved?.bpm ?? DEFAULT_BPM);
 bpmNumber.className = 'bpm-number';
 bpmNumber.setAttribute('aria-label', 'Numeric tempo in BPM');
 tempoGroup.append(bpmNumber);
@@ -266,6 +292,7 @@ function setBpm(value: number): void {
   bpmInput.value = String(clamped);
   bpmNumber.value = String(clamped);
   bpmReadout.textContent = `${clamped} BPM`;
+  slotBpm[activeSlot] = clamped;
   audio?.scheduler.setBpm(clamped);
   updateEchoAudio();
   persist();
@@ -430,7 +457,7 @@ slotLabel.textContent = 'Pattern';
 const slotRow = document.createElement('div');
 slotRow.className = 'preset-row slot-row';
 const slotButtons = new Map<SlotId, HTMLButtonElement>();
-for (const slot of ['a', 'b'] as const) {
+for (const slot of SLOT_IDS) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'preset slot-button';
@@ -447,7 +474,7 @@ const chainInput = document.createElement('input');
 chainInput.type = 'text';
 chainInput.className = 'chain-input';
 chainInput.maxLength = 8;
-chainInput.placeholder = 'A B A';
+chainInput.placeholder = 'A B C D';
 chainInput.value = chain;
 chainInput.setAttribute('aria-label', 'Song chain');
 let chainEditRecorded = false;
@@ -690,7 +717,9 @@ async function exportWav(): Promise<void> {
       volume,
       repeats: Number(repeatsSelect.value) || 1,
       pattern: clonePattern(pattern),
-      otherPattern: clonePattern(otherPattern),
+      slots: cloneSlots(slotPatterns),
+      slotSteps: { ...slotSteps },
+      slotBpm: { ...slotBpm },
       activeSlot,
       chain,
       echoMix,
@@ -731,7 +760,9 @@ exportMidiButton.addEventListener('click', () => {
     steps,
     bpm: currentBpm(),
     pattern: clonePattern(pattern),
-    otherPattern: clonePattern(otherPattern),
+    slots: cloneSlots(slotPatterns),
+    slotSteps: { ...slotSteps },
+    slotBpm: { ...slotBpm },
     activeSlot,
     chain,
   });
@@ -770,7 +801,9 @@ exportStemsButton.addEventListener('click', () => {
         volume,
         repeats: 1,
         pattern: clonePattern(pattern),
-        otherPattern: clonePattern(otherPattern),
+        slots: cloneSlots(slotPatterns),
+        slotSteps: { ...slotSteps },
+        slotBpm: { ...slotBpm },
         activeSlot,
         chain,
         echoMix,
@@ -812,22 +845,7 @@ shareButton.title = 'Copy a link with this session';
 let shareResetTimer: number | undefined;
 
 async function shareSession(): Promise<void> {
-  const session: SavedSession = {
-    steps,
-    bpm: currentBpm(),
-    swing: currentSwing(),
-    volume,
-    activeLine,
-    pattern: clonePattern(pattern),
-    otherPattern: clonePattern(otherPattern),
-    activeSlot,
-    chain,
-    echoMix,
-    echoFeedback,
-    echoSteps,
-    reverbMix,
-    reverbSize,
-  };
+  const session = currentSession();
   const url = buildShareUrl(window.location.href, session);
   try {
     await navigator.clipboard.writeText(url);
@@ -857,22 +875,7 @@ exportJsonButton.textContent = 'Export JSON';
 exportJsonButton.title = 'Download this session as a JSON file';
 exportJsonButton.addEventListener('click', () => {
   sessionMenu.open = false;
-  const session: SavedSession = {
-    steps,
-    bpm: currentBpm(),
-    swing: currentSwing(),
-    volume,
-    activeLine,
-    pattern: clonePattern(pattern),
-    otherPattern: clonePattern(otherPattern),
-    activeSlot,
-    chain,
-    echoMix,
-    echoFeedback,
-    echoSteps,
-    reverbMix,
-    reverbSize,
-  };
+  const session = currentSession();
   const blob = new Blob([serializeSession(session)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -2029,8 +2032,9 @@ function changeSteps(next: StepCount): void {
   }
   recordHistory();
   steps = next;
+  slotSteps[activeSlot] = next;
   pattern = resizePattern(pattern, steps);
-  otherPattern = resizePattern(otherPattern, steps);
+  slotPatterns[activeSlot] = pattern;
   audio?.scheduler.setSteps(steps);
   updateStepCountButtons();
   buildGrids();
@@ -2062,15 +2066,28 @@ function currentSwing(): number {
   return clamp(Number(swingInput.value), MIN_SWING, MAX_SWING);
 }
 
-function persist(): void {
-  saveSession({
+function cloneSlots(source: Record<SlotId, Pattern>): Record<SlotId, Pattern> {
+  return {
+    a: clonePattern(source.a),
+    b: clonePattern(source.b),
+    c: clonePattern(source.c),
+    d: clonePattern(source.d),
+  };
+}
+
+function currentSession(): SavedSession {
+  slotPatterns[activeSlot] = pattern;
+  slotSteps[activeSlot] = steps;
+  slotBpm[activeSlot] = currentBpm();
+  const slots = cloneSlots(slotPatterns);
+  return {
     steps,
     bpm: currentBpm(),
     swing: currentSwing(),
     volume,
     activeLine,
-    pattern,
-    otherPattern,
+    pattern: slots[activeSlot],
+    otherPattern: slots[activeSlot === 'a' ? 'b' : 'a'],
     activeSlot,
     chain,
     echoMix,
@@ -2078,7 +2095,14 @@ function persist(): void {
     echoSteps,
     reverbMix,
     reverbSize,
-  });
+    slots,
+    slotSteps: { ...slotSteps },
+    slotBpm: { ...slotBpm },
+  };
+}
+
+function persist(): void {
+  saveSession(currentSession());
 }
 
 function updateEchoAudio(): void {
@@ -2124,6 +2148,7 @@ function updateSlotButtons(): void {
 
 function applySlotChanges(): void {
   activeLine = Math.min(activeLine, pattern.lines.length - 1);
+  updateStepCountButtons();
   updateSlotButtons();
   syncDrumMixControls();
   renderLineTabs();
@@ -2132,28 +2157,43 @@ function applySlotChanges(): void {
   persist();
 }
 
-function chooseSlot(slot: SlotId): void {
+function switchSlotState(slot: SlotId, record: boolean): void {
   if (slot === activeSlot) {
     return;
   }
-  recordHistory();
-  const previous = pattern;
-  pattern = otherPattern;
-  otherPattern = previous;
+  if (record) {
+    recordHistory();
+  }
+  slotPatterns[activeSlot] = pattern;
+  slotSteps[activeSlot] = steps;
+  slotBpm[activeSlot] = currentBpm();
   activeSlot = slot;
+  pattern = slotPatterns[slot] ?? emptyPattern(slotSteps[slot]);
+  slotPatterns[slot] = pattern;
+  steps = slotSteps[slot] ?? DEFAULT_STEPS;
+  const nextBpm = slotBpm[slot] ?? DEFAULT_BPM;
+  bpmInput.value = String(nextBpm);
+  bpmNumber.value = String(nextBpm);
+  bpmReadout.textContent = `${nextBpm} BPM`;
+  if (record) {
+    audio?.scheduler.setSteps(steps);
+    audio?.scheduler.setBpm(nextBpm);
+  } else {
+    audio?.scheduler.setLoopConfig(steps, nextBpm);
+  }
+  updateEchoAudio();
   applySlotChanges();
-  updateHistoryButtons();
+  if (record) {
+    updateHistoryButtons();
+  }
+}
+
+function chooseSlot(slot: SlotId): void {
+  switchSlotState(slot, true);
 }
 
 function switchSlotForChain(slot: SlotId): void {
-  if (slot === activeSlot) {
-    return;
-  }
-  const previous = pattern;
-  pattern = otherPattern;
-  otherPattern = previous;
-  activeSlot = slot;
-  applySlotChanges();
+  switchSlotState(slot, false);
 }
 
 function syncEchoControls(): void {
@@ -2185,10 +2225,15 @@ function syncEchoControls(): void {
 }
 
 function snapshot(): Snapshot {
+  slotPatterns[activeSlot] = pattern;
+  slotSteps[activeSlot] = steps;
+  slotBpm[activeSlot] = currentBpm();
   return {
     steps,
     pattern: clonePattern(pattern),
-    otherPattern: clonePattern(otherPattern),
+    slotPatterns: cloneSlots(slotPatterns),
+    slotSteps: { ...slotSteps },
+    slotBpm: { ...slotBpm },
     activeSlot,
     chain,
     activeLine,
@@ -2219,9 +2264,12 @@ function recordHistory(): void {
 
 function restoreSnapshot(target: Snapshot): void {
   steps = target.steps;
-  pattern = clonePattern(target.pattern);
-  otherPattern = clonePattern(target.otherPattern);
+  slotPatterns = cloneSlots(target.slotPatterns);
+  slotSteps = { ...target.slotSteps };
+  slotBpm = { ...target.slotBpm };
   activeSlot = target.activeSlot;
+  pattern = clonePattern(target.pattern);
+  slotPatterns[activeSlot] = pattern;
   chain = target.chain;
   activeLine = Math.min(target.activeLine, pattern.lines.length - 1);
   echoMix = target.echoMix;
@@ -2256,10 +2304,13 @@ function restoreSnapshot(target: Snapshot): void {
 }
 
 function applySession(session: SavedSession, resetHistory = true): void {
-  steps = session.steps;
-  pattern = clonePattern(session.pattern);
-  otherPattern = clonePattern(session.otherPattern);
   activeSlot = session.activeSlot;
+  slotPatterns = cloneSlots(session.slots);
+  slotSteps = { ...session.slotSteps };
+  slotBpm = { ...session.slotBpm };
+  steps = slotSteps[activeSlot] ?? session.steps;
+  pattern = clonePattern(slotPatterns[activeSlot] ?? session.pattern);
+  slotPatterns[activeSlot] = pattern;
   chain = session.chain;
   echoMix = session.echoMix;
   echoFeedback = session.echoFeedback;
@@ -2268,9 +2319,10 @@ function applySession(session: SavedSession, resetHistory = true): void {
   reverbSize = session.reverbSize;
   activeLine = Math.min(session.activeLine, pattern.lines.length - 1);
   volume = session.volume;
-  bpmInput.value = String(session.bpm);
-  bpmNumber.value = String(session.bpm);
-  bpmReadout.textContent = `${session.bpm} BPM`;
+  const sessionBpm = slotBpm[activeSlot] ?? session.bpm;
+  bpmInput.value = String(sessionBpm);
+  bpmNumber.value = String(sessionBpm);
+  bpmReadout.textContent = `${sessionBpm} BPM`;
   swingInput.value = String(session.swing);
   swingReadout.textContent = `${session.swing}%`;
   volumeInput.value = String(Math.round(volume * 100));
@@ -2279,7 +2331,7 @@ function applySession(session: SavedSession, resetHistory = true): void {
   chainPosition = 0;
   chainStarted = false;
   audio?.scheduler.setSteps(steps);
-  audio?.scheduler.setBpm(session.bpm);
+  audio?.scheduler.setBpm(sessionBpm);
   audio?.scheduler.setSwing(session.swing);
   if (audio) {
     audio.master.gain.value = volume;
@@ -2375,7 +2427,7 @@ async function ensureAudio(): Promise<AudioState> {
             chainPosition = (chainPosition + 1) % chain.length;
           }
           const letter = chain[chainPosition];
-          const targetSlot: SlotId = letter === 'B' ? 'b' : 'a';
+          const targetSlot = (letter?.toLowerCase() ?? 'a') as SlotId;
           switchSlotForChain(targetSlot);
         }
         if (metronomeOn && step % 4 === 0) {

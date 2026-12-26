@@ -1,6 +1,7 @@
 import {
   isLineAudible,
   type Pattern,
+  SLOT_IDS,
   type SlotId,
   type StepCount,
   SYNTH_PITCHES,
@@ -26,6 +27,9 @@ export interface MidiOptions {
   bpm: number;
   pattern: Pattern;
   otherPattern?: Pattern;
+  slots?: Record<SlotId, Pattern>;
+  slotSteps?: Record<SlotId, StepCount>;
+  slotBpm?: Record<SlotId, number>;
   activeSlot?: SlotId;
   chain?: string;
 }
@@ -65,16 +69,17 @@ function synthChannel(lineIndex: number): number {
 export function encodeMidi(options: MidiOptions): Uint8Array {
   const activeSlot: SlotId = options.activeSlot ?? 'a';
   const otherPattern = options.otherPattern ?? options.pattern;
-  const slots: Record<SlotId, Pattern> = {
+  const slots: Record<SlotId, Pattern> = options.slots ?? {
     a: activeSlot === 'a' ? options.pattern : otherPattern,
     b: activeSlot === 'b' ? options.pattern : otherPattern,
+    c: options.pattern,
+    d: options.pattern,
   };
   const chainSlots: SlotId[] = [];
   for (const letter of options.chain ?? '') {
-    if (letter === 'A') {
-      chainSlots.push('a');
-    } else if (letter === 'B') {
-      chainSlots.push('b');
+    const slot = letter.toLowerCase() as SlotId;
+    if ((SLOT_IDS as readonly string[]).includes(slot)) {
+      chainSlots.push(slot);
     }
   }
   if (chainSlots.length === 0) {
@@ -82,25 +87,27 @@ export function encodeMidi(options: MidiOptions): Uint8Array {
   }
 
   const events: MidiEvent[] = [];
-  const microseconds = Math.round(60_000_000 / Math.max(1, options.bpm));
-  events.push({
-    tick: 0,
-    order: 0,
-    data: [
-      0xff,
-      0x51,
-      0x03,
-      (microseconds >> 16) & 0xff,
-      (microseconds >> 8) & 0xff,
-      microseconds & 0xff,
-    ],
-  });
   events.push({ tick: 0, order: 0, data: [0xff, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08] });
 
-  chainSlots.forEach((slotId, loopIndex) => {
-    const slotPattern = slots[slotId];
-    const loopOffset = loopIndex * options.steps * STEP_TICKS;
-    for (let step = 0; step < options.steps; step++) {
+  let loopOffset = 0;
+  chainSlots.forEach((slotId) => {
+    const slotPattern = slots[slotId] ?? options.pattern;
+    const slotSteps = options.slotSteps?.[slotId] ?? options.steps;
+    const slotBpm = options.slotBpm?.[slotId] ?? options.bpm;
+    const microseconds = Math.round(60_000_000 / Math.max(1, slotBpm));
+    events.push({
+      tick: loopOffset,
+      order: 0,
+      data: [
+        0xff,
+        0x51,
+        0x03,
+        (microseconds >> 16) & 0xff,
+        (microseconds >> 8) & 0xff,
+        microseconds & 0xff,
+      ],
+    });
+    for (let step = 0; step < slotSteps; step++) {
       const tick = loopOffset + step * STEP_TICKS;
       for (const voice of VOICES) {
         if (!slotPattern.drums[voice][step]) {
@@ -139,6 +146,7 @@ export function encodeMidi(options: MidiOptions): Uint8Array {
         }
       });
     }
+    loopOffset += slotSteps * STEP_TICKS;
   });
 
   events.sort((a, b) => a.tick - b.tick || a.order - b.order);

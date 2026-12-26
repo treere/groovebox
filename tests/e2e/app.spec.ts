@@ -132,3 +132,34 @@ test('synth modulation and reverb controls persist across reload', async ({ page
   await expect(page.locator('input[aria-label="Reverb mix"]')).toHaveValue('25');
   await expect(page.locator('input[aria-label="Reverb size"]')).toHaveValue('2.5');
 });
+
+test('four slots keep independent steps and bpm and chain accepts C/D', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('.slot-button[data-slot="c"]').click();
+  await page.locator('.step-count[data-steps="8"]').click();
+  await page.locator('input[aria-label="Tempo in BPM"]').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = '180';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('.step[data-voice="snare"][data-step="4"]').click();
+  await page.locator('.slot-button[data-slot="a"]').click();
+  await expect(page.locator('.step-count.active')).toHaveText('16');
+  await expect(page.locator('input[aria-label="Tempo in BPM"]')).toHaveValue('120');
+  await expect(page.locator('.step[data-voice="kick"][data-step="0"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.locator('input[aria-label="Song chain"]').fill('AC');
+  await page.locator('input[aria-label="Song chain"]').dispatchEvent('change');
+  await page.reload();
+  await expect(page.locator('input[aria-label="Song chain"]')).toHaveValue('AC');
+  await page.locator('.slot-button[data-slot="c"]').click();
+  await expect(page.locator('.step-count.active')).toHaveText('8');
+  await expect(page.locator('input[aria-label="Tempo in BPM"]')).toHaveValue('180');
+  await expect(page.locator('.step[data-voice="snare"][data-step="4"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});

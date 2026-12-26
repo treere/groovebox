@@ -30,6 +30,9 @@ export interface RenderOptions {
   repeats: number;
   pattern: Pattern;
   otherPattern?: Pattern;
+  slots?: Record<SlotId, Pattern>;
+  slotSteps?: Record<SlotId, StepCount>;
+  slotBpm?: Record<SlotId, number>;
   activeSlot?: SlotId;
   chain?: string;
   echoMix?: number;
@@ -116,27 +119,37 @@ function buildSynthBus(
 export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const activeSlot: SlotId = options.activeSlot ?? 'a';
   const otherPattern = options.otherPattern ?? options.pattern;
-  const slots: Record<SlotId, Pattern> = {
+  const slots: Record<SlotId, Pattern> = options.slots ?? {
     a: activeSlot === 'a' ? options.pattern : otherPattern,
     b: activeSlot === 'b' ? options.pattern : otherPattern,
+    c: options.pattern,
+    d: options.pattern,
   };
   const chainSlots: SlotId[] = [];
   if (options.chain) {
     for (const letter of options.chain) {
-      if (letter === 'A') {
-        chainSlots.push('a');
-      } else if (letter === 'B') {
-        chainSlots.push('b');
+      const slot = letter.toLowerCase() as SlotId;
+      if ((['a', 'b', 'c', 'd'] as SlotId[]).includes(slot)) {
+        chainSlots.push(slot);
       }
     }
   }
   if (chainSlots.length === 0) {
     chainSlots.push(activeSlot);
   }
-  const loopDuration = options.steps * stepDuration(options.bpm);
   const repeats = Math.max(1, Math.floor(options.repeats));
-  const totalLoops = repeats * chainSlots.length;
-  const duration = START_DELAY + loopDuration * totalLoops + TAIL;
+  const loopConfig = (slotId: SlotId): { steps: StepCount; bpm: number; duration: number } => {
+    const slotSteps = options.slotSteps?.[slotId] ?? options.steps;
+    const slotBpm = options.slotBpm?.[slotId] ?? options.bpm;
+    return { steps: slotSteps, bpm: slotBpm, duration: slotSteps * stepDuration(slotBpm) };
+  };
+  let totalDuration = 0;
+  for (let repeat = 0; repeat < repeats; repeat++) {
+    for (const slotId of chainSlots) {
+      totalDuration += loopConfig(slotId).duration;
+    }
+  }
+  const duration = START_DELAY + totalDuration + TAIL;
   const length = Math.ceil(duration * SAMPLE_RATE);
   const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE);
   const master = ctx.createGain();
@@ -153,17 +166,18 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
     clamp(options.reverbSize ?? DEFAULT_REVERB_SIZE, 0.3, 4),
   );
 
+  let loopOffset = 0;
   for (let repeat = 0; repeat < repeats; repeat++) {
     for (let chainIndex = 0; chainIndex < chainSlots.length; chainIndex++) {
       const slotId = chainSlots[chainIndex] ?? activeSlot;
-      const slotPattern = slots[slotId];
-      const loopOffset = (repeat * chainSlots.length + chainIndex) * loopDuration;
-      for (let step = 0; step < options.steps; step++) {
+      const slotPattern = slots[slotId] ?? options.pattern;
+      const config = loopConfig(slotId);
+      for (let step = 0; step < config.steps; step++) {
         const time =
           START_DELAY +
           loopOffset +
-          step * stepDuration(options.bpm) +
-          (step % 2 === 1 ? swingOffset(options.bpm, options.swing) : 0);
+          step * stepDuration(config.bpm) +
+          (step % 2 === 1 ? swingOffset(config.bpm, options.swing) : 0);
         for (const voice of VOICES) {
           if (slotPattern.drums[voice][step] && isVoiceAudible(slotPattern, voice)) {
             const level = slotPattern.drumVelocity?.[voice]?.[step] ?? 0;
@@ -175,9 +189,10 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
           if (!isLineAudible(slotPattern.lines, line)) {
             continue;
           }
-          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(options.bpm));
+          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(config.bpm));
         }
       }
+      loopOffset += config.duration;
     }
   }
 
@@ -233,6 +248,14 @@ export async function renderStems(options: RenderOptions): Promise<{ name: strin
     if (options.otherPattern) {
       stemOptions.otherPattern = filterPattern(options.otherPattern, 'drum', index);
     }
+    if (options.slots) {
+      stemOptions.slots = Object.fromEntries(
+        Object.entries(options.slots).map(([slot, pattern]) => [
+          slot,
+          filterPattern(pattern, 'drum', index),
+        ]),
+      ) as Record<SlotId, Pattern>;
+    }
     const blob = await renderSessionWav(stemOptions);
     stems.push({ name: `${voice}.wav`, blob });
   }
@@ -245,6 +268,14 @@ export async function renderStems(options: RenderOptions): Promise<{ name: strin
     };
     if (options.otherPattern) {
       stemOptions.otherPattern = filterPattern(options.otherPattern, 'line', index);
+    }
+    if (options.slots) {
+      stemOptions.slots = Object.fromEntries(
+        Object.entries(options.slots).map(([slot, pattern]) => [
+          slot,
+          filterPattern(pattern, 'line', index),
+        ]),
+      ) as Record<SlotId, Pattern>;
     }
     const blob = await renderSessionWav(stemOptions);
     stems.push({ name: `synth-${index + 1}.wav`, blob });

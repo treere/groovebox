@@ -1,4 +1,11 @@
-import { type Pattern, type StepCount, SYNTH_PITCHES, VOICES, type Voice } from './pattern';
+import {
+  type Pattern,
+  SLOT_IDS,
+  type StepCount,
+  SYNTH_PITCHES,
+  VOICES,
+  type Voice,
+} from './pattern';
 import { parseSession, type SavedSession } from './storage';
 
 export const SHARE_HASH_PREFIX = '#p=';
@@ -308,6 +315,16 @@ export function encodeSession(session: SavedSession): string {
     rs: session.reverbSize,
     p: encodePattern(session.pattern),
     q: encodePattern(session.otherPattern),
+    sl: Object.fromEntries(
+      SLOT_IDS.map((slot) => [
+        slot,
+        {
+          p: encodePattern(session.slots[slot]),
+          s: session.slotSteps[slot],
+          b: session.slotBpm[slot],
+        },
+      ]),
+    ),
   };
   return toBase64Url(JSON.stringify(compact));
 }
@@ -342,7 +359,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 10,
+    version: 11,
     steps,
     bpm: data.b,
     swing: data.w,
@@ -352,6 +369,31 @@ export function decodeSession(encoded: string): SavedSession | null {
   };
   if (otherPattern) {
     raw.otherPattern = otherPattern;
+  }
+  if (isRecord(data.sl)) {
+    const slots: Record<string, unknown> = {};
+    const slotSteps: Record<string, unknown> = {};
+    const slotBpm: Record<string, unknown> = {};
+    for (const slot of SLOT_IDS) {
+      const rawSlot = data.sl[slot];
+      if (!isRecord(rawSlot)) {
+        continue;
+      }
+      const slotStepsValue =
+        typeof rawSlot.s === 'number' && [8, 16, 32].includes(rawSlot.s)
+          ? (rawSlot.s as StepCount)
+          : steps;
+      const decoded = decodePattern(rawSlot.p, slotStepsValue);
+      if (!decoded) {
+        return null;
+      }
+      slots[slot] = decoded;
+      slotSteps[slot] = rawSlot.s;
+      slotBpm[slot] = rawSlot.b;
+    }
+    raw.slots = slots;
+    raw.slotSteps = slotSteps;
+    raw.slotBpm = slotBpm;
   }
   if (data.k !== undefined) {
     raw.activeSlot = data.k;

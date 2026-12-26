@@ -25,6 +25,7 @@ import {
   normalizeChain,
   normalizeVelocityLevel,
   type Pattern,
+  SLOT_IDS,
   type SlotId,
   STEP_COUNTS,
   type StepCount,
@@ -60,8 +61,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 10;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+export const STORAGE_VERSION = 11;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -79,17 +80,22 @@ export interface SavedSession {
   echoSteps: EchoSteps;
   reverbMix: number;
   reverbSize: number;
+  slots: Record<SlotId, Pattern>;
+  slotSteps: Record<SlotId, StepCount>;
+  slotBpm: Record<SlotId, number>;
 }
 
 export function defaultSession(): SavedSession {
+  const pattern = emptyPattern(DEFAULT_STEPS);
+  const otherPattern = emptyPattern(DEFAULT_STEPS);
   return {
     steps: DEFAULT_STEPS,
     bpm: DEFAULT_BPM,
     swing: DEFAULT_SWING,
     volume: MASTER_DEFAULT_VOLUME,
     activeLine: 0,
-    pattern: emptyPattern(DEFAULT_STEPS),
-    otherPattern: emptyPattern(DEFAULT_STEPS),
+    pattern,
+    otherPattern,
     activeSlot: 'a',
     chain: '',
     echoMix: DEFAULT_ECHO_MIX,
@@ -97,6 +103,14 @@ export function defaultSession(): SavedSession {
     echoSteps: DEFAULT_ECHO_STEPS,
     reverbMix: DEFAULT_REVERB_MIX,
     reverbSize: DEFAULT_REVERB_SIZE,
+    slots: {
+      a: pattern,
+      b: otherPattern,
+      c: emptyPattern(DEFAULT_STEPS),
+      d: emptyPattern(DEFAULT_STEPS),
+    },
+    slotSteps: { a: DEFAULT_STEPS, b: DEFAULT_STEPS, c: DEFAULT_STEPS, d: DEFAULT_STEPS },
+    slotBpm: { a: DEFAULT_BPM, b: DEFAULT_BPM, c: DEFAULT_BPM, d: DEFAULT_BPM },
   };
 }
 
@@ -437,12 +451,71 @@ export function parseSession(data: unknown): SavedSession | null {
     }
     reverbSize = clamp(data.reverbSize, MIN_REVERB_SIZE, MAX_REVERB_SIZE);
   }
+  const slotSteps = {} as Record<SlotId, StepCount>;
+  const slotStepsRaw = data.slotSteps;
+  if (slotStepsRaw !== undefined && !isRecord(slotStepsRaw)) {
+    return null;
+  }
+  for (const slot of SLOT_IDS) {
+    const rawStep = slotStepsRaw && isRecord(slotStepsRaw) ? slotStepsRaw[slot] : undefined;
+    if (rawStep === undefined) {
+      slotSteps[slot] = steps;
+    } else if (isStepCount(rawStep)) {
+      slotSteps[slot] = rawStep;
+    } else {
+      return null;
+    }
+  }
+  const slotBpm = {} as Record<SlotId, number>;
+  const slotBpmRaw = data.slotBpm;
+  if (slotBpmRaw !== undefined && !isRecord(slotBpmRaw)) {
+    return null;
+  }
+  for (const slot of SLOT_IDS) {
+    const rawBpm = slotBpmRaw && isRecord(slotBpmRaw) ? slotBpmRaw[slot] : undefined;
+    if (rawBpm === undefined) {
+      slotBpm[slot] = clamp(data.bpm, MIN_BPM, MAX_BPM);
+    } else if (typeof rawBpm === 'number' && Number.isFinite(rawBpm)) {
+      slotBpm[slot] = clamp(rawBpm, MIN_BPM, MAX_BPM);
+    } else {
+      return null;
+    }
+  }
+  const slots = {} as Record<SlotId, Pattern>;
+  if (data.slots !== undefined) {
+    if (!isRecord(data.slots)) {
+      return null;
+    }
+    for (const slot of SLOT_IDS) {
+      const rawSlot = data.slots[slot];
+      if (rawSlot === undefined) {
+        slots[slot] = emptyPattern(slotSteps[slot]);
+        continue;
+      }
+      const parsedSlot = parsePattern(rawSlot, slotSteps[slot]);
+      if (!parsedSlot) {
+        return null;
+      }
+      slots[slot] = parsedSlot;
+    }
+  } else {
+    for (const slot of SLOT_IDS) {
+      if (slot === 'a') {
+        slots[slot] = activeSlot === 'a' ? pattern : otherPattern;
+      } else if (slot === 'b') {
+        slots[slot] = activeSlot === 'b' ? pattern : otherPattern;
+      } else {
+        slots[slot] = emptyPattern(slotSteps[slot]);
+      }
+    }
+  }
+  const activePattern = slots[activeSlot] ?? pattern;
   const activeRaw = data.activeLine;
   const activeLine =
     typeof activeRaw === 'number' &&
     Number.isInteger(activeRaw) &&
     activeRaw >= 0 &&
-    activeRaw < pattern.lines.length
+    activeRaw < activePattern.lines.length
       ? activeRaw
       : 0;
 
@@ -452,8 +525,8 @@ export function parseSession(data: unknown): SavedSession | null {
     swing: clamp(data.swing, MIN_SWING, MAX_SWING),
     volume,
     activeLine,
-    pattern,
-    otherPattern,
+    pattern: activePattern,
+    otherPattern: slots[activeSlot === 'a' ? 'b' : 'a'],
     activeSlot,
     chain,
     echoMix,
@@ -461,6 +534,9 @@ export function parseSession(data: unknown): SavedSession | null {
     echoSteps,
     reverbMix,
     reverbSize,
+    slots,
+    slotSteps,
+    slotBpm,
   };
 }
 

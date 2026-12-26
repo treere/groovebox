@@ -130,19 +130,21 @@ function makeSession(
       }
     }
   }
+  const pattern = {
+    drums: makeDrums(steps, drumSteps),
+    drumVelocity: drumVelocityRows,
+    drumMix: emptyDrumMix(),
+    lines: lineSpecs.map((spec) => makeLine(steps, spec)),
+  };
+  const otherPattern = emptyPattern(steps);
   return {
     steps,
     bpm,
     swing,
     volume,
     activeLine,
-    pattern: {
-      drums: makeDrums(steps, drumSteps),
-      drumVelocity: drumVelocityRows,
-      drumMix: emptyDrumMix(),
-      lines: lineSpecs.map((spec) => makeLine(steps, spec)),
-    },
-    otherPattern: emptyPattern(steps),
+    pattern,
+    otherPattern,
     activeSlot: 'a',
     chain: '',
     echoMix: echo?.mix ?? DEFAULT_ECHO_MIX,
@@ -150,6 +152,14 @@ function makeSession(
     echoSteps: echo?.steps ?? DEFAULT_ECHO_STEPS,
     reverbMix: reverb?.mix ?? DEFAULT_REVERB_MIX,
     reverbSize: reverb?.size ?? DEFAULT_REVERB_SIZE,
+    slots: {
+      a: pattern,
+      b: otherPattern,
+      c: emptyPattern(steps),
+      d: emptyPattern(steps),
+    },
+    slotSteps: { a: steps, b: steps, c: steps, d: steps },
+    slotBpm: { a: bpm, b: bpm, c: bpm, d: bpm },
   };
 }
 

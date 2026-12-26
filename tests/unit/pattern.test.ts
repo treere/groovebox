@@ -52,7 +52,7 @@ describe('pattern model', () => {
   });
 
   it('normalizes chains and maps velocity levels', () => {
-    expect(normalizeChain(' a b x c ')).toBe('AB');
+    expect(normalizeChain(' a b x c ')).toBe('ABC');
     expect(normalizeChain('ababababab')).toBe('ABABABAB');
     expect(velocityGain(0)).toBe(1);
     expect(velocityGain(1)).toBe(1.4);

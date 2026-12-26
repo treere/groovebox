@@ -39,7 +39,7 @@ export const DEFAULT_STEPS: StepCount = 16;
 
 export const PRESET_STEPS = 16;
 
-export const SLOT_IDS = ['a', 'b'] as const;
+export const SLOT_IDS = ['a', 'b', 'c', 'd'] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
 export const MAX_CHAIN_LENGTH = 8;
 
@@ -90,7 +90,10 @@ export const MAX_REVERB_SIZE = 4;
 export const DEFAULT_REVERB_SIZE = 1.8;
 
 export function normalizeChain(value: string): string {
-  return value.toUpperCase().replace(/[^AB]/g, '').slice(0, MAX_CHAIN_LENGTH);
+  return value
+    .toUpperCase()
+    .replace(/[^ABCD]/g, '')
+    .slice(0, MAX_CHAIN_LENGTH);
 }
 
 export const SYNTH_PITCHES: readonly number[] = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71];

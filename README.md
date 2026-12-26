@@ -13,7 +13,8 @@ files, no runtime dependencies, no backend.
 - Multi-line melodic synth (up to any number of lines) with arpeggiator, sound presets,
   transpose, resonance, attack/decay, per-line level, mute/solo, vibrato, filter envelope,
   tempo-synced echo and convolution reverb
-- Two pattern slots (A/B) with a chain (for example `A A B A`) for real arrangements
+- Four pattern slots (A/B/C/D) with independent step count and BPM each, plus a chain
+  (for example `A A C B`) for real arrangements
 - Per-step velocity brush (Normal, Accent, Ghost) for drums and synth notes
 - Built-in demo songs and importable example sessions
 - WAV export (1×/2×/4× loops), shareable links, JSON session import/export
@@ -94,11 +95,11 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 
 ### Patterns, chain and velocity
 
-- **Pattern A/B**: each slot keeps its own drums, synth lines, levels and velocities.
-  Switching slots is undoable; changing step count resizes both slots.
-- **Chain**: type letters A/B (spaces ignored, max 8). With a chain set, playback plays
-  each slot in order, advancing at every loop boundary and updating the visible slot;
-  WAV export renders the chain (multiplied by the WAV loops setting). Empty chain loops
+- **Pattern A/B/C/D**: each slot keeps its own drums, synth lines, levels, velocities,
+  step count and BPM. Switching slots is undoable and restores that slot's grid and tempo.
+- **Chain**: type letters A–D (spaces ignored, max 8). With a chain set, playback plays
+  each slot in order with its own steps/BPM, advancing at every loop boundary and
+  updating the visible slot; WAV/MIDI/stems export renders the chain. Empty chain loops
   the active slot.
 - **Velocity brush**: Normal toggles cells on/off at normal level; Accent or Ghost applies
   that level (clicking a cell already at that level turns it off). Accent is 1.4× and ghost
@@ -158,11 +159,11 @@ file strictly; invalid files show `Import failed`.
 ## Session data and storage
 
 - **Autosave**: every edit is stored under `localStorage["drum-machine/session"]`
-  (version 10) and restored on reload. Older versions (1–9) are migrated with defaults for
+  (version 11) and restored on reload. Older versions (1–10) are migrated with defaults for
   new fields.
 - **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern,
-  otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps, reverbMix, reverbSize }`
-  where each pattern
+  otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps, reverbMix, reverbSize,
+  slots, slotSteps, slotBpm }` where each pattern
   has `drums`, `drumVelocity`, `drumMix` and `lines` (synth lines with waveform, cutoff, octave,
   transpose, decay, attack, resonance, level, arp, vibratoDepth, vibratoRate, filterEnv,
   muted, solo, notes, velocity).

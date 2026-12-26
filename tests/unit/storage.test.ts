@@ -8,6 +8,8 @@ function validSession() {
   setSynthStep(session.pattern, 0, 0, 0, true, 2);
   setDrumStep(session.otherPattern, 'snare', 4, true, 0);
   session.activeSlot = 'b';
+  session.slots.b = session.pattern;
+  session.slots.a = session.otherPattern;
   session.chain = 'AB';
   session.echoMix = 0.4;
   session.echoFeedback = 0.5;

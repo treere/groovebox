@@ -84,6 +84,11 @@ export class Scheduler {
     this.queue = [];
   }
 
+  setLoopConfig(steps: number, bpm: number): void {
+    this.steps = Math.max(1, Math.floor(steps));
+    this.bpm = clamp(bpm, MIN_BPM, MAX_BPM);
+  }
+
   start(): void {
     if (this.timer !== null) {
       return;
