@@ -318,3 +318,14 @@ a {
     min-width: 150px;
   }
 }
+
+button.cta {
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-play[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.18);
+  color: #ffd7e0;
+}

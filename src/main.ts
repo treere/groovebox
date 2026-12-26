@@ -2813,7 +2813,7 @@ const phaserDepthInput = addSynthRange({
 });
 
 const synthScroll = document.createElement('div');
-synthScroll.className = 'grid-scroll';
+synthScroll.className = 'grid-scroll synth-scroll';
 synthSection.section.append(synthScroll);
 const synthScrollHint = document.createElement('div');
 synthScrollHint.className = 'scroll-hint';

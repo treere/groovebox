@@ -622,3 +622,26 @@ test('simple mode hides advanced controls and persists', async ({ page }) => {
   );
   await expect(page.locator('.midi-button')).toBeHidden();
 });
+
+test('landing demo button starts and stops the synthesized preview', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('/');
+  const button = page.locator('#demo-play');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(button).toContainText('Stop demo');
+  await page.waitForTimeout(300);
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(button).toContainText('Play demo');
+  expect(errors).toEqual([]);
+});
+
+test('mobile synth grid has scroll affordance', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app.html');
+  await expect(page.locator('.synth-scroll')).toBeVisible();
+  await expect(page.locator('.synth-scroll')).toHaveClass(/synth-scroll/);
+});

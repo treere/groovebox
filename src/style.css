@@ -1534,3 +1534,9 @@ select:disabled {
     mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
   }
 }
+
+@media (max-width: 700px) {
+  .synth-scroll {
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+  }
+}
