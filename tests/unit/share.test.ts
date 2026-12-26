@@ -9,6 +9,8 @@ describe('share links', () => {
     setDrumStep(session.pattern, 'kick', 0, true, 1);
     setSynthStep(session.pattern, 0, 0, 0, true, 2);
     setDrumStep(session.otherPattern, 'snare', 4, true, 0);
+    session.pattern.drumMix.kick.muted = true;
+    session.pattern.drumMix.snare.volume = 0.5;
     session.activeSlot = 'b';
     session.chain = 'ABA';
     session.echoMix = 0.35;
@@ -23,6 +25,8 @@ describe('share links', () => {
     expect(decoded?.pattern.drumVelocity.kick[0]).toBe(1);
     expect(decoded?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
     expect(decoded?.otherPattern.drums.snare[4]).toBe(true);
+    expect(decoded?.pattern.drumMix.kick.muted).toBe(true);
+    expect(decoded?.pattern.drumMix.snare.volume).toBe(0.5);
   });
 
   it('decodes legacy compact payloads with defaults', () => {

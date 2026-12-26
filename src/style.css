@@ -404,6 +404,54 @@ button {
   right: auto;
 }
 
+.drum-mix-panel {
+  min-width: 300px;
+  gap: 6px;
+}
+
+.mix-row {
+  display: grid;
+  grid-template-columns: 76px 28px 28px 1fr 42px;
+  gap: 6px;
+  align-items: center;
+}
+
+.mix-name {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.mix-mute,
+.mix-solo {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+.mix-mute.active {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.16);
+  color: #ffd7e0;
+}
+
+.mix-solo.active {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffe8a3;
+}
+
+.mix-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.mix-row output {
+  font-size: 0.68rem;
+  color: var(--text);
+  text-align: right;
+}
+
 .session-menu .menu-panel {
   min-width: 210px;
 }

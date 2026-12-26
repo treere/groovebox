@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "steps": 16,
   "bpm": 142,
   "swing": 0,
@@ -151,6 +151,48 @@
         false,
         false
       ]
+    },
+    "drumMix": {
+      "kick": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "snare": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "clap": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "closedHat": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "openHat": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "tom": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "rim": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "cowbell": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      }
     },
     "drumVelocity": {
       "kick": [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
@@ -801,6 +843,48 @@
         false,
         false
       ]
+    },
+    "drumMix": {
+      "kick": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "snare": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "clap": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "closedHat": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "openHat": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "tom": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "rim": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      },
+      "cowbell": {
+        "muted": false,
+        "solo": false,
+        "volume": 1
+      }
     },
     "drumVelocity": {
       "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],

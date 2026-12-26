@@ -8,8 +8,10 @@
   transpose, octave, arpeggiator, sound presets, mute/solo and tempo-synced echo.
 - Pattern slots A/B with song chain playback and chain-aware WAV/MIDI export.
 - Per-step velocity brush (Normal, Accent, Ghost) for drums and synth.
+- Per-voice drum mix (mute, solo, volume) and ZIP stems export.
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
-- WAV export (1x/2x/4x), share links, JSON import/export, autosave (storage v8).
+- WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
+  autosave (storage v9).
 - Sectioned responsive UI, keyboard grid navigation, touch long-press painting.
 - Installable PWA with offline service worker.
 - Vitest unit tests and Playwright e2e tests wired into GitHub Actions Pages deploy.

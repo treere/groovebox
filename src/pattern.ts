@@ -128,10 +128,39 @@ export function isLineAudible(lines: SynthLine[], line: SynthLine): boolean {
   return anySolo ? line.solo : !line.muted;
 }
 
+export interface DrumMix {
+  muted: boolean;
+  solo: boolean;
+  volume: number;
+}
+
 export interface Pattern {
   drums: Record<Voice, boolean[]>;
   drumVelocity: Record<Voice, number[]>;
+  drumMix: Record<Voice, DrumMix>;
   lines: SynthLine[];
+}
+
+export function emptyDrumMix(): Record<Voice, DrumMix> {
+  return {
+    kick: { muted: false, solo: false, volume: 1 },
+    snare: { muted: false, solo: false, volume: 1 },
+    clap: { muted: false, solo: false, volume: 1 },
+    closedHat: { muted: false, solo: false, volume: 1 },
+    openHat: { muted: false, solo: false, volume: 1 },
+    tom: { muted: false, solo: false, volume: 1 },
+    rim: { muted: false, solo: false, volume: 1 },
+    cowbell: { muted: false, solo: false, volume: 1 },
+  };
+}
+
+export function isVoiceAudible(pattern: Pattern, voice: Voice): boolean {
+  const anySolo = VOICES.some((entry) => pattern.drumMix[entry]?.solo ?? false);
+  const mix = pattern.drumMix[voice];
+  if (!mix) {
+    return true;
+  }
+  return anySolo ? mix.solo : !mix.muted;
 }
 
 export interface Preset {
@@ -199,6 +228,7 @@ export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
   return {
     drums: emptyDrums(steps),
     drumVelocity: emptyDrumVelocity(steps),
+    drumMix: emptyDrumMix(),
     lines: [createSynthLine(steps)],
   };
 }
@@ -314,7 +344,18 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
       fitVelocityRow(line.velocity?.[pitchIndex], steps),
     ),
   }));
-  return { drums, drumVelocity, lines };
+  const drumMix = emptyDrumMix();
+  for (const voice of VOICES) {
+    const mix = pattern.drumMix?.[voice];
+    if (mix) {
+      drumMix[voice] = {
+        muted: mix.muted,
+        solo: mix.solo,
+        volume: Math.min(1, Math.max(0, mix.volume)),
+      };
+    }
+  }
+  return { drums, drumVelocity, drumMix, lines };
 }
 
 export function clonePattern(source: Pattern): Pattern {
@@ -328,6 +369,16 @@ export function clonePattern(source: Pattern): Pattern {
       tom: [...source.drums.tom],
       rim: [...source.drums.rim],
       cowbell: [...source.drums.cowbell],
+    },
+    drumMix: {
+      kick: { ...(source.drumMix?.kick ?? { muted: false, solo: false, volume: 1 }) },
+      snare: { ...(source.drumMix?.snare ?? { muted: false, solo: false, volume: 1 }) },
+      clap: { ...(source.drumMix?.clap ?? { muted: false, solo: false, volume: 1 }) },
+      closedHat: { ...(source.drumMix?.closedHat ?? { muted: false, solo: false, volume: 1 }) },
+      openHat: { ...(source.drumMix?.openHat ?? { muted: false, solo: false, volume: 1 }) },
+      tom: { ...(source.drumMix?.tom ?? { muted: false, solo: false, volume: 1 }) },
+      rim: { ...(source.drumMix?.rim ?? { muted: false, solo: false, volume: 1 }) },
+      cowbell: { ...(source.drumMix?.cowbell ?? { muted: false, solo: false, volume: 1 }) },
     },
     drumVelocity: {
       kick: [...(source.drumVelocity?.kick ?? [])],

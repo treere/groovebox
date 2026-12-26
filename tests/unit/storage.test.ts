@@ -28,6 +28,7 @@ describe('session storage', () => {
     expect(parsed?.pattern.drumVelocity.kick[0]).toBe(1);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
     expect(parsed?.otherPattern.drums.snare[4]).toBe(true);
+    expect(parsed?.pattern.drumMix.kick.volume).toBe(1);
     expect(JSON.parse(serializeSession(session)).version).toBe(STORAGE_VERSION);
   });
 
@@ -75,6 +76,7 @@ describe('session storage', () => {
     expect(parsed?.echoSteps).toBe(3);
     expect(parsed?.pattern.drumVelocity.kick.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.every((v) => v === 0)).toBe(true);
+    expect(parsed?.pattern.drumMix.kick.muted).toBe(false);
   });
 
   it('rejects invalid payloads', () => {

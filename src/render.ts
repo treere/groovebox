@@ -1,9 +1,11 @@
 import {
+  clonePattern,
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
   type EchoSteps,
   isLineAudible,
+  isVoiceAudible,
   type Pattern,
   type SlotId,
   type StepCount,
@@ -147,9 +149,10 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
           step * stepDuration(options.bpm) +
           (step % 2 === 1 ? swingOffset(options.bpm, options.swing) : 0);
         for (const voice of VOICES) {
-          if (slotPattern.drums[voice][step]) {
+          if (slotPattern.drums[voice][step] && isVoiceAudible(slotPattern, voice)) {
             const level = slotPattern.drumVelocity?.[voice]?.[step] ?? 0;
-            triggerVoice(ctx, master, voice, time, velocityGain(level));
+            const mixVolume = slotPattern.drumMix?.[voice]?.volume ?? 1;
+            triggerVoice(ctx, master, voice, time, velocityGain(level) * mixVolume);
           }
         }
         for (const line of slotPattern.lines) {
@@ -164,4 +167,71 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
 
   const rendered = await ctx.startRendering();
   return encodeWav(rendered);
+}
+
+function filterPattern(pattern: Pattern, kind: 'drum' | 'line', index: number): Pattern {
+  const copy = clonePattern(pattern);
+  if (kind === 'drum') {
+    const target = VOICES[index];
+    for (const voice of VOICES) {
+      if (voice !== target) {
+        copy.drums[voice].fill(false);
+        copy.drumVelocity[voice].fill(0);
+      }
+      copy.drumMix[voice] = {
+        ...copy.drumMix[voice],
+        muted: voice !== target,
+        solo: false,
+      };
+    }
+    for (const line of copy.lines) {
+      line.muted = true;
+      line.solo = false;
+    }
+  } else {
+    for (const voice of VOICES) {
+      copy.drums[voice].fill(false);
+      copy.drumVelocity[voice].fill(0);
+      copy.drumMix[voice] = { ...copy.drumMix[voice], muted: true, solo: false };
+    }
+    copy.lines.forEach((line, lineIndex) => {
+      line.muted = lineIndex !== index;
+      line.solo = false;
+    });
+  }
+  return copy;
+}
+
+export async function renderStems(options: RenderOptions): Promise<{ name: string; blob: Blob }[]> {
+  const stems: { name: string; blob: Blob }[] = [];
+  for (let index = 0; index < VOICES.length; index++) {
+    const voice = VOICES[index];
+    if (!voice) {
+      continue;
+    }
+    const stemOptions: RenderOptions = {
+      ...options,
+      repeats: 1,
+      pattern: filterPattern(options.pattern, 'drum', index),
+    };
+    if (options.otherPattern) {
+      stemOptions.otherPattern = filterPattern(options.otherPattern, 'drum', index);
+    }
+    const blob = await renderSessionWav(stemOptions);
+    stems.push({ name: `${voice}.wav`, blob });
+  }
+  const lineCount = options.pattern.lines.length;
+  for (let index = 0; index < lineCount; index++) {
+    const stemOptions: RenderOptions = {
+      ...options,
+      repeats: 1,
+      pattern: filterPattern(options.pattern, 'line', index),
+    };
+    if (options.otherPattern) {
+      stemOptions.otherPattern = filterPattern(options.otherPattern, 'line', index);
+    }
+    const blob = await renderSessionWav(stemOptions);
+    stems.push({ name: `synth-${index + 1}.wav`, blob });
+  }
+  return stems;
 }

@@ -4,6 +4,7 @@ import {
   clonePattern,
   createSynthLine,
   emptyPattern,
+  isVoiceAudible,
   normalizeChain,
   resizePattern,
   setDrumStep,
@@ -58,6 +59,23 @@ describe('pattern model', () => {
     expect(velocityGain(2)).toBe(0.45);
     expect(velocityName(1)).toBe('accent');
     expect(velocityName(2)).toBe('ghost');
+  });
+
+  it('clones and resizes drum mix and checks audibility', () => {
+    const pattern = emptyPattern(16);
+    pattern.drumMix.kick.muted = true;
+    pattern.drumMix.snare.volume = 0.5;
+    const clone = clonePattern(pattern);
+    clone.drumMix.kick.muted = false;
+    expect(pattern.drumMix.kick.muted).toBe(true);
+    expect(clone.drumMix.snare.volume).toBe(0.5);
+    expect(isVoiceAudible(pattern, 'kick')).toBe(false);
+    expect(isVoiceAudible(pattern, 'snare')).toBe(true);
+    pattern.drumMix.clap.solo = true;
+    expect(isVoiceAudible(pattern, 'snare')).toBe(false);
+    expect(isVoiceAudible(pattern, 'clap')).toBe(true);
+    const resized = resizePattern(pattern, 8);
+    expect(resized.drumMix.snare.volume).toBe(0.5);
   });
 
   it('creates synth lines with default velocity zeros', () => {

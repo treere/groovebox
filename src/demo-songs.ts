@@ -4,6 +4,7 @@ import {
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
   type EchoSteps,
+  emptyDrumMix,
   emptyDrumVelocity,
   emptyPattern,
   type StepCount,
@@ -126,6 +127,7 @@ function makeSession(
     pattern: {
       drums: makeDrums(steps, drumSteps),
       drumVelocity: drumVelocityRows,
+      drumMix: emptyDrumMix(),
       lines: lineSpecs.map((spec) => makeLine(steps, spec)),
     },
     otherPattern: emptyPattern(steps),

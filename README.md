@@ -20,6 +20,7 @@ files, no runtime dependencies, no backend.
 - Responsive, sectioned UI designed for desktop and phone
 - Installable PWA with offline cache (manifest + service worker)
 - MIDI export of the current pattern or chain (drums on channel 10, synth lines on channels 1–15)
+- Drum mix per voice (mute, solo, volume) and ZIP stems export (one WAV per drum voice and synth line)
 
 ## Quick start
 
@@ -65,6 +66,7 @@ The Drums section header has:
   `Techno`), adapted to the current step count
 - **Random** — fills drums and the selected synth line with a new groove
 - **Clear** — clears all notes
+- **Mix** menu — per-voice Mute, Solo and volume (0–100%) for the drum rows
 
 The grid has one row per voice: Kick, Snare, Clap, Closed Hat, Open Hat, Tom, Rim,
 Cowbell. Click/tap a cell to toggle it; drag across cells to paint a run of steps. Click
@@ -105,6 +107,8 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   settings and arps included) to `drum-machine-loop.wav` (16-bit stereo, 44.1 kHz)
 - **Export MIDI** — downloads `groovebox-loop.mid` with the current pattern or chain
   (drums on channel 10, synth lines on channels 1–15, velocities from accent/ghost)
+- **Export stems** — downloads `groovebox-stems.zip` with one WAV per drum voice
+  (`kick.wav` … `cowbell.wav`) and synth line (`synth-1.wav` …), chain included
 - **Share** — copies a link with the whole session encoded in the URL hash
 - **Export JSON** / **Import** — download or load a `drum-machine-session.json` file
 
@@ -150,11 +154,11 @@ file strictly; invalid files show `Import failed`.
 ## Session data and storage
 
 - **Autosave**: every edit is stored under `localStorage["drum-machine/session"]`
-  (version 8) and restored on reload. Older versions (1–7) are migrated with defaults for
+  (version 9) and restored on reload. Older versions (1–8) are migrated with defaults for
   new fields.
 - **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern,
   otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps }` where each pattern
-  has `drums`, `drumVelocity` and `lines` (synth lines with waveform, cutoff, octave,
+  has `drums`, `drumVelocity`, `drumMix` and `lines` (synth lines with waveform, cutoff, octave,
   transpose, decay, attack, resonance, level, arp, muted, solo, notes, velocity).
 - **Share links**: compact encoding of the session in the URL hash (`#p=…`); opening a
   link loads the session and saves it locally.

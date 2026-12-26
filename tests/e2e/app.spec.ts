@@ -88,3 +88,25 @@ test('works offline after the service worker installs', async ({ page, context }
   await expect(page.locator('h1')).toHaveText('Groovebox');
   await context.setOffline(false);
 });
+
+test('drum mix mute/volume persist and stems export downloads a zip', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('details.drum-mix-menu summary').click();
+  await page.locator('button[aria-label="Mute Kick"]').click();
+  await page.locator('input[aria-label="Kick volume"]').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = '50';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.reload();
+  await page.locator('details.drum-mix-menu summary').click();
+  await expect(page.locator('button[aria-label="Mute Kick"]')).toHaveClass(/active/);
+  await expect(page.locator('input[aria-label="Kick volume"]')).toHaveValue('50');
+  await page.locator('details.session-menu summary').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.export-stems').click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('groovebox-stems.zip');
+});

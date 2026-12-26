@@ -5,7 +5,9 @@ import {
   DEFAULT_STEPS,
   DEFAULT_SYNTH_ARP,
   DEFAULT_SYNTH_OCTAVE,
+  type DrumMix,
   type EchoSteps,
+  emptyDrumMix,
   emptyPattern,
   MAX_ECHO_FEEDBACK,
   MAX_SYNTH_OCTAVE,
@@ -49,8 +51,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 8;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8];
+export const STORAGE_VERSION = 9;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -147,6 +149,43 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       return null;
     }
     drumVelocity[voice] = row.map((entry) => normalizeVelocityLevel(entry));
+  }
+  const drumMix = emptyDrumMix();
+  const drumMixRaw = raw.drumMix;
+  if (drumMixRaw !== undefined && !isRecord(drumMixRaw)) {
+    return null;
+  }
+  for (const voice of VOICES) {
+    const mixRaw = drumMixRaw && isRecord(drumMixRaw) ? drumMixRaw[voice] : undefined;
+    if (mixRaw === undefined) {
+      continue;
+    }
+    if (!isRecord(mixRaw)) {
+      return null;
+    }
+    let muted = false;
+    if (mixRaw.muted !== undefined) {
+      if (typeof mixRaw.muted !== 'boolean') {
+        return null;
+      }
+      muted = mixRaw.muted;
+    }
+    let solo = false;
+    if (mixRaw.solo !== undefined) {
+      if (typeof mixRaw.solo !== 'boolean') {
+        return null;
+      }
+      solo = mixRaw.solo;
+    }
+    let volume = 1;
+    if (mixRaw.volume !== undefined) {
+      if (typeof mixRaw.volume !== 'number' || !Number.isFinite(mixRaw.volume)) {
+        return null;
+      }
+      volume = clamp(mixRaw.volume, 0, 1);
+    }
+    const mix: DrumMix = { muted, solo, volume };
+    drumMix[voice] = mix;
   }
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
     return null;
@@ -269,7 +308,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       velocity,
     });
   }
-  return { drums, drumVelocity, lines };
+  return { drums, drumVelocity, drumMix, lines };
 }
 
 export function parseSession(data: unknown): SavedSession | null {

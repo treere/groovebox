@@ -15,6 +15,7 @@ import {
   emptyDrumVelocity,
   emptyPattern,
   isLineAudible,
+  isVoiceAudible,
   MAX_SYNTH_OCTAVE,
   MAX_SYNTH_TRANSPOSE,
   MIN_SYNTH_OCTAVE,
@@ -42,7 +43,7 @@ import {
   type Voice,
   velocityGain,
 } from './pattern';
-import { renderSessionWav } from './render';
+import { renderSessionWav, renderStems } from './render';
 import {
   clamp,
   DEFAULT_BPM,
@@ -84,6 +85,7 @@ import {
   triggerSynth,
   triggerVoice,
 } from './voices';
+import { createZip } from './zip';
 
 interface AudioState {
   ctx: AudioContext;
@@ -510,9 +512,11 @@ drumPresetSelect.addEventListener('change', () => {
     pattern = {
       drums: presetDrums(preset, steps),
       drumVelocity: emptyDrumVelocity(steps),
+      drumMix: pattern.drumMix,
       lines: pattern.lines,
     };
     syncAll();
+    syncDrumMixControls();
     persist();
   }
   drumPresetSelect.value = '';
@@ -544,6 +548,84 @@ clearButton.addEventListener('click', () => {
   persist();
 });
 drumTools.append(clearButton);
+
+const drumMixMenu = document.createElement('details');
+drumMixMenu.className = 'menu drum-mix-menu';
+const drumMixSummary = document.createElement('summary');
+drumMixSummary.className = 'menu-toggle';
+drumMixSummary.textContent = 'Mix';
+const drumMixPanel = document.createElement('div');
+drumMixPanel.className = 'menu-panel drum-mix-panel';
+drumMixMenu.append(drumMixSummary, drumMixPanel);
+const drumMixControls = new Map<
+  Voice,
+  {
+    mute: HTMLButtonElement;
+    solo: HTMLButtonElement;
+    volume: HTMLInputElement;
+    readout: HTMLOutputElement;
+  }
+>();
+for (const voice of VOICES) {
+  const row = document.createElement('div');
+  row.className = 'mix-row';
+  const name = document.createElement('span');
+  name.className = 'mix-name';
+  name.textContent = VOICE_LABELS[voice];
+  const mute = document.createElement('button');
+  mute.type = 'button';
+  mute.className = 'preset mix-mute';
+  mute.textContent = 'M';
+  mute.title = `Mute ${VOICE_LABELS[voice]}`;
+  mute.setAttribute('aria-label', `Mute ${VOICE_LABELS[voice]}`);
+  const solo = document.createElement('button');
+  solo.type = 'button';
+  solo.className = 'preset mix-solo';
+  solo.textContent = 'S';
+  solo.title = `Solo ${VOICE_LABELS[voice]}`;
+  solo.setAttribute('aria-label', `Solo ${VOICE_LABELS[voice]}`);
+  const volume = document.createElement('input');
+  volume.type = 'range';
+  volume.min = '0';
+  volume.max = '100';
+  volume.step = '1';
+  volume.value = '100';
+  volume.setAttribute('aria-label', `${VOICE_LABELS[voice]} volume`);
+  const readout = document.createElement('output');
+  readout.textContent = '100%';
+  let mixGestureRecorded = false;
+  mute.addEventListener('click', () => {
+    recordHistory();
+    const mix = pattern.drumMix[voice];
+    mix.muted = !mix.muted;
+    syncDrumMixControls();
+    persist();
+  });
+  solo.addEventListener('click', () => {
+    recordHistory();
+    const mix = pattern.drumMix[voice];
+    mix.solo = !mix.solo;
+    syncDrumMixControls();
+    persist();
+  });
+  volume.addEventListener('input', () => {
+    if (!mixGestureRecorded) {
+      recordHistory();
+      mixGestureRecorded = true;
+    }
+    const value = clamp(Number(volume.value), 0, 100);
+    pattern.drumMix[voice].volume = value / 100;
+    readout.textContent = `${Math.round(value)}%`;
+    persist();
+  });
+  volume.addEventListener('change', () => {
+    mixGestureRecorded = false;
+  });
+  row.append(name, mute, solo, volume, readout);
+  drumMixPanel.append(row);
+  drumMixControls.set(voice, { mute, solo, volume, readout });
+}
+drumTools.append(drumMixMenu);
 
 const sessionMenu = document.createElement('details');
 sessionMenu.className = 'menu session-menu';
@@ -648,6 +730,61 @@ exportMidiButton.addEventListener('click', () => {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 sessionPanel.append(exportMidiButton);
+
+const exportStemsButton = document.createElement('button');
+exportStemsButton.type = 'button';
+exportStemsButton.className = 'preset export-stems';
+exportStemsButton.textContent = 'Export stems';
+exportStemsButton.title = 'Download a ZIP with one WAV per drum voice and synth line';
+let renderingStems = false;
+exportStemsButton.addEventListener('click', () => {
+  sessionMenu.open = false;
+  if (renderingStems) {
+    return;
+  }
+  renderingStems = true;
+  exportStemsButton.disabled = true;
+  exportStemsButton.textContent = 'Rendering…';
+  void (async () => {
+    try {
+      const stems = await renderStems({
+        steps,
+        bpm: currentBpm(),
+        swing: currentSwing(),
+        volume,
+        repeats: 1,
+        pattern: clonePattern(pattern),
+        otherPattern: clonePattern(otherPattern),
+        activeSlot,
+        chain,
+        echoMix,
+        echoFeedback,
+        echoSteps,
+      });
+      const files = await Promise.all(
+        stems.map(async (stem) => ({
+          name: stem.name,
+          data: new Uint8Array(await stem.blob.arrayBuffer()),
+        })),
+      );
+      const zip = createZip(files);
+      const blob = new Blob([zip.buffer as ArrayBuffer], { type: 'application/zip' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'groovebox-stems.zip';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } finally {
+      renderingStems = false;
+      exportStemsButton.disabled = false;
+      exportStemsButton.textContent = 'Export stems';
+    }
+  })();
+});
+sessionPanel.append(exportStemsButton);
 
 const shareButton = document.createElement('button');
 shareButton.type = 'button';
@@ -1835,6 +1972,22 @@ function updateEchoAudio(): void {
   audio.echoFeedback.gain.setValueAtTime(echoFeedback, now);
 }
 
+function syncDrumMixControls(): void {
+  for (const voice of VOICES) {
+    const controls = drumMixControls.get(voice);
+    const mix = pattern.drumMix[voice];
+    if (!controls || !mix) {
+      continue;
+    }
+    controls.mute.classList.toggle('active', mix.muted);
+    controls.mute.setAttribute('aria-pressed', String(mix.muted));
+    controls.solo.classList.toggle('active', mix.solo);
+    controls.solo.setAttribute('aria-pressed', String(mix.solo));
+    controls.volume.value = String(Math.round(mix.volume * 100));
+    controls.readout.textContent = `${Math.round(mix.volume * 100)}%`;
+  }
+}
+
 function updateSlotButtons(): void {
   for (const [slot, button] of slotButtons) {
     const active = slot === activeSlot;
@@ -1846,6 +1999,7 @@ function updateSlotButtons(): void {
 function applySlotChanges(): void {
   activeLine = Math.min(activeLine, pattern.lines.length - 1);
   updateSlotButtons();
+  syncDrumMixControls();
   renderLineTabs();
   syncSynthControls();
   buildGrids();
@@ -1950,6 +2104,7 @@ function restoreSnapshot(target: Snapshot): void {
   }
   updateStepCountButtons();
   updateSlotButtons();
+  syncDrumMixControls();
   syncEchoControls();
   renderLineTabs();
   syncSynthControls();
@@ -1987,6 +2142,7 @@ function applySession(session: SavedSession, resetHistory = true): void {
   }
   updateStepCountButtons();
   updateSlotButtons();
+  syncDrumMixControls();
   syncEchoControls();
   renderLineTabs();
   syncSynthControls();
@@ -2025,8 +2181,9 @@ async function previewSound(
 }
 
 function previewDrum(voice: Voice, level = 0): void {
+  const mixVolume = pattern.drumMix[voice]?.volume ?? 1;
   void previewSound((ctx, master, _synthBus, time) =>
-    triggerVoice(ctx, master, voice, time, velocityGain(level)),
+    triggerVoice(ctx, master, voice, time, velocityGain(level) * mixVolume),
   );
 }
 
@@ -2076,9 +2233,10 @@ async function ensureAudio(): Promise<AudioState> {
           triggerClick(ctx, master, time, step === 0);
         }
         for (const voice of VOICES) {
-          if (pattern.drums[voice][step]) {
+          if (pattern.drums[voice][step] && isVoiceAudible(pattern, voice)) {
             const level = pattern.drumVelocity[voice]?.[step] ?? 0;
-            triggerVoice(ctx, master, voice, time, velocityGain(level));
+            const mixVolume = pattern.drumMix[voice]?.volume ?? 1;
+            triggerVoice(ctx, master, voice, time, velocityGain(level) * mixVolume);
           }
         }
         for (const line of pattern.lines) {
@@ -2202,6 +2360,7 @@ renderLineTabs();
 syncSynthControls();
 syncEchoControls();
 updateSlotButtons();
+syncDrumMixControls();
 chainInput.value = chain;
 updateStepCountButtons();
 buildGrids();
