@@ -23,6 +23,8 @@ import {
   MAX_DRUM_TUNE,
   MAX_ECHO_FEEDBACK,
   MAX_REVERB_SIZE,
+  MAX_SONG_REPEATS,
+  MAX_SONG_SECTIONS,
   MAX_SYNTH_OCTAVE,
   MAX_VIBRATO_RATE,
   MIN_DRUM_DECAY,
@@ -36,6 +38,7 @@ import {
   type Pattern,
   SLOT_IDS,
   type SlotId,
+  type SongSection,
   STEP_COUNTS,
   type StepCount,
   SYNTH_ARP_MODES,
@@ -72,8 +75,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 14;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+export const STORAGE_VERSION = 15;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -94,6 +97,7 @@ export interface SavedSession {
   slots: Record<SlotId, Pattern>;
   slotSteps: Record<SlotId, StepCount>;
   slotBpm: Record<SlotId, number>;
+  song: SongSection[];
 }
 
 export function defaultSession(): SavedSession {
@@ -122,6 +126,7 @@ export function defaultSession(): SavedSession {
     },
     slotSteps: { a: DEFAULT_STEPS, b: DEFAULT_STEPS, c: DEFAULT_STEPS, d: DEFAULT_STEPS },
     slotBpm: { a: DEFAULT_BPM, b: DEFAULT_BPM, c: DEFAULT_BPM, d: DEFAULT_BPM },
+    song: [],
   };
 }
 
@@ -598,6 +603,30 @@ export function parseSession(data: unknown): SavedSession | null {
       }
     }
   }
+  const song: SongSection[] = [];
+  if (data.song !== undefined) {
+    if (!Array.isArray(data.song) || data.song.length > MAX_SONG_SECTIONS) {
+      return null;
+    }
+    for (const rawSection of data.song) {
+      if (!isRecord(rawSection)) {
+        return null;
+      }
+      const rawSlot = rawSection.slot;
+      const rawRepeats = rawSection.repeats;
+      if (
+        typeof rawSlot !== 'string' ||
+        !(SLOT_IDS as readonly string[]).includes(rawSlot) ||
+        typeof rawRepeats !== 'number' ||
+        !Number.isInteger(rawRepeats) ||
+        rawRepeats < 1 ||
+        rawRepeats > MAX_SONG_REPEATS
+      ) {
+        return null;
+      }
+      song.push({ slot: rawSlot as SlotId, repeats: rawRepeats });
+    }
+  }
   const activePattern = slots[activeSlot] ?? pattern;
   const activeRaw = data.activeLine;
   const activeLine =
@@ -626,6 +655,7 @@ export function parseSession(data: unknown): SavedSession | null {
     slots,
     slotSteps,
     slotBpm,
+    song,
   };
 }
 

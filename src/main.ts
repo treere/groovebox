@@ -31,6 +31,7 @@ import {
   MAX_DRUM_DECAY,
   MAX_DRUM_TUNE,
   MAX_REVERB_SIZE,
+  MAX_SONG_REPEATS,
   MAX_SYNTH_OCTAVE,
   MAX_SYNTH_TRANSPOSE,
   MAX_VIBRATO_RATE,
@@ -49,6 +50,7 @@ import {
   resizePattern,
   SLOT_IDS,
   type SlotId,
+  type SongSection,
   STEP_COUNTS,
   type StepCount,
   SYNTH_ARP_MODES,
@@ -134,6 +136,7 @@ interface Snapshot {
   slotPatterns: Record<SlotId, Pattern>;
   slotSteps: Record<SlotId, StepCount>;
   slotBpm: Record<SlotId, number>;
+  song: SongSection[];
   activeSlot: SlotId;
   chain: string;
   activeLine: number;
@@ -190,6 +193,9 @@ let slotPatterns: Record<SlotId, Pattern> = {
 let steps: StepCount = slotSteps[activeSlot] ?? saved?.steps ?? DEFAULT_STEPS;
 let pattern = slotPatterns[activeSlot] ?? emptyPattern(steps);
 let chain = saved?.chain ?? '';
+let song: SongSection[] = (saved?.song ?? []).map((section) => ({ ...section }));
+let songSectionIndex = 0;
+let songRepeatIndex = 0;
 let copiedSlot: { pattern: Pattern; steps: StepCount; bpm: number } | null = null;
 try {
   const rawClipboard = localStorage.getItem('groovebox/clipboard');
@@ -634,6 +640,180 @@ chainLabel.className = 'control-label';
 chainLabel.textContent = 'Chain';
 chainGroup.append(chainLabel, chainInput);
 
+const songMenu = document.createElement('details');
+songMenu.className = 'menu song-menu';
+const songSummary = document.createElement('summary');
+songSummary.className = 'menu-toggle';
+songSummary.textContent = 'Song';
+const songPanel = document.createElement('div');
+songPanel.className = 'menu-panel song-panel';
+const songHint = document.createElement('p');
+songHint.className = 'song-hint';
+songHint.textContent = 'Sections play in order with repeats; when present they replace Chain.';
+const songSections = document.createElement('div');
+songSections.className = 'song-sections';
+const songAddRow = document.createElement('div');
+songAddRow.className = 'song-add-row';
+const songAddSlot = document.createElement('select');
+songAddSlot.setAttribute('aria-label', 'New song section slot');
+for (const slot of SLOT_IDS) {
+  const option = document.createElement('option');
+  option.value = slot;
+  option.textContent = slot.toUpperCase();
+  songAddSlot.append(option);
+}
+const songAddRepeats = document.createElement('input');
+songAddRepeats.type = 'number';
+songAddRepeats.min = '1';
+songAddRepeats.max = String(MAX_SONG_REPEATS);
+songAddRepeats.value = '1';
+songAddRepeats.setAttribute('aria-label', 'New song section repeats');
+const songAddButton = document.createElement('button');
+songAddButton.type = 'button';
+songAddButton.className = 'preset song-add';
+songAddButton.textContent = 'Add section';
+const songClearButton = document.createElement('button');
+songClearButton.type = 'button';
+songClearButton.className = 'preset song-clear';
+songClearButton.textContent = 'Clear';
+songAddRow.append(songAddSlot, songAddRepeats, songAddButton, songClearButton);
+songPanel.append(songHint, songSections, songAddRow);
+songMenu.append(songSummary, songPanel);
+
+function renderSongSections(): void {
+  songSections.replaceChildren();
+  songSummary.textContent = song.length > 0 ? `Song (${song.length})` : 'Song';
+  if (song.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'song-empty';
+    empty.textContent = 'No song sections yet.';
+    songSections.append(empty);
+    return;
+  }
+  song.forEach((section, index) => {
+    const row = document.createElement('div');
+    row.className = 'song-row';
+    const slotSelect = document.createElement('select');
+    slotSelect.setAttribute('aria-label', `Song section ${index + 1} slot`);
+    for (const slot of SLOT_IDS) {
+      const option = document.createElement('option');
+      option.value = slot;
+      option.textContent = slot.toUpperCase();
+      slotSelect.append(option);
+    }
+    slotSelect.value = section.slot;
+    slotSelect.addEventListener('change', () => {
+      recordHistory();
+      section.slot = slotSelect.value as SlotId;
+      resetSongPlayback();
+      persist();
+      updateHistoryButtons();
+    });
+    const repeatsInput = document.createElement('input');
+    repeatsInput.type = 'number';
+    repeatsInput.min = '1';
+    repeatsInput.max = String(MAX_SONG_REPEATS);
+    repeatsInput.value = String(section.repeats);
+    repeatsInput.setAttribute('aria-label', `Song section ${index + 1} repeats`);
+    repeatsInput.addEventListener('change', () => {
+      recordHistory();
+      section.repeats = Math.min(
+        MAX_SONG_REPEATS,
+        Math.max(1, Math.round(Number(repeatsInput.value) || 1)),
+      );
+      repeatsInput.value = String(section.repeats);
+      resetSongPlayback();
+      persist();
+      updateHistoryButtons();
+    });
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'preset song-move';
+    up.textContent = '↑';
+    up.setAttribute('aria-label', `Move section ${index + 1} up`);
+    up.disabled = index === 0;
+    up.addEventListener('click', () => {
+      if (index === 0) {
+        return;
+      }
+      recordHistory();
+      const previous = song[index - 1];
+      if (previous) {
+        song[index - 1] = section;
+        song[index] = previous;
+      }
+      resetSongPlayback();
+      renderSongSections();
+      persist();
+      updateHistoryButtons();
+    });
+    const down = document.createElement('button');
+    down.type = 'button';
+    down.className = 'preset song-move';
+    down.textContent = '↓';
+    down.setAttribute('aria-label', `Move section ${index + 1} down`);
+    down.disabled = index === song.length - 1;
+    down.addEventListener('click', () => {
+      if (index === song.length - 1) {
+        return;
+      }
+      recordHistory();
+      const next = song[index + 1];
+      if (next) {
+        song[index + 1] = section;
+        song[index] = next;
+      }
+      resetSongPlayback();
+      renderSongSections();
+      persist();
+      updateHistoryButtons();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'preset song-remove';
+    remove.textContent = '✕';
+    remove.setAttribute('aria-label', `Remove section ${index + 1}`);
+    remove.addEventListener('click', () => {
+      recordHistory();
+      song.splice(index, 1);
+      resetSongPlayback();
+      renderSongSections();
+      persist();
+      updateHistoryButtons();
+    });
+    row.append(slotSelect, repeatsInput, up, down, remove);
+    songSections.append(row);
+  });
+}
+
+songAddButton.addEventListener('click', () => {
+  if (song.length >= 32) {
+    return;
+  }
+  recordHistory();
+  song.push({
+    slot: songAddSlot.value as SlotId,
+    repeats: Math.min(MAX_SONG_REPEATS, Math.max(1, Math.round(Number(songAddRepeats.value) || 1))),
+  });
+  songAddRepeats.value = '1';
+  resetSongPlayback();
+  renderSongSections();
+  persist();
+  updateHistoryButtons();
+});
+
+songClearButton.addEventListener('click', () => {
+  if (song.length === 0) {
+    return;
+  }
+  recordHistory();
+  song = [];
+  resetSongPlayback();
+  renderSongSections();
+  persist();
+  updateHistoryButtons();
+});
+
 const chainChips = document.createElement('div');
 chainChips.className = 'chain-chips';
 chainChips.setAttribute('aria-label', 'Song chain steps');
@@ -1058,7 +1238,7 @@ async function exportWav(): Promise<void> {
       slotSteps: { ...slotSteps },
       slotBpm: { ...slotBpm },
       activeSlot,
-      chain,
+      chain: effectiveChain(),
       echoMix,
       echoFeedback,
       echoSteps,
@@ -1101,7 +1281,7 @@ exportMidiButton.addEventListener('click', () => {
     slotSteps: { ...slotSteps },
     slotBpm: { ...slotBpm },
     activeSlot,
-    chain,
+    chain: effectiveChain(),
   });
   const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'audio/midi' });
   const url = URL.createObjectURL(blob);
@@ -1142,7 +1322,7 @@ exportStemsButton.addEventListener('click', () => {
         slotSteps: { ...slotSteps },
         slotBpm: { ...slotBpm },
         activeSlot,
-        chain,
+        chain: effectiveChain(),
         echoMix,
         echoFeedback,
         echoSteps,
@@ -1475,7 +1655,7 @@ timingGroup.className = 'toolbar-group';
 timingGroup.append(tempoGroup, swingGroup, volumeGroup);
 const structureGroup = document.createElement('div');
 structureGroup.className = 'toolbar-group';
-structureGroup.append(stepsGroup, slotGroup, chainGroup, velocityGroup, songGroup);
+structureGroup.append(stepsGroup, slotGroup, chainGroup, songMenu, velocityGroup, songGroup);
 toolbar.append(timingGroup, structureGroup);
 
 header.innerHTML = '';
@@ -2602,6 +2782,25 @@ function currentSwing(): number {
   return clamp(Number(swingInput.value), MIN_SWING, MAX_SWING);
 }
 
+function songToChain(sections: SongSection[]): string {
+  return sections
+    .map((section) =>
+      section.slot.toUpperCase().repeat(Math.max(1, Math.min(MAX_SONG_REPEATS, section.repeats))),
+    )
+    .join('');
+}
+
+function effectiveChain(): string {
+  return song.length > 0 ? songToChain(song) : chain;
+}
+
+function resetSongPlayback(): void {
+  songSectionIndex = 0;
+  songRepeatIndex = 0;
+  chainPosition = 0;
+  chainStarted = false;
+}
+
 function cloneSlots(source: Record<SlotId, Pattern>): Record<SlotId, Pattern> {
   return {
     a: clonePattern(source.a),
@@ -2634,6 +2833,7 @@ function currentSession(): SavedSession {
     slots,
     slotSteps: { ...slotSteps },
     slotBpm: { ...slotBpm },
+    song: song.map((section) => ({ ...section })),
   };
 }
 
@@ -2706,6 +2906,7 @@ function applySlotChanges(): void {
   updateSlotButtons();
   syncDrumMixControls();
   syncDrumSoundControls();
+  renderSongSections();
   renderLineTabs();
   syncSynthControls();
   buildGrids();
@@ -2789,6 +2990,7 @@ function snapshot(): Snapshot {
     slotPatterns: cloneSlots(slotPatterns),
     slotSteps: { ...slotSteps },
     slotBpm: { ...slotBpm },
+    song: song.map((section) => ({ ...section })),
     activeSlot,
     chain,
     activeLine,
@@ -2822,6 +3024,8 @@ function restoreSnapshot(target: Snapshot): void {
   slotPatterns = cloneSlots(target.slotPatterns);
   slotSteps = { ...target.slotSteps };
   slotBpm = { ...target.slotBpm };
+  song = target.song.map((section) => ({ ...section }));
+  resetSongPlayback();
   activeSlot = target.activeSlot;
   pattern = clonePattern(target.pattern);
   slotPatterns[activeSlot] = pattern;
@@ -2864,6 +3068,8 @@ function applySession(session: SavedSession, resetHistory = true): void {
   slotPatterns = cloneSlots(session.slots);
   slotSteps = { ...session.slotSteps };
   slotBpm = { ...session.slotBpm };
+  song = (session.song ?? []).map((section) => ({ ...section }));
+  resetSongPlayback();
   steps = slotSteps[activeSlot] ?? session.steps;
   pattern = clonePattern(slotPatterns[activeSlot] ?? session.pattern);
   slotPatterns[activeSlot] = pattern;
@@ -3208,7 +3414,25 @@ async function ensureAudio(): Promise<AudioState> {
     const scheduler = new Scheduler(
       ctx,
       (step, time) => {
-        if (chain && step === 0) {
+        if (song.length > 0 && step === 0) {
+          if (!chainStarted) {
+            chainStarted = true;
+            songSectionIndex = 0;
+            songRepeatIndex = 0;
+          } else {
+            const current = song[songSectionIndex];
+            if (current && songRepeatIndex + 1 < current.repeats) {
+              songRepeatIndex += 1;
+            } else {
+              songRepeatIndex = 0;
+              songSectionIndex = (songSectionIndex + 1) % song.length;
+            }
+          }
+          const section = song[songSectionIndex];
+          if (section) {
+            switchSlotForChain(section.slot);
+          }
+        } else if (chain && step === 0) {
           if (!chainStarted) {
             chainStarted = true;
             chainPosition = 0;
@@ -3285,6 +3509,8 @@ function stopPlayback(): void {
   recordButton.classList.remove('active');
   recordButton.setAttribute('aria-pressed', 'false');
   chainStarted = false;
+  songSectionIndex = 0;
+  songRepeatIndex = 0;
   setPlayhead(-1);
   playButton.textContent = 'Play';
   playButton.classList.remove('is-playing');
@@ -3297,6 +3523,8 @@ async function togglePlayback(): Promise<void> {
   }
   chainPosition = 0;
   chainStarted = false;
+  songSectionIndex = 0;
+  songRepeatIndex = 0;
   const state = await ensureAudio();
   state.scheduler.start();
   playing = true;
@@ -3395,6 +3623,8 @@ updateSlotButtons();
 syncDrumMixControls();
 syncDrumSoundControls();
 chainInput.value = chain;
+renderChainChips();
+renderSongSections();
 updateStepCountButtons();
 buildGrids();
 requestAnimationFrame(frame);

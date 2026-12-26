@@ -1,6 +1,7 @@
 import {
   type Pattern,
   SLOT_IDS,
+  type SlotId,
   type StepCount,
   SYNTH_PITCHES,
   VOICES,
@@ -392,6 +393,7 @@ export function encodeSession(session: SavedSession): string {
     rs: session.reverbSize,
     p: encodePattern(session.pattern),
     q: encodePattern(session.otherPattern),
+    sg: session.song.map((section) => [section.slot, section.repeats]),
     sl: Object.fromEntries(
       SLOT_IDS.map((slot) => [
         slot,
@@ -436,7 +438,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 14,
+    version: 15,
     steps,
     bpm: data.b,
     swing: data.w,
@@ -471,6 +473,27 @@ export function decodeSession(encoded: string): SavedSession | null {
     raw.slots = slots;
     raw.slotSteps = slotSteps;
     raw.slotBpm = slotBpm;
+  }
+  if (Array.isArray(data.sg)) {
+    const song: { slot: SlotId; repeats: number }[] = [];
+    for (const entry of data.sg) {
+      if (!Array.isArray(entry) || entry.length < 2) {
+        return null;
+      }
+      const [slotRaw, repeatsRaw] = entry;
+      if (
+        typeof slotRaw !== 'string' ||
+        !(SLOT_IDS as readonly string[]).includes(slotRaw) ||
+        typeof repeatsRaw !== 'number' ||
+        !Number.isInteger(repeatsRaw) ||
+        repeatsRaw < 1 ||
+        repeatsRaw > 16
+      ) {
+        return null;
+      }
+      song.push({ slot: slotRaw as SlotId, repeats: repeatsRaw });
+    }
+    raw.song = song;
   }
   if (data.k !== undefined) {
     raw.activeSlot = data.k;

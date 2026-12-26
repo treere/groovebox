@@ -197,6 +197,7 @@ function makeSession(
     },
     slotSteps: { a: steps, b: steps, c: steps, d: steps },
     slotBpm: { a: bpm, b: bpm, c: bpm, d: bpm },
+    song: [],
   };
 }
 

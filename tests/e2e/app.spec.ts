@@ -270,7 +270,7 @@ test('example session JSON files are served by the frontend', async ({ request }
     const response = await request.get(`/examples/${name}.json`);
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.version).toBe(14);
+    expect(body.version).toBe(15);
   }
 });
 
@@ -326,4 +326,25 @@ test('copy/paste slot, session library, shortcuts overlay and light theme', asyn
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('song mode sections add, reorder, persist and replace chain', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('details.song-menu summary').click();
+  await page.selectOption('select[aria-label="New song section slot"]', 'b');
+  await page.locator('input[aria-label="New song section repeats"]').fill('2');
+  await page.locator('.song-add').click();
+  await page.selectOption('select[aria-label="New song section slot"]', 'c');
+  await page.locator('.song-add').click();
+  await expect(page.locator('.song-row')).toHaveCount(2);
+  await expect(page.locator('select[aria-label="Song section 1 slot"]')).toHaveValue('b');
+  await expect(page.locator('input[aria-label="Song section 1 repeats"]')).toHaveValue('2');
+  await page.locator('button[aria-label="Move section 2 up"]').click();
+  await expect(page.locator('select[aria-label="Song section 1 slot"]')).toHaveValue('c');
+  await page.reload();
+  await page.locator('details.song-menu summary').click();
+  await expect(page.locator('.song-row')).toHaveCount(2);
+  await expect(page.locator('select[aria-label="Song section 1 slot"]')).toHaveValue('c');
+  await expect(page.locator('select[aria-label="Song section 2 slot"]')).toHaveValue('b');
+  await expect(page.locator('input[aria-label="Song section 2 repeats"]')).toHaveValue('2');
 });

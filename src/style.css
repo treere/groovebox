@@ -1196,3 +1196,53 @@ input::placeholder {
 :root[data-theme="light"] .play {
   color: #fff;
 }
+
+.song-panel {
+  min-width: 330px;
+  max-width: min(360px, calc(100vw - 40px));
+  max-height: 70vh;
+  overflow: auto;
+  gap: 6px;
+}
+
+.song-hint,
+.song-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.song-sections {
+  display: grid;
+  gap: 5px;
+}
+
+.song-row,
+.song-add-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.song-row select {
+  width: 58px;
+}
+
+.song-row input[type="number"],
+.song-add-row input[type="number"] {
+  width: 54px;
+}
+
+.song-move,
+.song-remove {
+  padding: 5px 7px;
+  min-width: 28px;
+}
+
+.song-add-row {
+  margin-top: 4px;
+}
+
+.song-add-row select {
+  width: 58px;
+}

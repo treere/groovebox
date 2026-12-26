@@ -115,6 +115,8 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   each slot in order with its own steps/BPM, advancing at every loop boundary and
   updating the visible slot; WAV/MIDI/stems export renders the chain. Empty chain loops
   the active slot.
+- **Song**: the Song menu builds an ordered list of sections (slot A–D + repeats 1–16,
+  reorder/remove/clear). When sections exist they replace Chain in playback and export.
 - **Velocity brush**: Normal toggles cells on/off at normal level; Accent or Ghost applies
   that level (clicking a cell already at that level turns it off). Accent is 1.4× and ghost
   0.45× gain in preview, playback and export; accents are highlighted, ghosts dimmed.

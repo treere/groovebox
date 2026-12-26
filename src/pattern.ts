@@ -43,6 +43,14 @@ export const SLOT_IDS = ['a', 'b', 'c', 'd'] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
 export const MAX_CHAIN_LENGTH = 8;
 
+export interface SongSection {
+  slot: SlotId;
+  repeats: number;
+}
+
+export const MAX_SONG_SECTIONS = 32;
+export const MAX_SONG_REPEATS = 16;
+
 export const VELOCITY_LEVELS = [1, 1.4, 0.45] as const;
 export type VelocityLevel = 0 | 1 | 2;
 
