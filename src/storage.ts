@@ -1,4 +1,5 @@
 import {
+  DEFAULT_DELAY_SEND,
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
@@ -61,8 +62,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 11;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const STORAGE_VERSION = 12;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -211,7 +212,14 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       volume = clamp(mixRaw.volume, 0, 1);
     }
-    const mix: DrumMix = { muted, solo, volume };
+    let pan = 0;
+    if (mixRaw.pan !== undefined) {
+      if (typeof mixRaw.pan !== 'number' || !Number.isFinite(mixRaw.pan)) {
+        return null;
+      }
+      pan = clamp(mixRaw.pan, -1, 1);
+    }
+    const mix: DrumMix = { muted, solo, volume, pan };
     drumMix[voice] = mix;
   }
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
@@ -305,6 +313,13 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       arp = lineRaw.arp as SynthArp;
     }
+    let delaySend = DEFAULT_DELAY_SEND;
+    if (lineRaw.delaySend !== undefined) {
+      if (typeof lineRaw.delaySend !== 'number' || !Number.isFinite(lineRaw.delaySend)) {
+        return null;
+      }
+      delaySend = clamp(lineRaw.delaySend, 0, 1);
+    }
     let vibratoDepth = DEFAULT_VIBRATO_DEPTH;
     if (lineRaw.vibratoDepth !== undefined) {
       if (typeof lineRaw.vibratoDepth !== 'number' || !Number.isFinite(lineRaw.vibratoDepth)) {
@@ -350,6 +365,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       resonance,
       level,
       arp,
+      delaySend,
       vibratoDepth,
       vibratoRate,
       filterEnv,

@@ -88,6 +88,7 @@ export const DEFAULT_REVERB_MIX = 0;
 export const MIN_REVERB_SIZE = 0.3;
 export const MAX_REVERB_SIZE = 4;
 export const DEFAULT_REVERB_SIZE = 1.8;
+export const DEFAULT_DELAY_SEND = 1;
 
 export function normalizeChain(value: string): string {
   return value
@@ -130,6 +131,7 @@ export interface SynthLine {
   resonance: number;
   level: number;
   arp: SynthArp;
+  delaySend: number;
   vibratoDepth: number;
   vibratoRate: number;
   filterEnv: number;
@@ -148,6 +150,7 @@ export interface DrumMix {
   muted: boolean;
   solo: boolean;
   volume: number;
+  pan: number;
 }
 
 export interface Pattern {
@@ -159,14 +162,14 @@ export interface Pattern {
 
 export function emptyDrumMix(): Record<Voice, DrumMix> {
   return {
-    kick: { muted: false, solo: false, volume: 1 },
-    snare: { muted: false, solo: false, volume: 1 },
-    clap: { muted: false, solo: false, volume: 1 },
-    closedHat: { muted: false, solo: false, volume: 1 },
-    openHat: { muted: false, solo: false, volume: 1 },
-    tom: { muted: false, solo: false, volume: 1 },
-    rim: { muted: false, solo: false, volume: 1 },
-    cowbell: { muted: false, solo: false, volume: 1 },
+    kick: { muted: false, solo: false, volume: 1, pan: 0 },
+    snare: { muted: false, solo: false, volume: 1, pan: 0 },
+    clap: { muted: false, solo: false, volume: 1, pan: 0 },
+    closedHat: { muted: false, solo: false, volume: 1, pan: 0 },
+    openHat: { muted: false, solo: false, volume: 1, pan: 0 },
+    tom: { muted: false, solo: false, volume: 1, pan: 0 },
+    rim: { muted: false, solo: false, volume: 1, pan: 0 },
+    cowbell: { muted: false, solo: false, volume: 1, pan: 0 },
   };
 }
 
@@ -225,6 +228,7 @@ export function createSynthLine(
   vibratoDepth: number = DEFAULT_VIBRATO_DEPTH,
   vibratoRate: number = DEFAULT_VIBRATO_RATE,
   filterEnv: number = DEFAULT_FILTER_ENV,
+  delaySend: number = DEFAULT_DELAY_SEND,
 ): SynthLine {
   return {
     waveform,
@@ -236,6 +240,7 @@ export function createSynthLine(
     resonance,
     level,
     arp,
+    delaySend,
     vibratoDepth,
     vibratoRate,
     filterEnv,
@@ -359,6 +364,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     resonance: line.resonance,
     level: line.level,
     arp: line.arp,
+    delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
     vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
@@ -377,6 +383,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
         muted: mix.muted,
         solo: mix.solo,
         volume: Math.min(1, Math.max(0, mix.volume)),
+        pan: Math.min(1, Math.max(-1, mix.pan ?? 0)),
       };
     }
   }
@@ -396,14 +403,16 @@ export function clonePattern(source: Pattern): Pattern {
       cowbell: [...source.drums.cowbell],
     },
     drumMix: {
-      kick: { ...(source.drumMix?.kick ?? { muted: false, solo: false, volume: 1 }) },
-      snare: { ...(source.drumMix?.snare ?? { muted: false, solo: false, volume: 1 }) },
-      clap: { ...(source.drumMix?.clap ?? { muted: false, solo: false, volume: 1 }) },
-      closedHat: { ...(source.drumMix?.closedHat ?? { muted: false, solo: false, volume: 1 }) },
-      openHat: { ...(source.drumMix?.openHat ?? { muted: false, solo: false, volume: 1 }) },
-      tom: { ...(source.drumMix?.tom ?? { muted: false, solo: false, volume: 1 }) },
-      rim: { ...(source.drumMix?.rim ?? { muted: false, solo: false, volume: 1 }) },
-      cowbell: { ...(source.drumMix?.cowbell ?? { muted: false, solo: false, volume: 1 }) },
+      kick: { ...(source.drumMix?.kick ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
+      snare: { ...(source.drumMix?.snare ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
+      clap: { ...(source.drumMix?.clap ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
+      closedHat: {
+        ...(source.drumMix?.closedHat ?? { muted: false, solo: false, volume: 1, pan: 0 }),
+      },
+      openHat: { ...(source.drumMix?.openHat ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
+      tom: { ...(source.drumMix?.tom ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
+      rim: { ...(source.drumMix?.rim ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
+      cowbell: { ...(source.drumMix?.cowbell ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
     },
     drumVelocity: {
       kick: [...(source.drumVelocity?.kick ?? [])],
@@ -425,6 +434,7 @@ export function clonePattern(source: Pattern): Pattern {
       resonance: line.resonance,
       level: line.level,
       arp: line.arp,
+      delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
       vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
       vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
       filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
@@ -466,6 +476,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     resonance: source.resonance,
     level: source.level,
     arp: source.arp,
+    delaySend: source.delaySend ?? DEFAULT_DELAY_SEND,
     vibratoDepth: source.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: source.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     filterEnv: source.filterEnv ?? DEFAULT_FILTER_ENV,

@@ -220,10 +220,18 @@ export function triggerVoice(
   voice: Voice,
   time: number,
   velocity = 1,
+  pan = 0,
 ): void {
   const scaled = ctx.createGain();
   scaled.gain.setValueAtTime(Math.max(0, velocity), time);
-  scaled.connect(output);
+  if (pan !== 0) {
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(Math.min(1, Math.max(-1, pan)), time);
+    scaled.connect(panner);
+    panner.connect(output);
+  } else {
+    scaled.connect(output);
+  }
   switch (voice) {
     case 'kick':
       kick(ctx, scaled, time);
@@ -259,6 +267,7 @@ export function triggerSynth(
   time: number,
   params: SynthParams,
   velocity = 1,
+  send?: { node: AudioNode; gain: number },
 ): void {
   const level = Math.min(1, Math.max(0, params.level));
   if (level <= 0 || velocity <= 0) {
@@ -307,6 +316,11 @@ export function triggerSynth(
   gain.gain.exponentialRampToValueAtTime(0.001, time + attack + decay);
 
   osc.connect(filter).connect(gain).connect(output);
+  if (send && send.gain > 0) {
+    const sendGain = ctx.createGain();
+    sendGain.gain.setValueAtTime(Math.min(1, Math.max(0, send.gain)), time);
+    gain.connect(sendGain).connect(send.node);
+  }
   osc.start(time);
   osc.stop(time + attack + decay + 0.05);
 }

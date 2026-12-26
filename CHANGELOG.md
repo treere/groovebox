@@ -12,9 +12,10 @@
 - Synth modulation (vibrato depth/rate, filter envelope) and convolution reverb.
 - Web MIDI input with live record into the active pattern; shared synth bus/audio modules.
 - Keyboard drum pads (1–8), chain chips, duplicate slot, master limiter, offline pill; CI hardening (PR CI, CodeQL, Dependabot, PR dist artifact), CONTRIBUTING and issue/PR templates.
+- Per-line delay send and per-voice drum pan (storage v12).
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
 - WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
-  autosave (storage v11).
+  autosave (storage v12).
 - Sectioned responsive UI, keyboard grid navigation, touch long-press painting.
 - Installable PWA with offline service worker.
 - Vitest unit tests and Playwright e2e tests wired into GitHub Actions Pages deploy.

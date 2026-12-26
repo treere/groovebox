@@ -13,6 +13,7 @@ export function triggerLineStep(
   step: number,
   time: number,
   stepDuration: number,
+  echoSend?: AudioNode,
 ): void {
   const pitches: StepHit[] = [];
   for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
@@ -31,7 +32,15 @@ export function triggerLineStep(
   const shift = 12 * line.octave + line.transpose;
   if (line.arp === 'off' || pitches.length === 1) {
     for (const hit of pitches) {
-      triggerSynth(ctx, output, hit.midi + shift, time, params, hit.velocity);
+      triggerSynth(
+        ctx,
+        output,
+        hit.midi + shift,
+        time,
+        params,
+        hit.velocity,
+        echoSend ? { node: echoSend, gain: line.delaySend ?? 1 } : undefined,
+      );
     }
     return;
   }
@@ -41,6 +50,14 @@ export function triggerLineStep(
   }
   const spacing = stepDuration / ordered.length;
   ordered.forEach((hit, index) => {
-    triggerSynth(ctx, output, hit.midi + shift, time + index * spacing, params, hit.velocity);
+    triggerSynth(
+      ctx,
+      output,
+      hit.midi + shift,
+      time + index * spacing,
+      params,
+      hit.velocity,
+      echoSend ? { node: echoSend, gain: line.delaySend ?? 1 } : undefined,
+    );
   });
 }

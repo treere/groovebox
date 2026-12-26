@@ -116,7 +116,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
   connectMasterLimiter(ctx, master);
-  const { synthBus } = createSynthBus(ctx, master, {
+  const { synthBus, echoInput } = createSynthBus(ctx, master, {
     bpm: options.bpm,
     echoMix: options.echoMix,
     echoFeedback: options.echoFeedback,
@@ -141,14 +141,21 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
           if (slotPattern.drums[voice][step] && isVoiceAudible(slotPattern, voice)) {
             const level = slotPattern.drumVelocity?.[voice]?.[step] ?? 0;
             const mixVolume = slotPattern.drumMix?.[voice]?.volume ?? 1;
-            triggerVoice(ctx, master, voice, time, velocityGain(level) * mixVolume);
+            triggerVoice(
+              ctx,
+              master,
+              voice,
+              time,
+              velocityGain(level) * mixVolume,
+              slotPattern.drumMix?.[voice]?.pan ?? 0,
+            );
           }
         }
         for (const line of slotPattern.lines) {
           if (!isLineAudible(slotPattern.lines, line)) {
             continue;
           }
-          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(config.bpm));
+          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(config.bpm), echoInput);
         }
       }
       loopOffset += config.duration;

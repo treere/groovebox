@@ -23,6 +23,8 @@ describe('share links', () => {
     session.pattern.lines[0]!.vibratoDepth = 0.3;
     session.pattern.lines[0]!.vibratoRate = 7;
     session.pattern.lines[0]!.filterEnv = 0.4;
+    session.pattern.lines[0]!.delaySend = 0.6;
+    session.pattern.drumMix.kick.pan = 0.5;
     const decoded = decodeSession(encodeSession(session));
     expect(decoded).not.toBeNull();
     expect(decoded?.activeSlot).toBe('b');
@@ -34,6 +36,8 @@ describe('share links', () => {
     expect(decoded?.pattern.lines[0]?.vibratoDepth).toBe(0.3);
     expect(decoded?.pattern.lines[0]?.vibratoRate).toBe(7);
     expect(decoded?.pattern.lines[0]?.filterEnv).toBe(0.4);
+    expect(decoded?.pattern.lines[0]?.delaySend).toBe(0.6);
+    expect(decoded?.pattern.drumMix.kick.pan).toBe(0.5);
     expect(decoded?.pattern.drumVelocity.kick[0]).toBe(1);
     expect(decoded?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
     expect(decoded?.otherPattern.drums.snare[4]).toBe(true);

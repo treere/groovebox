@@ -108,6 +108,7 @@ interface AudioState {
   ctx: AudioContext;
   master: GainNode;
   synthBus: GainNode;
+  echoInput: GainNode;
   echoDelay: DelayNode;
   echoWet: GainNode;
   echoFeedback: GainNode;
@@ -682,6 +683,7 @@ const drumMixControls = new Map<
     solo: HTMLButtonElement;
     volume: HTMLInputElement;
     readout: HTMLOutputElement;
+    pan: HTMLInputElement;
   }
 >();
 for (const voice of VOICES) {
@@ -711,7 +713,15 @@ for (const voice of VOICES) {
   volume.setAttribute('aria-label', `${VOICE_LABELS[voice]} volume`);
   const readout = document.createElement('output');
   readout.textContent = '100%';
+  const pan = document.createElement('input');
+  pan.type = 'range';
+  pan.min = '-100';
+  pan.max = '100';
+  pan.step = '5';
+  pan.value = '0';
+  pan.setAttribute('aria-label', `${VOICE_LABELS[voice]} pan`);
   let mixGestureRecorded = false;
+  let panGestureRecorded = false;
   mute.addEventListener('click', () => {
     recordHistory();
     const mix = pattern.drumMix[voice];
@@ -739,9 +749,21 @@ for (const voice of VOICES) {
   volume.addEventListener('change', () => {
     mixGestureRecorded = false;
   });
-  row.append(name, mute, solo, volume, readout);
+  pan.addEventListener('input', () => {
+    if (!panGestureRecorded) {
+      recordHistory();
+      panGestureRecorded = true;
+    }
+    const value = clamp(Number(pan.value), -100, 100);
+    pattern.drumMix[voice].pan = value / 100;
+    persist();
+  });
+  pan.addEventListener('change', () => {
+    panGestureRecorded = false;
+  });
+  row.append(name, mute, solo, volume, readout, pan);
   drumMixPanel.append(row);
-  drumMixControls.set(voice, { mute, solo, volume, readout });
+  drumMixControls.set(voice, { mute, solo, volume, readout, pan });
 }
 drumTools.append(drumMixMenu);
 
@@ -1417,6 +1439,21 @@ const vibratoRateInput = addSynthRange({
   container: modGrid,
 });
 
+const delaySendInput = addSynthRange({
+  label: 'Delay send',
+  aria: 'Synth delay send',
+  className: 'out-delay-send',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round((currentLine().delaySend ?? 1) * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    currentLine().delaySend = value / 100;
+  },
+  container: modGrid,
+});
+
 const filterEnvInput = addSynthRange({
   label: 'Filter env',
   aria: 'Synth filter envelope',
@@ -1562,6 +1599,12 @@ function syncSynthControls(): void {
   const levelOut = levelInput.parentElement?.querySelector<HTMLOutputElement>('.out-level');
   if (levelOut) {
     levelOut.textContent = `${Math.round(line.level * 100)}%`;
+  }
+  delaySendInput.value = String(Math.round((line.delaySend ?? 1) * 100));
+  const delayOut =
+    delaySendInput.parentElement?.querySelector<HTMLOutputElement>('.out-delay-send');
+  if (delayOut) {
+    delayOut.textContent = `${Math.round((line.delaySend ?? 1) * 100)}%`;
   }
   vibratoDepthInput.value = String(Math.round((line.vibratoDepth ?? 0) * 100));
   const vibOut =
@@ -2194,6 +2237,7 @@ function syncDrumMixControls(): void {
     controls.solo.setAttribute('aria-pressed', String(mix.solo));
     controls.volume.value = String(Math.round(mix.volume * 100));
     controls.readout.textContent = `${Math.round(mix.volume * 100)}%`;
+    controls.pan.value = String(Math.round((mix.pan ?? 0) * 100));
   }
 }
 
@@ -2530,7 +2574,14 @@ midiButton.addEventListener('click', () => {
 function previewDrum(voice: Voice, level = 0): void {
   const mixVolume = pattern.drumMix[voice]?.volume ?? 1;
   void previewSound((ctx, master, _synthBus, time) =>
-    triggerVoice(ctx, master, voice, time, velocityGain(level) * mixVolume),
+    triggerVoice(
+      ctx,
+      master,
+      voice,
+      time,
+      velocityGain(level) * mixVolume,
+      pattern.drumMix[voice]?.pan ?? 0,
+    ),
   );
 }
 
@@ -2564,6 +2615,7 @@ async function ensureAudio(): Promise<AudioState> {
     });
     const {
       synthBus,
+      echoInput,
       echoDelay,
       echoWet,
       echoFeedback: echoFeedbackNode,
@@ -2591,14 +2643,21 @@ async function ensureAudio(): Promise<AudioState> {
           if (pattern.drums[voice][step] && isVoiceAudible(pattern, voice)) {
             const level = pattern.drumVelocity[voice]?.[step] ?? 0;
             const mixVolume = pattern.drumMix[voice]?.volume ?? 1;
-            triggerVoice(ctx, master, voice, time, velocityGain(level) * mixVolume);
+            triggerVoice(
+              ctx,
+              master,
+              voice,
+              time,
+              velocityGain(level) * mixVolume,
+              pattern.drumMix[voice]?.pan ?? 0,
+            );
           }
         }
         for (const line of pattern.lines) {
           if (!isLineAudible(pattern.lines, line)) {
             continue;
           }
-          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(currentBpm()));
+          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(currentBpm()), echoInput);
         }
       },
       DEFAULT_BPM,
@@ -2609,6 +2668,7 @@ async function ensureAudio(): Promise<AudioState> {
       ctx,
       master,
       synthBus,
+      echoInput,
       echoDelay,
       echoWet,
       echoFeedback: echoFeedbackNode,

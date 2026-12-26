@@ -19,6 +19,8 @@ function validSession() {
   session.pattern.lines[0]!.vibratoDepth = 0.4;
   session.pattern.lines[0]!.vibratoRate = 6.2;
   session.pattern.lines[0]!.filterEnv = 0.5;
+  session.pattern.lines[0]!.delaySend = 0.4;
+  session.pattern.drumMix.kick.pan = -0.5;
   return session;
 }
 
@@ -37,6 +39,8 @@ describe('session storage', () => {
     expect(parsed?.pattern.lines[0]?.vibratoDepth).toBe(0.4);
     expect(parsed?.pattern.lines[0]?.vibratoRate).toBe(6.2);
     expect(parsed?.pattern.lines[0]?.filterEnv).toBe(0.5);
+    expect(parsed?.pattern.lines[0]?.delaySend).toBe(0.4);
+    expect(parsed?.pattern.drumMix.kick.pan).toBe(-0.5);
     expect(parsed?.pattern.drumVelocity.kick[0]).toBe(1);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
     expect(parsed?.otherPattern.drums.snare[4]).toBe(true);
@@ -91,6 +95,8 @@ describe('session storage', () => {
     expect(parsed?.pattern.lines[0]?.vibratoDepth).toBe(0);
     expect(parsed?.pattern.lines[0]?.vibratoRate).toBe(5.5);
     expect(parsed?.pattern.lines[0]?.filterEnv).toBe(0);
+    expect(parsed?.pattern.lines[0]?.delaySend).toBe(1);
+    expect(parsed?.pattern.drumMix.kick.pan).toBe(0);
     expect(parsed?.pattern.drumVelocity.kick.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.drumMix.kick.muted).toBe(false);

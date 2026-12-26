@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "steps": 32,
   "bpm": 112,
   "swing": 0,
@@ -284,42 +284,50 @@
       "kick": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "snare": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "clap": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "closedHat": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "openHat": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "tom": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "rim": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "cowbell": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       }
     },
     "drumVelocity": {
@@ -367,6 +375,7 @@
         "resonance": 2.2,
         "level": 1,
         "arp": "off",
+        "delaySend": 1,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
         "filterEnv": 0,
@@ -843,6 +852,7 @@
         "resonance": 1.6,
         "level": 0.8,
         "arp": "up",
+        "delaySend": 1,
         "vibratoDepth": 0.25,
         "vibratoRate": 5.5,
         "filterEnv": 0.35,
@@ -1319,6 +1329,7 @@
         "resonance": 0.8,
         "level": 0.5,
         "arp": "off",
+        "delaySend": 1,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
         "filterEnv": 0,
@@ -2066,42 +2077,50 @@
       "kick": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "snare": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "clap": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "closedHat": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "openHat": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "tom": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "rim": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       },
       "cowbell": {
         "muted": false,
         "solo": false,
-        "volume": 1
+        "volume": 1,
+        "pan": 0
       }
     },
     "drumVelocity": {
@@ -2149,6 +2168,7 @@
         "resonance": 0.7,
         "level": 1,
         "arp": "off",
+        "delaySend": 1,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
         "filterEnv": 0,
@@ -2904,42 +2924,50 @@
         "kick": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         }
       },
       "drumVelocity": {
@@ -2987,6 +3015,7 @@
           "resonance": 2.2,
           "level": 1,
           "arp": "off",
+          "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,
@@ -3463,6 +3492,7 @@
           "resonance": 1.6,
           "level": 0.8,
           "arp": "up",
+          "delaySend": 1,
           "vibratoDepth": 0.25,
           "vibratoRate": 5.5,
           "filterEnv": 0.35,
@@ -3939,6 +3969,7 @@
           "resonance": 0.8,
           "level": 0.5,
           "arp": "off",
+          "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,
@@ -4686,42 +4717,50 @@
         "kick": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         }
       },
       "drumVelocity": {
@@ -4769,6 +4808,7 @@
           "resonance": 0.7,
           "level": 1,
           "arp": "off",
+          "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,
@@ -5516,42 +5556,50 @@
         "kick": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         }
       },
       "drumVelocity": {
@@ -5599,6 +5647,7 @@
           "resonance": 0.7,
           "level": 1,
           "arp": "off",
+          "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,
@@ -6346,42 +6395,50 @@
         "kick": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "snare": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "closedHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "openHat": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "tom": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "rim": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         },
         "cowbell": {
           "muted": false,
           "solo": false,
-          "volume": 1
+          "volume": 1,
+          "pan": 0
         }
       },
       "drumVelocity": {
@@ -6429,6 +6486,7 @@
           "resonance": 0.7,
           "level": 1,
           "arp": "off",
+          "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,
