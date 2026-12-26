@@ -1540,3 +1540,23 @@ select:disabled {
     mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
   }
 }
+
+.grid.compact .step.active,
+.grid.compact .step.accent,
+.grid.compact .step.active.playing-column {
+  box-shadow: none;
+}
+
+.grid.compact .step.active {
+  border-color: #ffd0d8;
+}
+
+@media (max-width: 420px) {
+  .param-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shell {
+    padding-bottom: 24px;
+  }
+}

@@ -645,3 +645,14 @@ test('mobile synth grid has scroll affordance', async ({ page }) => {
   await expect(page.locator('.synth-scroll')).toBeVisible();
   await expect(page.locator('.synth-scroll')).toHaveClass(/synth-scroll/);
 });
+
+test('mobile compact active steps have no overlapping glow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app.html');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  const shadow = await page
+    .locator('.grid.compact .step.active')
+    .first()
+    .evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(shadow).toBe('none');
+});
