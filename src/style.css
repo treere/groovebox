@@ -1509,3 +1509,28 @@ select:disabled {
 .perf-panel .control-label {
   letter-spacing: 0.04em;
 }
+
+.simple-mode .midi-button,
+.simple-mode .midi-learn-button,
+.simple-mode .midi-sync-button,
+.simple-mode .perf-menu,
+.simple-mode .samples-menu,
+.simple-mode .song-menu,
+.simple-mode .recording-group,
+.simple-mode .panel-mod,
+.simple-mode .panel-fx {
+  display: none;
+}
+
+.simple-mode-button.active {
+  border-color: var(--accent-2);
+  background: rgba(124, 92, 255, 0.18);
+  color: #e6ddff;
+}
+
+@media (max-width: 700px) {
+  .top-row {
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  }
+}

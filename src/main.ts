@@ -111,7 +111,7 @@ import {
   Scheduler,
   stepDuration,
 } from './scheduler';
-import { buildShareUrl, sessionFromHash } from './share';
+import { buildCompressedShareUrl, buildShareUrl, sessionFromHash } from './share';
 import {
   loadSession,
   parseSession,
@@ -276,6 +276,12 @@ let phaserMix = saved?.phaserMix ?? DEFAULT_PHASER_MIX;
 let phaserRate = saved?.phaserRate ?? DEFAULT_PHASER_RATE;
 let phaserDepth = saved?.phaserDepth ?? DEFAULT_PHASER_DEPTH;
 let velocityBrush: VelocityLevel = 0;
+let simpleMode = false;
+try {
+  simpleMode = localStorage.getItem('groovebox/simple-mode') === '1';
+} catch {
+  simpleMode = false;
+}
 let compactGrid = false;
 try {
   const savedCompact = localStorage.getItem('groovebox/compact-grid');
@@ -486,6 +492,26 @@ shortcutsButton.textContent = '?';
 shortcutsButton.title = 'Keyboard shortcuts';
 shortcutsButton.setAttribute('aria-label', 'Keyboard shortcuts');
 controls.append(shortcutsButton);
+
+const simpleModeButton = document.createElement('button');
+simpleModeButton.type = 'button';
+simpleModeButton.className = 'history-button simple-mode-button';
+simpleModeButton.textContent = 'Simple';
+simpleModeButton.title = 'Toggle Simple mode (hide advanced controls)';
+simpleModeButton.setAttribute('aria-label', 'Toggle Simple mode');
+simpleModeButton.setAttribute('aria-pressed', String(simpleMode));
+if (simpleMode) {
+  simpleModeButton.classList.add('active');
+}
+controls.append(simpleModeButton);
+shell.classList.toggle('simple-mode', simpleMode);
+simpleModeButton.addEventListener('click', () => {
+  simpleMode = !simpleMode;
+  shell.classList.toggle('simple-mode', simpleMode);
+  simpleModeButton.classList.toggle('active', simpleMode);
+  simpleModeButton.setAttribute('aria-pressed', String(simpleMode));
+  localStorage.setItem('groovebox/simple-mode', simpleMode ? '1' : '0');
+});
 
 function makeControl(
   labelText: string,
@@ -2056,6 +2082,7 @@ transportGroup.append(
   midiSyncButton,
   themeButton,
   shortcutsButton,
+  simpleModeButton,
 );
 topRow.append(title, transportGroup, sessionMenu);
 
@@ -2137,6 +2164,10 @@ const tonePanel = makeParamPanel('Tone');
 const shapePanel = makeParamPanel('Shape');
 const modPanel = makeParamPanel('Mod');
 const fxPanel = makeParamPanel('FX');
+tonePanel.panel.classList.add('panel-tone');
+shapePanel.panel.classList.add('panel-shape');
+modPanel.panel.classList.add('panel-mod');
+fxPanel.panel.classList.add('panel-fx');
 const toneGrid = tonePanel.grid;
 const shapeGrid = shapePanel.grid;
 const modGrid = modPanel.grid;
@@ -4642,7 +4673,13 @@ document.body.append(qrOverlay);
 
 shareQrButton.addEventListener('click', () => {
   sessionMenu.open = false;
-  const url = buildShareUrl(window.location.href, currentSession());
+  let url = buildShareUrl(window.location.href, currentSession());
+  if (url.length > 2900) {
+    const compressed = buildCompressedShareUrl(window.location.href, currentSession());
+    if (compressed.length < url.length) {
+      url = compressed;
+    }
+  }
   qrCode.replaceChildren();
   qrNote.textContent = '';
   try {

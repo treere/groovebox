@@ -605,3 +605,20 @@ test('toolbar labels align and no control label is clipped', async ({ page }) =>
   expect(Math.abs(metrics.tempo - metrics.swing)).toBeLessThanOrEqual(2);
   expect(metrics.arrangement).toBeGreaterThan(0);
 });
+
+test('simple mode hides advanced controls and persists', async ({ page }) => {
+  await page.goto('/app.html');
+  const simple = page.locator('button[aria-label="Toggle Simple mode"]');
+  await expect(simple).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.midi-button')).toBeVisible();
+  await simple.click();
+  await expect(simple).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.midi-button')).toBeHidden();
+  await expect(page.locator('.panel-mod')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('button[aria-label="Toggle Simple mode"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.midi-button')).toBeHidden();
+});

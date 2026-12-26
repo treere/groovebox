@@ -1,3 +1,4 @@
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import {
   type Pattern,
   SLOT_IDS,
@@ -10,6 +11,7 @@ import {
 import { parseSession, type SavedSession } from './storage';
 
 export const SHARE_HASH_PREFIX = '#p=';
+export const COMPRESSED_SHARE_HASH_PREFIX = '#z=';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -698,7 +700,24 @@ export function buildShareUrl(baseUrl: string, session: SavedSession): string {
   return `${clean}${SHARE_HASH_PREFIX}${encodeSession(session)}`;
 }
 
+export function buildCompressedShareUrl(baseUrl: string, session: SavedSession): string {
+  const clean = baseUrl.split('#')[0] ?? baseUrl;
+  return `${clean}${COMPRESSED_SHARE_HASH_PREFIX}${compressToEncodedURIComponent(encodeSession(session))}`;
+}
+
+export function decodeSessionCompressed(encoded: string): SavedSession | null {
+  const raw = decompressFromEncodedURIComponent(encoded);
+  if (!raw) {
+    return null;
+  }
+  return decodeSession(raw);
+}
+
 export function sessionFromHash(hash: string): SavedSession | null {
+  if (hash.startsWith(COMPRESSED_SHARE_HASH_PREFIX)) {
+    const encoded = hash.slice(COMPRESSED_SHARE_HASH_PREFIX.length);
+    return encoded ? decodeSessionCompressed(encoded) : null;
+  }
   if (!hash.startsWith(SHARE_HASH_PREFIX)) {
     return null;
   }

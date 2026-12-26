@@ -122,3 +122,18 @@ describe('share links', () => {
     expect(decodeSession('')).toBeNull();
   });
 });
+
+describe('compressed share links', () => {
+  it('round-trips a session through #z=', () => {
+    const session = makeSession();
+    const url = buildCompressedShareUrl('https://example.test/app.html#old', session);
+    expect(url).toContain('#z=');
+    const hash = url.slice(url.indexOf('#'));
+    const decoded = sessionFromHash(hash);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.bpm).toBe(session.bpm);
+    expect(decoded?.pattern.drums.kick).toEqual(session.pattern.drums.kick);
+    const encoded = url.split('#z=')[1] ?? '';
+    expect(decodeSessionCompressed(encoded)?.steps).toBe(session.steps);
+  });
+});
