@@ -1,8 +1,11 @@
-# Drum Machine
+# Groovebox
 
-A complete browser drum machine and synth sequencer built with the Web Audio API.
-Everything you hear is synthesized in code — no samples, no audio files, no runtime
-dependencies, no backend.
+A complete browser groovebox — drum machine, multi-line synth and step sequencer — built
+with the Web Audio API. Everything you hear is synthesized in code: no samples, no audio
+files, no runtime dependencies, no backend.
+
+**Live demo:** https://treere.github.io/groovebox/  
+**Repository:** https://github.com/treere/groovebox
 
 - 8 synthesized drum voices with a configurable step grid (8 / 16 / 32 steps)
 - Multi-line melodic synth (up to any number of lines) with arpeggiator, sound presets,
@@ -24,6 +27,20 @@ npm run preview  # serve the production build on http://127.0.0.1:4173
 ```
 
 The app is static: `npm run build` emits `dist/` that can be hosted on any static host.
+
+## Deployment
+
+The site is published on GitHub Pages at https://treere.github.io/groovebox/ from the
+`gh-pages` branch (Vite uses a relative `base` so the same build works locally and under
+the `/groovebox/` path).
+
+```bash
+npm run deploy   # builds, then force-pushes dist/ to the gh-pages branch
+```
+
+`scripts/deploy-pages.sh` creates a temporary git worktree, commits the production build
+to an orphan `gh-pages` branch with `.nojekyll` and pushes it. The `main` branch stays
+source-only; Pages serves the built files from `gh-pages`.
 
 ## Interface guide
 

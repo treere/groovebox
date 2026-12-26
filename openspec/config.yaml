@@ -1,8 +1,9 @@
 schema: spec-driven
 
 context: |
-  A browser drum machine: a 16-step sequencer that synthesizes drum sounds in real time
-  with the Web Audio API. No audio samples, no backend, no account; works offline once loaded.
+  A browser groovebox: a step sequencer that synthesizes drum sounds and melodic synth
+  lines in real time with the Web Audio API. No audio samples, no backend, no account;
+  works offline once loaded.
   Fixed stack: Vite + TypeScript (strict), plain DOM and CSS, no UI framework, no runtime
   dependencies. Sound is generated in code only.
   The user is Andrea: tech lead, light conversational tone, tests on desktop and phone and

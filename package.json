@@ -1,7 +1,8 @@
 {
-  "name": "drum-machine",
+  "name": "groovebox",
   "private": true,
   "version": "0.1.0",
+  "description": "Browser groovebox: drum machine, synth and step sequencer built with the Web Audio API",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +12,8 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format:check": "biome format .",
-    "check": "npm run typecheck && npm run lint && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run build",
+    "deploy": "bash scripts/deploy-pages.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",

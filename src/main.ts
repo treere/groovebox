@@ -158,7 +158,7 @@ header.className = 'header';
 shell.append(header);
 
 const title = document.createElement('h1');
-title.textContent = 'Drum Machine';
+title.textContent = 'Groovebox';
 header.append(title);
 
 const controls = document.createElement('div');

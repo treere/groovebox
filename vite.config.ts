@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 const tunnel = process.env.PREVIEW_TUNNEL === '1';
 
 export default defineConfig({
+  base: './',
   server: {
     host: true,
     allowedHosts: ['.trycloudflare.com'],
