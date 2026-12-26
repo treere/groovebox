@@ -23,6 +23,7 @@ import {
   type Voice,
 } from './pattern';
 import { renderSessionWav } from './render';
+import { buildShareUrl, sessionFromHash } from './share';
 import {
   clamp,
   DEFAULT_BPM,
@@ -33,7 +34,7 @@ import {
   MIN_SWING,
   Scheduler,
 } from './scheduler';
-import { loadSession, saveSession } from './storage';
+import { loadSession, saveSession, type SavedSession } from './storage';
 import {
   MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_CUTOFF,
@@ -61,7 +62,16 @@ interface Snapshot {
 
 const HISTORY_LIMIT = 50;
 
-const saved = loadSession();
+const sharedSession = sessionFromHash(window.location.hash);
+const saved = sharedSession ?? loadSession();
+if (sharedSession) {
+  saveSession(sharedSession);
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.pathname}${window.location.search}`,
+  );
+}
 let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
 let pattern = saved?.pattern ?? emptyPattern(steps);
 let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 0;
@@ -326,6 +336,43 @@ exportWavButton.addEventListener('click', () => {
   void exportWav();
 });
 presetRow.append(exportWavButton);
+
+const shareButton = document.createElement('button');
+shareButton.type = 'button';
+shareButton.className = 'preset share-link';
+shareButton.textContent = 'Share';
+shareButton.title = 'Copy a link with this session';
+let shareResetTimer: number | undefined;
+
+async function shareSession(): Promise<void> {
+  const session: SavedSession = {
+    steps,
+    bpm: currentBpm(),
+    swing: currentSwing(),
+    volume,
+    activeLine,
+    pattern: clonePattern(pattern),
+  };
+  const url = buildShareUrl(window.location.href, session);
+  try {
+    await navigator.clipboard.writeText(url);
+    shareButton.textContent = 'Copied!';
+  } catch {
+    shareButton.textContent = 'Copy failed';
+  }
+  if (shareResetTimer !== undefined) {
+    window.clearTimeout(shareResetTimer);
+  }
+  shareResetTimer = window.setTimeout(() => {
+    shareButton.textContent = 'Share';
+    shareResetTimer = undefined;
+  }, 1500);
+}
+
+shareButton.addEventListener('click', () => {
+  void shareSession();
+});
+presetRow.append(shareButton);
 
 const body = document.createElement('main');
 shell.append(body);
