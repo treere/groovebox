@@ -316,3 +316,13 @@ export const DEMO_SONGS: DemoSong[] = [
 export function buildDemoSession(song: DemoSong): SavedSession {
   return song.build();
 }
+
+export function demoSongFromUrl(hash: string, search = ''): DemoSong | null {
+  const hashMatch = /^#song=([a-z0-9-]+)$/i.exec(hash);
+  const queryId = new URLSearchParams(search).get('song');
+  const id = (hashMatch?.[1] ?? queryId ?? '').toLowerCase();
+  if (!id) {
+    return null;
+  }
+  return DEMO_SONGS.find((song) => song.id === id) ?? null;
+}

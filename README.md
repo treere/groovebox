@@ -36,7 +36,7 @@ The workspace is organized in sections so controls are easy to find:
   - **Swing** (0–100%)
   - **Volume** (master 0–100%)
   - **Steps** (8, 16, 32)
-  - **Song** dropdown with the built-in demo songs
+  - **Examples** dropdown with the built-in demo songs
 
 ### Drums
 
@@ -82,8 +82,10 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 
 ## Demo songs
 
-Pick a song in the **Song** dropdown; it loads drums, synth lines, tempo, swing, volume
-and step count as a single undoable edit.
+Pick a song in the **Examples** dropdown; it loads drums, synth lines, tempo, swing, volume
+and step count as a single undoable edit. You can also open an example directly with a
+direct link: `#song=<id>` (ids: `neon-drive`, `boom-bap-lounge`, `acid-warehouse`,
+`trap-night`), e.g. `#song=trap-night`. Unknown ids fall back to the saved session.
 
 | Song            | BPM            | Steps | Notes                                            |
 | --------------- | -------------- | ----- | ------------------------------------------------ |

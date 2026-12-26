@@ -1,5 +1,5 @@
 import './style.css';
-import { buildDemoSession, DEMO_SONGS } from './demo-songs';
+import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import {
   addSynthLine,
   clearNotes,
@@ -90,10 +90,17 @@ interface Snapshot {
 const HISTORY_LIMIT = 50;
 
 const sharedSession = sessionFromHash(window.location.hash);
-const saved = sharedSession ?? loadSession();
+const demoFromUrl = sharedSession
+  ? null
+  : demoSongFromUrl(window.location.hash, window.location.search);
+const demoSaved = demoFromUrl ? buildDemoSession(demoFromUrl) : null;
+const saved = sharedSession ?? demoSaved ?? loadSession();
 if (sharedSession) {
   saveSession(sharedSession);
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+}
+if (demoSaved) {
+  saveSession(demoSaved);
 }
 let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
 let pattern = saved?.pattern ?? emptyPattern(steps);
@@ -363,7 +370,7 @@ const songGroup = document.createElement('label');
 songGroup.className = 'control';
 const songLabel = document.createElement('span');
 songLabel.className = 'control-label';
-songLabel.textContent = 'Song';
+songLabel.textContent = 'Examples';
 songGroup.append(songLabel, songSelect);
 
 const drumTools = document.createElement('div');
@@ -1655,6 +1662,14 @@ function frame(): void {
   }
   requestAnimationFrame(frame);
 }
+
+window.addEventListener('hashchange', () => {
+  const song = demoSongFromUrl(window.location.hash);
+  if (song) {
+    recordHistory();
+    applySession(buildDemoSession(song), false);
+  }
+});
 
 renderLineTabs();
 syncSynthControls();
