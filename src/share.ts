@@ -203,6 +203,7 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       v: line.level,
       p: line.arp,
       ft: line.filterType,
+      dt: line.delaySteps,
       lp: line.probability,
       lr: line.ratchet,
       lh: line.humanize,
@@ -441,6 +442,7 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       level: lineRaw.v,
       arp: lineRaw.p,
       ...(lineRaw.ft !== undefined ? { filterType: lineRaw.ft } : {}),
+      ...(lineRaw.dt !== undefined ? { delaySteps: lineRaw.dt } : {}),
       ...(lineRaw.ds !== undefined ? { delaySend: lineRaw.ds } : {}),
       ...(lineRaw.vd !== undefined ? { vibratoDepth: lineRaw.vd } : {}),
       ...(lineRaw.vr !== undefined ? { vibratoRate: lineRaw.vr } : {}),
@@ -527,7 +529,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 16,
+    version: 17,
     steps,
     bpm: data.b,
     swing: data.w,

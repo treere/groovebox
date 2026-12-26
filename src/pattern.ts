@@ -56,6 +56,8 @@ export const MIN_RATCHET = 1;
 export const MAX_RATCHET = 4;
 export const DEFAULT_RATCHET = 1;
 export const DEFAULT_HUMANIZE = 0;
+export type DelaySteps = 0 | EchoSteps;
+export const DEFAULT_DELAY_STEPS: DelaySteps = 0;
 
 export const VELOCITY_LEVELS = [1, 1.4, 0.45] as const;
 export type VelocityLevel = 0 | 1 | 2;
@@ -147,6 +149,7 @@ export interface SynthLine {
   arp: SynthArp;
   filterType: SynthFilterType;
   delaySend: number;
+  delaySteps: DelaySteps;
   probability: number[][];
   ratchet: number[][];
   humanize: number[][];
@@ -283,6 +286,7 @@ export function createSynthLine(
   filterEnv: number = DEFAULT_FILTER_ENV,
   delaySend: number = DEFAULT_DELAY_SEND,
   filterType: SynthFilterType = DEFAULT_FILTER_TYPE,
+  delaySteps: DelaySteps = DEFAULT_DELAY_STEPS,
 ): SynthLine {
   return {
     waveform,
@@ -296,6 +300,7 @@ export function createSynthLine(
     arp,
     filterType,
     delaySend,
+    delaySteps,
     vibratoDepth,
     vibratoRate,
     filterEnv,
@@ -479,6 +484,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     arp: line.arp,
     filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
+    delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
     vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
@@ -713,6 +719,7 @@ export function clonePattern(source: Pattern): Pattern {
       arp: line.arp,
       filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
       delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
+      delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
       vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
       vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
       filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
@@ -760,6 +767,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     arp: source.arp,
     filterType: source.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: source.delaySend ?? DEFAULT_DELAY_SEND,
+    delaySteps: source.delaySteps ?? DEFAULT_DELAY_STEPS,
     vibratoDepth: source.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: source.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     filterEnv: source.filterEnv ?? DEFAULT_FILTER_ENV,

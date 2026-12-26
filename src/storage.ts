@@ -1,5 +1,6 @@
 import {
   DEFAULT_DELAY_SEND,
+  DEFAULT_DELAY_STEPS,
   DEFAULT_DRUM_DECAY,
   DEFAULT_DRUM_TONE,
   DEFAULT_ECHO_FEEDBACK,
@@ -17,6 +18,7 @@ import {
   DEFAULT_SYNTH_OCTAVE,
   DEFAULT_VIBRATO_DEPTH,
   DEFAULT_VIBRATO_RATE,
+  type DelaySteps,
   type DrumMix,
   type DrumSound,
   type EchoSteps,
@@ -86,8 +88,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 16;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+export const STORAGE_VERSION = 17;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -463,6 +465,18 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       filterType = lineRaw.filterType as SynthFilterType;
     }
+    let delaySteps: DelaySteps = DEFAULT_DELAY_STEPS;
+    if (lineRaw.delaySteps !== undefined) {
+      if (
+        typeof lineRaw.delaySteps !== 'number' ||
+        !Number.isInteger(lineRaw.delaySteps) ||
+        lineRaw.delaySteps < 0 ||
+        lineRaw.delaySteps > 4
+      ) {
+        return null;
+      }
+      delaySteps = lineRaw.delaySteps as DelaySteps;
+    }
     let delaySend = DEFAULT_DELAY_SEND;
     if (lineRaw.delaySend !== undefined) {
       if (typeof lineRaw.delaySend !== 'number' || !Number.isFinite(lineRaw.delaySend)) {
@@ -550,6 +564,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       arp,
       filterType,
       delaySend,
+      delaySteps,
       vibratoDepth,
       vibratoRate,
       filterEnv,

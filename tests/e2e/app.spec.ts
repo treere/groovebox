@@ -270,7 +270,7 @@ test('example session JSON files are served by the frontend', async ({ request }
     const response = await request.get(`/examples/${name}.json`);
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.version).toBe(16);
+    expect(body.version).toBe(17);
   }
 });
 
@@ -382,4 +382,11 @@ test('performance brush stores probability, ratchet and humanize per step', asyn
     };
   });
   expect(reloaded).toEqual({ p: 50, r: 3, h: 25 });
+});
+
+test('per-line delay time persists', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.selectOption('select[aria-label="Synth delay time"]', '2');
+  await page.reload();
+  await expect(page.locator('select[aria-label="Synth delay time"]')).toHaveValue('2');
 });

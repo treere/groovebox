@@ -2,6 +2,7 @@ import './style.css';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { applyDrumKit, DRUM_KITS } from './drum-presets';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
+import { createLineDelay, type LineDelay, updateLineDelay } from './line-delay';
 import { encodeMidi } from './midi';
 import { ccTarget, ccValueToUnit, DEFAULT_CC_MAP, type MidiCcTarget } from './midi-cc';
 import {
@@ -132,6 +133,7 @@ interface AudioState {
   reverbConvolver: ConvolverNode;
   reverbWet: GainNode;
   reverbSize: number;
+  lineDelays: (LineDelay | undefined)[];
   scheduler: Scheduler;
 }
 
@@ -2142,6 +2144,33 @@ const delaySendInput = addSynthRange({
   container: modGrid,
 });
 
+const delayTimeSelect = document.createElement('select');
+delayTimeSelect.setAttribute('aria-label', 'Synth delay time');
+for (const option of [
+  { value: '0', label: 'Global' },
+  { value: '1', label: '1/16' },
+  { value: '2', label: '1/8' },
+  { value: '3', label: '3/16' },
+  { value: '4', label: '1/4' },
+]) {
+  const element = document.createElement('option');
+  element.value = option.value;
+  element.textContent = option.label;
+  delayTimeSelect.append(element);
+}
+const delayTimeGroup = document.createElement('label');
+delayTimeGroup.className = 'control';
+const delayTimeLabel = document.createElement('span');
+delayTimeLabel.className = 'control-label';
+delayTimeLabel.textContent = 'Delay time';
+delayTimeGroup.append(delayTimeLabel, delayTimeSelect);
+modGrid.append(delayTimeGroup);
+delayTimeSelect.addEventListener('change', () => {
+  currentLine().delaySteps = Number(delayTimeSelect.value) as 0 | 1 | 2 | 3 | 4;
+  updateEchoAudio();
+  persist();
+});
+
 const filterEnvInput = addSynthRange({
   label: 'Filter env',
   aria: 'Synth filter envelope',
@@ -2293,6 +2322,7 @@ function syncSynthControls(): void {
   if (levelOut) {
     levelOut.textContent = `${Math.round(line.level * 100)}%`;
   }
+  delayTimeSelect.value = String(line.delaySteps ?? 0);
   delaySendInput.value = String(Math.round((line.delaySend ?? 1) * 100));
   const delayOut =
     delaySendInput.parentElement?.querySelector<HTMLOutputElement>('.out-delay-send');
@@ -2949,6 +2979,15 @@ function updateEchoAudio(): void {
   audio.echoWet.gain.setValueAtTime(echoMix, now);
   audio.echoFeedback.gain.setValueAtTime(echoFeedback, now);
   audio.reverbWet.gain.setValueAtTime(reverbMix, now);
+  const currentAudio = audio;
+  currentAudio.lineDelays.forEach((lineDelay, index) => {
+    if (!lineDelay) {
+      return;
+    }
+    const line = pattern.lines[index];
+    const steps = line?.delaySteps || echoSteps;
+    updateLineDelay(lineDelay, currentAudio.ctx, currentBpm(), steps, echoMix, echoFeedback);
+  });
   if (audio.reverbSize !== reverbSize) {
     audio.reverbSize = reverbSize;
     audio.reverbConvolver.buffer = createReverbImpulse(audio.ctx, reverbSize);
@@ -3570,11 +3609,36 @@ async function ensureAudio(): Promise<AudioState> {
             }
           }
         }
-        for (const line of pattern.lines) {
-          if (!isLineAudible(pattern.lines, line)) {
+        for (let lineIndex = 0; lineIndex < pattern.lines.length; lineIndex++) {
+          const line = pattern.lines[lineIndex];
+          if (!line || !isLineAudible(pattern.lines, line)) {
             continue;
           }
-          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(currentBpm()), echoInput);
+          const stepsForDelay = line.delaySteps || echoSteps;
+          let lineDelay = audio?.lineDelays[lineIndex];
+          if (!lineDelay) {
+            lineDelay = createLineDelay(
+              ctx,
+              master,
+              currentBpm(),
+              stepsForDelay,
+              echoMix,
+              echoFeedback,
+            );
+            if (audio) {
+              audio.lineDelays[lineIndex] = lineDelay;
+            }
+          }
+          updateLineDelay(lineDelay, ctx, currentBpm(), stepsForDelay, echoMix, echoFeedback);
+          triggerLineStep(
+            ctx,
+            synthBus,
+            line,
+            step,
+            time,
+            stepDuration(currentBpm()),
+            lineDelay.input,
+          );
         }
       },
       DEFAULT_BPM,
@@ -3593,6 +3657,7 @@ async function ensureAudio(): Promise<AudioState> {
       reverbConvolver,
       reverbWet,
       reverbSize,
+      lineDelays: [],
       scheduler,
     };
   }

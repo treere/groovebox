@@ -24,6 +24,7 @@ function validSession() {
   session.pattern.drumMix.kick.reverbSend = 0.35;
   session.pattern.drumSound.kick = { tune: -5, decay: 1.8, tone: 0.3 };
   session.pattern.lines[0]!.filterType = 'bandpass';
+  session.pattern.lines[0]!.delaySteps = 2;
   session.song = [
     { slot: 'a', repeats: 2 },
     { slot: 'c', repeats: 1 },
@@ -57,6 +58,7 @@ describe('session storage', () => {
     expect(parsed?.pattern.drumMix.kick.reverbSend).toBe(0.35);
     expect(parsed?.pattern.drumSound.kick).toEqual({ tune: -5, decay: 1.8, tone: 0.3 });
     expect(parsed?.pattern.lines[0]?.filterType).toBe('bandpass');
+    expect(parsed?.pattern.lines[0]?.delaySteps).toBe(2);
     expect(parsed?.song).toEqual([
       { slot: 'a', repeats: 2 },
       { slot: 'c', repeats: 1 },
@@ -126,6 +128,7 @@ describe('session storage', () => {
     expect(parsed?.pattern.drumMix.kick.reverbSend).toBe(0);
     expect(parsed?.pattern.drumSound.kick).toEqual({ tune: 0, decay: 1, tone: 0.5 });
     expect(parsed?.pattern.lines[0]?.filterType).toBe('lowpass');
+    expect(parsed?.pattern.lines[0]?.delaySteps).toBe(0);
     expect(parsed?.song).toEqual([]);
     expect(parsed?.pattern.drumProbability.kick[0]).toBe(100);
     expect(parsed?.pattern.drumRatchet.kick[0]).toBe(1);

@@ -1,3 +1,4 @@
+import { createLineDelay, updateLineDelay } from './line-delay';
 import {
   clonePattern,
   type EchoSteps,
@@ -117,7 +118,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
   connectMasterLimiter(ctx, master);
-  const { synthBus, echoInput, reverbInput } = createSynthBus(ctx, master, {
+  const { synthBus, reverbInput } = createSynthBus(ctx, master, {
     bpm: options.bpm,
     echoMix: options.echoMix,
     echoFeedback: options.echoFeedback,
@@ -126,6 +127,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
     reverbSize: options.reverbSize,
   });
 
+  const lineDelays: (ReturnType<typeof createLineDelay> | undefined)[] = [];
   let loopOffset = 0;
   for (let repeat = 0; repeat < repeats; repeat++) {
     for (let chainIndex = 0; chainIndex < chainSlots.length; chainIndex++) {
@@ -165,11 +167,40 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
             }
           }
         }
-        for (const line of slotPattern.lines) {
-          if (!isLineAudible(slotPattern.lines, line)) {
+        for (let lineIndex = 0; lineIndex < slotPattern.lines.length; lineIndex++) {
+          const line = slotPattern.lines[lineIndex];
+          if (!line || !isLineAudible(slotPattern.lines, line)) {
             continue;
           }
-          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(config.bpm), echoInput);
+          const delaySteps = line.delaySteps || options.echoSteps || 3;
+          const lineDelay =
+            lineDelays[lineIndex] ??
+            createLineDelay(
+              ctx,
+              master,
+              config.bpm,
+              delaySteps,
+              options.echoMix ?? 0,
+              options.echoFeedback ?? 0,
+            );
+          lineDelays[lineIndex] = lineDelay;
+          updateLineDelay(
+            lineDelay,
+            ctx,
+            config.bpm,
+            delaySteps,
+            options.echoMix ?? 0,
+            options.echoFeedback ?? 0,
+          );
+          triggerLineStep(
+            ctx,
+            synthBus,
+            line,
+            step,
+            time,
+            stepDuration(config.bpm),
+            lineDelay.input,
+          );
         }
       }
       loopOffset += config.duration;

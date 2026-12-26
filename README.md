@@ -90,8 +90,8 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **Shape** panel — **Octave** (−2…+2), **Transpose** (−12…+12 semitones), **Decay**
   (0.05–1.2 s), **Attack** (1–500 ms), **Arp** (`off` / `up` / `down`).
 - **Mod** panel — **Vibrato** depth (0–100%), **Rate** (0.5–12 Hz), **Delay send**
-  (0–100% to the global echo bus, default 100%) and **Filter env** (0–100%, filter cutoff
-  envelope over the decay time).
+  (0–100% to the echo bus, default 100%), **Delay time** (Global or 1/16–1/4 per line)
+  and **Filter env** (0–100%, filter cutoff envelope over the decay time).
 - **FX** panel — tempo-synced synth echo (**Echo** mix 0–100%, **Feedback** 0–80%,
   **Time** `1/16`/`1/8`/`3/16`/`1/4`) and convolution **Reverb** (**Reverb** mix 0–100%,
   **Size** 0.3–4 s). Drums stay dry; previews, playback, WAV and stems share the same
