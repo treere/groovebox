@@ -217,6 +217,13 @@ Playback uses a lookahead scheduler; WAV export reuses the same voice/synth/arp 
 inside an `OfflineAudioContext`, so the exported file matches live playback (metronome
 click is excluded).
 
+## PR previews and custom domain
+
+- PRs run `PR Preview`: builds/tests, uploads `preview-dist-pr-<n>`, and if
+  `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` secrets are configured deploys to
+  `https://pr-<n>.groovebox-preview.pages.dev` and comments the link.
+- Custom domain steps: [`docs/custom-domain.md`](docs/custom-domain.md).
+
 ## Development workflow (OpenSpec)
 
 Features are tracked as OpenSpec changes in `openspec/`:

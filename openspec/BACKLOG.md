@@ -13,5 +13,5 @@ Remaining improvements, to be delivered one OpenSpec change at a time
 - [x] Configurable record quantize and metronome accents
 - [x] Collapsible panels and mobile 8x2 grid
 - [x] QR code for share links
-- [ ] Public PR preview URL and custom domain
+- [x] Public PR preview URL (optional Cloudflare Pages) and custom domain docs
 - [ ] Deeper audio/accessibility tests and coverage on main/audio
