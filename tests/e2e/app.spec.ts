@@ -297,7 +297,7 @@ test('landing page links to examples and opens the groovebox', async ({ page, re
   await expect(page.locator('.example-actions a[href="./examples/trap-night.json"]')).toBeVisible();
   const html = await request.get('/app.html');
   expect(html.status()).toBe(200);
-  await page.locator('a[href="./app.html#song=acid-warehouse"]').click();
+  await page.locator('a[href="./app.html#song=acid-warehouse"]').first().click();
   await expect(page).toHaveURL(/app\.html#song=acid-warehouse/);
   await expect(page.locator('h1')).toHaveText('Groovebox');
 });
@@ -567,4 +567,18 @@ test('exported WAV is non-silent stereo and respects drum pan', async ({ page })
   const rightRms = Math.sqrt(right / count);
   expect(leftRms).toBeGreaterThan(0.001);
   expect(leftRms).toBeGreaterThan(rightRms * 3);
+});
+
+test('demo song share URL fits in QR and LFO controls disable when off', async ({ page }) => {
+  await page.goto('/app.html#song=trap-night');
+  await page.locator('details.session-menu summary').click();
+  await page.locator('.share-qr').click();
+  await expect(page.locator('.qr-code svg')).toBeVisible();
+  await expect(page.locator('.qr-note')).toContainText('characters');
+  await page.locator('.qr-close').click();
+  const lfoRate = page.locator('input[aria-label="Synth LFO rate"]');
+  await expect(lfoRate).toBeDisabled();
+  await page.selectOption('select[aria-label="Synth LFO target"]', 'cutoff');
+  await expect(lfoRate).toBeEnabled();
+  await expect(page.locator('.grid-legend')).toContainText('Active step');
 });

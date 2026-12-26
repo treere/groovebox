@@ -527,6 +527,16 @@ function patternHasContent(pattern: Pattern): boolean {
 }
 
 export function encodeSession(session: SavedSession): string {
+  const encodedSlots = Object.fromEntries(
+    SLOT_IDS.filter((slot) => patternHasContent(session.slots[slot])).map((slot) => [
+      slot,
+      {
+        p: encodePattern(session.slots[slot]),
+        s: session.slotSteps[slot],
+        b: session.slotBpm[slot],
+      },
+    ]),
+  );
   const compact: Record<string, unknown> = {
     s: session.steps,
     b: session.bpm,
@@ -546,19 +556,12 @@ export function encodeSession(session: SavedSession): string {
     pm: session.phaserMix,
     pr: session.phaserRate,
     pd: session.phaserDepth,
-    p: encodePattern(session.pattern),
     sg: session.song.map((section) => [section.slot, section.repeats]),
-    sl: Object.fromEntries(
-      SLOT_IDS.filter((slot) => patternHasContent(session.slots[slot])).map((slot) => [
-        slot,
-        {
-          p: encodePattern(session.slots[slot]),
-          s: session.slotSteps[slot],
-          b: session.slotBpm[slot],
-        },
-      ]),
-    ),
+    sl: encodedSlots,
   };
+  if (!(session.activeSlot in encodedSlots)) {
+    compact.p = encodePattern(session.pattern);
+  }
   if (patternHasContent(session.otherPattern)) {
     compact.q = encodePattern(session.otherPattern);
   }
@@ -584,9 +587,17 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const steps: StepCount = stepsValue as StepCount;
+  const activeSlotValue =
+    typeof data.a === 'string' && (SLOT_IDS as readonly string[]).includes(data.a) ? data.a : 'a';
+  const activeSlotPattern =
+    isRecord(data.sl) && isRecord(data.sl[activeSlotValue]) && isRecord(data.sl[activeSlotValue].p)
+      ? data.sl[activeSlotValue].p
+      : null;
   const pattern = isRecord(data.p)
     ? decodePattern(data.p, steps)
-    : decodePattern({ d: data.d, l: data.l }, steps);
+    : activeSlotPattern
+      ? decodePattern(activeSlotPattern, steps)
+      : decodePattern({ d: data.d, l: data.l }, steps);
   if (!pattern) {
     return null;
   }

@@ -9,8 +9,8 @@ export const RECORD_QUANTIZE_OPTIONS: { value: RecordQuantize; label: string }[]
 ];
 
 export const METRONOME_ACCENT_OPTIONS: { value: MetronomeAccent; label: string }[] = [
-  { value: 'bar', label: 'Bar' },
-  { value: 'half', label: 'Half-bar' },
+  { value: 'bar', label: 'Bar (16)' },
+  { value: 'half', label: 'Half-bar (8)' },
   { value: 'beat', label: 'Every beat' },
   { value: 'off', label: 'Off' },
 ];

@@ -1406,3 +1406,94 @@ button.param-title::after {
   font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
+
+.hero-demos {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.hero-demos a {
+  color: #ff9bb0;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 155, 176, 0.35);
+}
+
+.grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.grid-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.legend-dot.active {
+  background: #ff5c7c;
+}
+
+.legend-dot.ghost {
+  background: rgba(255, 92, 124, 0.35);
+}
+
+.legend-dot.beat {
+  background: rgba(124, 92, 255, 0.35);
+}
+
+input:disabled,
+select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .shell {
+    padding: 8px;
+  }
+
+  .grid.compact {
+    gap: 2px;
+  }
+
+  .grid.compact .step {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .grid.compact .row-label {
+    font-size: 0.82rem;
+  }
+
+  .control-label {
+    font-size: 0.68rem;
+  }
+
+  .history-button,
+  .preset,
+  .bpm-number,
+  .chain-input,
+  .menu-toggle,
+  .synth-tab,
+  .slot-button,
+  .step-count,
+  .control select {
+    min-height: 44px;
+  }
+
+  .top-row .history-button {
+    min-height: 44px;
+  }
+}

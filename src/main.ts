@@ -402,6 +402,7 @@ const clickButton = document.createElement('button');
 clickButton.type = 'button';
 clickButton.className = 'history-button click-button';
 clickButton.textContent = 'Click';
+clickButton.title = 'Metronome click';
 clickButton.title = 'Metronome click on beats';
 clickButton.setAttribute('aria-pressed', 'false');
 controls.append(clickButton);
@@ -440,7 +441,8 @@ controls.append(midiButton);
 const midiLearnButton = document.createElement('button');
 midiLearnButton.type = 'button';
 midiLearnButton.className = 'history-button midi-learn-button';
-midiLearnButton.textContent = 'Learn';
+midiLearnButton.textContent = 'CC Learn';
+midiLearnButton.title = 'Learn MIDI CC mappings';
 midiLearnButton.title =
   'MIDI CC learn: click Learn, touch a control (Volume, Cutoff, Resonance), then move a MIDI CC knob';
 midiLearnButton.setAttribute('aria-label', 'MIDI CC learn');
@@ -451,6 +453,7 @@ const midiSyncButton = document.createElement('button');
 midiSyncButton.type = 'button';
 midiSyncButton.className = 'history-button midi-sync-button';
 midiSyncButton.textContent = 'Sync';
+midiSyncButton.title = 'Sync tempo and transport to incoming MIDI clock';
 midiSyncButton.title = 'Sync tempo and transport to incoming MIDI clock (24 PPQN)';
 midiSyncButton.setAttribute('aria-label', 'Toggle MIDI clock sync');
 midiSyncButton.setAttribute('aria-pressed', String(midiClockSync));
@@ -660,7 +663,7 @@ const songSelect = document.createElement('select');
 songSelect.setAttribute('aria-label', 'Demo song');
 const songPlaceholder = document.createElement('option');
 songPlaceholder.value = '';
-songPlaceholder.textContent = 'Song…';
+songPlaceholder.textContent = 'Load example…';
 songPlaceholder.disabled = true;
 songPlaceholder.selected = true;
 songSelect.append(songPlaceholder);
@@ -747,7 +750,7 @@ const songMenu = document.createElement('details');
 songMenu.className = 'menu song-menu';
 const songSummary = document.createElement('summary');
 songSummary.className = 'menu-toggle';
-songSummary.textContent = 'Song';
+songSummary.textContent = 'Song mode';
 const songPanel = document.createElement('div');
 songPanel.className = 'menu-panel song-panel';
 const songHint = document.createElement('p');
@@ -785,7 +788,7 @@ songMenu.append(songSummary, songPanel);
 
 function renderSongSections(): void {
   songSections.replaceChildren();
-  songSummary.textContent = song.length > 0 ? `Song (${song.length})` : 'Song';
+  songSummary.textContent = song.length > 0 ? `Song mode (${song.length})` : 'Song mode';
   if (song.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'song-empty';
@@ -1022,7 +1025,7 @@ drumPresetSelect.className = 'drum-preset-select';
 drumPresetSelect.setAttribute('aria-label', 'Drum preset');
 const drumPresetPlaceholder = document.createElement('option');
 drumPresetPlaceholder.value = '';
-drumPresetPlaceholder.textContent = 'Preset…';
+drumPresetPlaceholder.textContent = 'Preset';
 drumPresetPlaceholder.disabled = true;
 drumPresetPlaceholder.selected = true;
 drumPresetSelect.append(drumPresetPlaceholder);
@@ -1357,7 +1360,7 @@ const perfMenu = document.createElement('details');
 perfMenu.className = 'menu perf-menu';
 const perfSummary = document.createElement('summary');
 perfSummary.className = 'menu-toggle';
-perfSummary.textContent = 'Perf';
+perfSummary.textContent = 'Performance';
 const perfPanel = document.createElement('div');
 perfPanel.className = 'menu-panel perf-panel';
 const perfHint = document.createElement('p');
@@ -2103,6 +2106,14 @@ const drumScrollHint = document.createElement('div');
 drumScrollHint.className = 'scroll-hint';
 drumScrollHint.textContent = 'Swipe the grid sideways to see all steps →';
 drumSection.section.append(drumScrollHint);
+
+const gridLegend = document.createElement('div');
+gridLegend.className = 'grid-legend';
+gridLegend.innerHTML =
+  '<span><i class="legend-dot active"></i>Active step</span>' +
+  '<span><i class="legend-dot ghost"></i>Ghost velocity</span>' +
+  '<span><i class="legend-dot beat"></i>Beat marker</span>';
+drumSection.section.append(gridLegend);
 const drumGrid = document.createElement('div');
 drumGrid.className = 'grid';
 drumScroll.append(drumGrid);
@@ -2130,7 +2141,7 @@ const soundSelect = document.createElement('select');
 soundSelect.setAttribute('aria-label', 'Synth sound preset');
 const soundPlaceholder = document.createElement('option');
 soundPlaceholder.value = '';
-soundPlaceholder.textContent = 'Preset…';
+soundPlaceholder.textContent = 'Preset';
 soundPlaceholder.disabled = true;
 soundPlaceholder.selected = true;
 soundSelect.append(soundPlaceholder);
@@ -2523,6 +2534,7 @@ lfoTargetGroup.append(lfoTargetLabel, lfoTargetSelect);
 modGrid.append(lfoTargetGroup);
 lfoTargetSelect.addEventListener('change', () => {
   currentLine().lfoTarget = lfoTargetSelect.value as LfoTarget;
+  updateLfoControls();
   persist();
 });
 
@@ -2555,6 +2567,12 @@ const lfoDepthInput = addSynthRange({
   },
   container: modGrid,
 });
+
+function updateLfoControls(): void {
+  const off = (currentLine().lfoTarget ?? 'off') === 'off';
+  lfoRateInput.disabled = off;
+  lfoDepthInput.disabled = off;
+}
 
 const filterEnvInput = addSynthRange({
   label: 'Filter env',
@@ -2816,6 +2834,7 @@ function syncSynthControls(): void {
   if (lfoDepthOut) {
     lfoDepthOut.textContent = `${Math.round((line.lfoDepth ?? 0) * 100)}%`;
   }
+  updateLfoControls();
   delaySendInput.value = String(Math.round((line.delaySend ?? 1) * 100));
   const delayOut =
     delaySendInput.parentElement?.querySelector<HTMLOutputElement>('.out-delay-send');
@@ -2884,7 +2903,7 @@ function renderLineTabs(): void {
   lineMenu.className = 'menu line-menu';
   const lineSummary = document.createElement('summary');
   lineSummary.className = 'menu-toggle';
-  lineSummary.textContent = 'Line';
+  lineSummary.textContent = 'Line options';
   const linePanel = document.createElement('div');
   linePanel.className = 'menu-panel';
   lineMenu.append(lineSummary, linePanel);
