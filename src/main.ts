@@ -21,6 +21,7 @@ import {
   VOICES,
   type Voice,
 } from './pattern';
+import { renderSessionWav } from './render';
 import {
   clamp,
   DEFAULT_BPM,
@@ -259,6 +260,47 @@ clearButton.addEventListener('click', () => {
   persist();
 });
 presetRow.append(clearButton);
+
+const exportWavButton = document.createElement('button');
+exportWavButton.type = 'button';
+exportWavButton.className = 'preset export-wav';
+exportWavButton.textContent = 'Export WAV';
+exportWavButton.title = 'Download the current loop as a WAV file';
+let renderingWav = false;
+
+async function exportWav(): Promise<void> {
+  if (renderingWav) {
+    return;
+  }
+  renderingWav = true;
+  exportWavButton.disabled = true;
+  exportWavButton.textContent = 'Rendering…';
+  try {
+    const blob = await renderSessionWav({
+      steps,
+      bpm: currentBpm(),
+      swing: currentSwing(),
+      pattern: clonePattern(pattern),
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'drum-machine-loop.wav';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } finally {
+    renderingWav = false;
+    exportWavButton.disabled = false;
+    exportWavButton.textContent = 'Export WAV';
+  }
+}
+
+exportWavButton.addEventListener('click', () => {
+  void exportWav();
+});
+presetRow.append(exportWavButton);
 
 const body = document.createElement('main');
 shell.append(body);
