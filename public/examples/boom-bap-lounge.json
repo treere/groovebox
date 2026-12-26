@@ -204,44 +204,44 @@
     },
     "drumSound": {
       "kick": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -2,
+        "decay": 1.4,
+        "tone": 0.2
       },
       "snare": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -1,
+        "decay": 0.85,
+        "tone": 0.3
       },
       "clap": {
         "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "decay": 1.5,
+        "tone": 0.25
       },
       "closedHat": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -2,
+        "decay": 1.1,
+        "tone": 0.25
       },
       "openHat": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -2,
+        "decay": 1.7,
+        "tone": 0.25
       },
       "tom": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -2,
+        "decay": 1.4,
+        "tone": 0.2
       },
       "rim": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": 1,
+        "decay": 1.2,
+        "tone": 0.25
       },
       "cowbell": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -2,
+        "decay": 1.6,
+        "tone": 0.25
       }
     },
     "drumVelocity": {
@@ -515,8 +515,8 @@
         "resonance": 1.1,
         "level": 0.7,
         "arp": "up",
-        "filterType": "lowpass",
-        "delaySend": 1,
+        "filterType": "bandpass",
+        "delaySend": 0.55,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
         "filterEnv": 0,
@@ -1466,44 +1466,44 @@
       },
       "drumSound": {
         "kick": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -2,
+          "decay": 1.4,
+          "tone": 0.2
         },
         "snare": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -1,
+          "decay": 0.85,
+          "tone": 0.3
         },
         "clap": {
           "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "decay": 1.5,
+          "tone": 0.25
         },
         "closedHat": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -2,
+          "decay": 1.1,
+          "tone": 0.25
         },
         "openHat": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -2,
+          "decay": 1.7,
+          "tone": 0.25
         },
         "tom": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -2,
+          "decay": 1.4,
+          "tone": 0.2
         },
         "rim": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": 1,
+          "decay": 1.2,
+          "tone": 0.25
         },
         "cowbell": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -2,
+          "decay": 1.6,
+          "tone": 0.25
         }
       },
       "drumVelocity": {
@@ -1777,8 +1777,8 @@
           "resonance": 1.1,
           "level": 0.7,
           "arp": "up",
-          "filterType": "lowpass",
-          "delaySend": 1,
+          "filterType": "bandpass",
+          "delaySend": 0.55,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,

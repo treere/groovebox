@@ -1,13 +1,17 @@
+import { DRUM_KITS } from './drum-presets';
 import {
   createSynthLine,
+  DEFAULT_DELAY_SEND,
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
   DEFAULT_FILTER_ENV,
+  DEFAULT_FILTER_TYPE,
   DEFAULT_REVERB_MIX,
   DEFAULT_REVERB_SIZE,
   DEFAULT_VIBRATO_DEPTH,
   DEFAULT_VIBRATO_RATE,
+  type DrumSound,
   type EchoSteps,
   emptyDrumMix,
   emptyDrumSound,
@@ -15,6 +19,7 @@ import {
   emptyPattern,
   type StepCount,
   type SynthArp,
+  type SynthFilterType,
   type SynthLine,
   VOICES,
   type Voice,
@@ -35,6 +40,8 @@ interface LineSpec {
   vibratoDepth?: number;
   vibratoRate?: number;
   filterEnv?: number;
+  delaySend?: number;
+  filterType?: SynthFilterType;
   hits: Record<number, number[]>;
   velocity?: Record<number, Record<number, number>>;
 }
@@ -75,6 +82,8 @@ function makeLine(steps: number, spec: LineSpec): SynthLine {
     spec.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     spec.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     spec.filterEnv ?? DEFAULT_FILTER_ENV,
+    spec.delaySend ?? DEFAULT_DELAY_SEND,
+    spec.filterType ?? DEFAULT_FILTER_TYPE,
   );
   for (const [pitchKey, stepList] of Object.entries(spec.hits)) {
     const row = line.notes[Number(pitchKey)];
@@ -115,6 +124,8 @@ function makeSession(
   drumVelocity?: Partial<Record<Voice, Record<number, number>>>,
   echo?: { mix: number; feedback: number; steps: EchoSteps },
   reverb?: { mix: number; size: number },
+  kit?: string,
+  drumOverrides?: Partial<Record<Voice, Partial<DrumSound>>>,
 ): SavedSession {
   const drumVelocityRows = emptyDrumVelocity(steps);
   if (drumVelocity) {
@@ -131,11 +142,26 @@ function makeSession(
       }
     }
   }
+  const drumSound = emptyDrumSound();
+  if (kit) {
+    const kitDef = DRUM_KITS.find((entry) => entry.id === kit);
+    if (kitDef) {
+      for (const voice of VOICES) {
+        drumSound[voice] = { ...kitDef.sounds[voice] };
+      }
+    }
+  }
+  if (drumOverrides) {
+    for (const [voice, override] of Object.entries(drumOverrides)) {
+      const key = voice as Voice;
+      drumSound[key] = { ...drumSound[key], ...(override ?? {}) };
+    }
+  }
   const pattern = {
     drums: makeDrums(steps, drumSteps),
     drumVelocity: drumVelocityRows,
     drumMix: emptyDrumMix(),
-    drumSound: emptyDrumSound(),
+    drumSound,
     lines: lineSpecs.map((spec) => makeLine(steps, spec)),
   };
   const otherPattern = emptyPattern(steps);
@@ -215,6 +241,8 @@ export const DEMO_SONGS: DemoSong[] = [
             vibratoDepth: 0.25,
             vibratoRate: 5.5,
             filterEnv: 0.35,
+            delaySend: 0.85,
+            filterType: 'bandpass',
             hits: {
               0: [0, 8, 16],
               4: [0, 8],
@@ -234,6 +262,7 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 0.8,
             level: 0.5,
             arp: 'off',
+            delaySend: 0.4,
             hits: { 0: [0, 16], 4: [0], 7: [0], 9: [16] },
           },
         ],
@@ -244,6 +273,13 @@ export const DEMO_SONGS: DemoSong[] = [
         },
         { mix: 0.32, feedback: 0.38, steps: 3 },
         { mix: 0.22, size: 2.2 },
+        '909',
+        {
+          kick: { tune: -1, decay: 1.25, tone: 0.6 },
+          snare: { tone: 0.65 },
+          closedHat: { decay: 0.75, tone: 0.75 },
+          openHat: { decay: 1.15 },
+        },
       ),
   },
   {
@@ -287,6 +323,8 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 1.1,
             level: 0.7,
             arp: 'up',
+            delaySend: 0.55,
+            filterType: 'bandpass',
             hits: {
               0: [0, 8],
               4: [0],
@@ -304,6 +342,12 @@ export const DEMO_SONGS: DemoSong[] = [
         },
         { mix: 0.18, feedback: 0.3, steps: 3 },
         { mix: 0.12, size: 1.5 },
+        'lofi',
+        {
+          kick: { tune: -2, decay: 1.4, tone: 0.2 },
+          snare: { tone: 0.3, decay: 0.85 },
+          rim: { tune: 1 },
+        },
       ),
   },
   {
@@ -350,6 +394,8 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 4.5,
             level: 0.75,
             arp: 'down',
+            delaySend: 0.7,
+            filterType: 'highpass',
             hits: { 9: [4], 0: [4], 4: [4], 7: [12], 11: [12], 2: [12] },
           },
         ],
@@ -359,6 +405,13 @@ export const DEMO_SONGS: DemoSong[] = [
         },
         { mix: 0.28, feedback: 0.42, steps: 2 },
         { mix: 0.15, size: 1.2 },
+        '909',
+        {
+          kick: { tune: 0, decay: 0.75, tone: 0.7 },
+          closedHat: { decay: 0.55, tone: 0.85 },
+          openHat: { decay: 0.9, tone: 0.85 },
+          cowbell: { tune: 3 },
+        },
       ),
   },
   {
@@ -392,6 +445,7 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 1.3,
             level: 1,
             arp: 'off',
+            delaySend: 0,
             hits: { 5: [0, 6, 8, 14], 0: [3, 10], 7: [11] },
           },
           {
@@ -403,6 +457,10 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 1,
             level: 0.7,
             arp: 'down',
+            vibratoDepth: 0.2,
+            filterEnv: 0.25,
+            delaySend: 0.9,
+            filterType: 'bandpass',
             hits: { 0: [0, 8], 4: [0, 8], 7: [0], 9: [8] },
           },
         ],
@@ -412,6 +470,13 @@ export const DEMO_SONGS: DemoSong[] = [
         },
         { mix: 0.22, feedback: 0.35, steps: 3 },
         { mix: 0.18, size: 2.0 },
+        '808',
+        {
+          kick: { tune: -2, decay: 1.6, tone: 0.45 },
+          snare: { tune: 1, decay: 0.8, tone: 0.6 },
+          closedHat: { tune: 2, decay: 0.45, tone: 0.85 },
+          openHat: { tune: 1, decay: 0.9, tone: 0.8 },
+        },
       ),
   },
 ];

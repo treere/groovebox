@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDemoSession, DEMO_SONGS } from '../../src/demo-songs';
+import { emptyDrumSound } from '../../src/pattern';
 import { parseSession } from '../../src/storage';
 
 describe('demo songs', () => {
@@ -11,6 +12,9 @@ describe('demo songs', () => {
       expect(parseSession({ version: 8, ...session })).not.toBeNull();
       expect(session.pattern.lines.length).toBeGreaterThan(0);
       expect(session.otherPattern.lines.length).toBeGreaterThan(0);
+      expect(session.pattern.drumSound.kick).not.toEqual(emptyDrumSound().kick);
+      expect(session.pattern.lines.some((line) => line.filterType !== 'lowpass')).toBe(true);
+      expect(session.pattern.lines.some((line) => line.delaySend !== 1)).toBe(true);
     }
   });
 });

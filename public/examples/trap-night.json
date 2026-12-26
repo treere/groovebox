@@ -204,44 +204,44 @@
     },
     "drumSound": {
       "kick": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -2,
+        "decay": 1.6,
+        "tone": 0.45
       },
       "snare": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": 1,
+        "decay": 0.8,
+        "tone": 0.6
       },
       "clap": {
         "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "decay": 1.3,
+        "tone": 0.45
       },
       "closedHat": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": 2,
+        "decay": 0.45,
+        "tone": 0.85
       },
       "openHat": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": 1,
+        "decay": 0.9,
+        "tone": 0.8
       },
       "tom": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -4,
+        "decay": 1.8,
+        "tone": 0.35
       },
       "rim": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": 4,
+        "decay": 0.6,
+        "tone": 0.55
       },
       "cowbell": {
-        "tune": 0,
-        "decay": 1,
-        "tone": 0.5
+        "tune": -2,
+        "decay": 1.4,
+        "tone": 0.45
       }
     },
     "drumVelocity": {
@@ -266,7 +266,7 @@
         "level": 1,
         "arp": "off",
         "filterType": "lowpass",
-        "delaySend": 1,
+        "delaySend": 0,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
         "filterEnv": 0,
@@ -515,11 +515,11 @@
         "resonance": 1,
         "level": 0.7,
         "arp": "down",
-        "filterType": "lowpass",
-        "delaySend": 1,
-        "vibratoDepth": 0,
+        "filterType": "bandpass",
+        "delaySend": 0.9,
+        "vibratoDepth": 0.2,
         "vibratoRate": 5.5,
-        "filterEnv": 0,
+        "filterEnv": 0.25,
         "muted": false,
         "solo": false,
         "notes": [
@@ -1466,44 +1466,44 @@
       },
       "drumSound": {
         "kick": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -2,
+          "decay": 1.6,
+          "tone": 0.45
         },
         "snare": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": 1,
+          "decay": 0.8,
+          "tone": 0.6
         },
         "clap": {
           "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "decay": 1.3,
+          "tone": 0.45
         },
         "closedHat": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": 2,
+          "decay": 0.45,
+          "tone": 0.85
         },
         "openHat": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": 1,
+          "decay": 0.9,
+          "tone": 0.8
         },
         "tom": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -4,
+          "decay": 1.8,
+          "tone": 0.35
         },
         "rim": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": 4,
+          "decay": 0.6,
+          "tone": 0.55
         },
         "cowbell": {
-          "tune": 0,
-          "decay": 1,
-          "tone": 0.5
+          "tune": -2,
+          "decay": 1.4,
+          "tone": 0.45
         }
       },
       "drumVelocity": {
@@ -1528,7 +1528,7 @@
           "level": 1,
           "arp": "off",
           "filterType": "lowpass",
-          "delaySend": 1,
+          "delaySend": 0,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,
@@ -1777,11 +1777,11 @@
           "resonance": 1,
           "level": 0.7,
           "arp": "down",
-          "filterType": "lowpass",
-          "delaySend": 1,
-          "vibratoDepth": 0,
+          "filterType": "bandpass",
+          "delaySend": 0.9,
+          "vibratoDepth": 0.2,
           "vibratoRate": 5.5,
-          "filterEnv": 0,
+          "filterEnv": 0.25,
           "muted": false,
           "solo": false,
           "notes": [
