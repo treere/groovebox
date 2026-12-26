@@ -1,6 +1,8 @@
 import './style.css';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
+import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { encodeMidi } from './midi';
+import { drumVoiceForMidiNote, synthPitchForMidiNote, velocityLevelForMidi } from './midi-input';
 import {
   addSynthLine,
   clearNotes,
@@ -70,8 +72,10 @@ import {
   saveSession,
   serializeSession,
 } from './storage';
+import { createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
+import { makeParamPanel } from './ui';
 import {
   createReverbImpulse,
   MASTER_DEFAULT_VOLUME,
@@ -181,8 +185,20 @@ let velocityBrush: VelocityLevel = 0;
 let chainPosition = 0;
 let chainStarted = false;
 let audio: AudioState | null = null;
+interface MidiInputLike {
+  onmidimessage: ((event: { data?: Uint8Array | null }) => void) | null;
+}
+
+interface MidiAccessLike {
+  inputs: Map<string, MidiInputLike>;
+  onstatechange: (() => void) | null;
+}
+
 let playing = false;
 let metronomeOn = false;
+let recording = false;
+let midiEnabled = false;
+let midiAccess: MidiAccessLike | null = null;
 const undoStack: Snapshot[] = [];
 let redoStack: Snapshot[] = [];
 
@@ -247,6 +263,32 @@ clickButton.addEventListener('click', () => {
   clickButton.classList.toggle('active', metronomeOn);
   clickButton.setAttribute('aria-pressed', String(metronomeOn));
 });
+
+const recordButton = document.createElement('button');
+recordButton.type = 'button';
+recordButton.className = 'history-button record-button';
+recordButton.textContent = 'Rec';
+recordButton.title = 'Record MIDI notes into the active pattern while playing';
+recordButton.setAttribute('aria-label', 'Record MIDI input');
+recordButton.setAttribute('aria-pressed', 'false');
+controls.append(recordButton);
+recordButton.addEventListener('click', () => {
+  recording = !recording;
+  recordButton.classList.toggle('active', recording);
+  recordButton.setAttribute('aria-pressed', String(recording));
+  if (recording && !playing) {
+    void togglePlayback();
+  }
+});
+
+const midiButton = document.createElement('button');
+midiButton.type = 'button';
+midiButton.className = 'history-button midi-button';
+midiButton.textContent = 'MIDI';
+midiButton.title = 'Enable Web MIDI input (drums on GM notes, synth notes on active line)';
+midiButton.setAttribute('aria-label', 'Toggle MIDI input');
+midiButton.setAttribute('aria-pressed', 'false');
+controls.append(midiButton);
 
 function makeControl(
   labelText: string,
@@ -945,7 +987,7 @@ const topRow = document.createElement('div');
 topRow.className = 'top-row';
 const transportGroup = document.createElement('div');
 transportGroup.className = 'transport-group';
-transportGroup.append(playButton, undoButton, redoButton, clickButton);
+transportGroup.append(playButton, undoButton, redoButton, clickButton, recordButton, midiButton);
 topRow.append(title, transportGroup, sessionMenu);
 
 const toolbar = document.createElement('div');
@@ -993,18 +1035,6 @@ synthSection.header.append(lineTabs);
 
 const synthSettings = document.createElement('div');
 synthSettings.className = 'synth-settings synth-controls';
-
-function makeParamPanel(titleText: string): { panel: HTMLDivElement; grid: HTMLDivElement } {
-  const panel = document.createElement('div');
-  panel.className = 'param-panel';
-  const title = document.createElement('div');
-  title.className = 'param-title';
-  title.textContent = titleText;
-  const grid = document.createElement('div');
-  grid.className = 'param-grid';
-  panel.append(title, grid);
-  return { panel, grid };
-}
 
 const tonePanel = makeParamPanel('Tone');
 const shapePanel = makeParamPanel('Shape');
@@ -1740,48 +1770,21 @@ window.addEventListener(
 );
 
 function handleDrumKey(event: KeyboardEvent, voice: Voice, step: number): void {
-  const voiceIndex = VOICES.indexOf(voice);
-  let nextVoice = voiceIndex;
-  let nextStep = step;
-  if (event.key === 'ArrowLeft') {
-    nextStep = Math.max(0, step - 1);
-  } else if (event.key === 'ArrowRight') {
-    nextStep = Math.min(steps - 1, step + 1);
-  } else if (event.key === 'ArrowUp') {
-    nextVoice = Math.max(0, voiceIndex - 1);
-  } else if (event.key === 'ArrowDown') {
-    nextVoice = Math.min(VOICES.length - 1, voiceIndex + 1);
-  } else if (event.key === 'Home') {
-    nextStep = 0;
-  } else if (event.key === 'End') {
-    nextStep = steps - 1;
-  } else {
+  const focus = nextDrumFocus(VOICES.indexOf(voice), step, steps, VOICES.length, event.key);
+  if (!focus) {
     return;
   }
   event.preventDefault();
-  drumCells[nextVoice]?.[nextStep]?.focus();
+  drumCells[focus.voiceIndex]?.[focus.step]?.focus();
 }
 
 function handleSynthKey(event: KeyboardEvent, pitch: number, step: number): void {
-  let nextPitch = pitch;
-  let nextStep = step;
-  if (event.key === 'ArrowLeft') {
-    nextStep = Math.max(0, step - 1);
-  } else if (event.key === 'ArrowRight') {
-    nextStep = Math.min(steps - 1, step + 1);
-  } else if (event.key === 'ArrowUp') {
-    nextPitch = Math.min(SYNTH_PITCHES.length - 1, pitch + 1);
-  } else if (event.key === 'ArrowDown') {
-    nextPitch = Math.max(0, pitch - 1);
-  } else if (event.key === 'Home') {
-    nextStep = 0;
-  } else if (event.key === 'End') {
-    nextStep = steps - 1;
-  } else {
+  const focus = nextSynthFocus(pitch, step, steps, SYNTH_PITCHES.length, event.key);
+  if (!focus) {
     return;
   }
   event.preventDefault();
-  synthCells[nextPitch]?.[nextStep]?.focus();
+  synthCells[focus.pitch]?.[focus.step]?.focus();
 }
 
 function beginPaint(key: string, mode: boolean, apply: (mode: boolean) => void): void {
@@ -2376,6 +2379,98 @@ async function previewSound(
   play(state.ctx, state.master, state.synthBus, state.ctx.currentTime + 0.01);
 }
 
+function syncMidiInputs(): void {
+  if (!midiAccess) {
+    return;
+  }
+  const handler = midiEnabled ? handleMidiMessage : null;
+  for (const input of midiAccess.inputs.values()) {
+    input.onmidimessage = handler;
+  }
+}
+
+function handleMidiMessage(event: { data?: Uint8Array | null }): void {
+  const data = event.data;
+  if (!data || data.length < 3) {
+    return;
+  }
+  const status = (data[0] ?? 0) & 0xf0;
+  const note = data[1] ?? 0;
+  const velocity = data[2] ?? 0;
+  if (status !== 0x90 || velocity <= 0) {
+    return;
+  }
+  const level = velocityLevelForMidi(velocity);
+  const voice = drumVoiceForMidiNote(note);
+  const step = audio?.scheduler.playheadStep(audio.ctx.currentTime) ?? 0;
+  if (voice) {
+    if (recording && playing) {
+      recordDrumHit(voice, step % steps, level);
+    } else {
+      previewDrum(voice, level);
+    }
+    return;
+  }
+  const line = currentLine();
+  const pitch = synthPitchForMidiNote(note, line.octave, line.transpose);
+  if (pitch === null) {
+    return;
+  }
+  const midi = SYNTH_PITCHES[pitch];
+  if (midi === undefined) {
+    return;
+  }
+  if (recording && playing) {
+    recordSynthHit(pitch, step % steps, level);
+  } else {
+    previewSynth(midi, level);
+  }
+}
+
+function recordDrumHit(voice: Voice, step: number, level: number): void {
+  recordHistory();
+  setDrumCell(voice, step, true, level);
+  updateHistoryButtons();
+}
+
+function recordSynthHit(pitch: number, step: number, level: number): void {
+  recordHistory();
+  setSynthCell(pitch, step, true, level);
+  updateHistoryButtons();
+}
+
+midiButton.addEventListener('click', () => {
+  if (midiAccess) {
+    midiEnabled = !midiEnabled;
+    midiButton.classList.toggle('active', midiEnabled);
+    midiButton.setAttribute('aria-pressed', String(midiEnabled));
+    syncMidiInputs();
+    return;
+  }
+  const request = (
+    navigator as Navigator & {
+      requestMIDIAccess?: () => Promise<MidiAccessLike>;
+    }
+  ).requestMIDIAccess;
+  if (!request) {
+    midiButton.title = 'Web MIDI is not supported in this browser';
+    return;
+  }
+  void request
+    .call(navigator)
+    .then((access) => {
+      midiAccess = access;
+      midiEnabled = true;
+      midiButton.classList.add('active');
+      midiButton.setAttribute('aria-pressed', 'true');
+      access.onstatechange = () => syncMidiInputs();
+      syncMidiInputs();
+    })
+    .catch(() => {
+      midiButton.title = 'MIDI access was denied';
+    });
+});
+
 function previewDrum(voice: Voice, level = 0): void {
   const mixVolume = pattern.drumMix[voice]?.volume ?? 1;
   void previewSound((ctx, master, _synthBus, time) =>
@@ -2403,19 +2498,22 @@ async function ensureAudio(): Promise<AudioState> {
     const master = ctx.createGain();
     master.gain.value = volume;
     master.connect(ctx.destination);
-    const synthBus = ctx.createGain();
-    const echoDelay = ctx.createDelay(2);
-    const echoWet = ctx.createGain();
-    const echoFeedbackNode = ctx.createGain();
-    const reverbConvolver = ctx.createConvolver();
-    reverbConvolver.buffer = createReverbImpulse(ctx, reverbSize);
-    const reverbWet = ctx.createGain();
-    synthBus.connect(master);
-    synthBus.connect(echoDelay);
-    echoDelay.connect(echoWet).connect(master);
-    echoDelay.connect(echoFeedbackNode).connect(echoDelay);
-    synthBus.connect(reverbConvolver);
-    reverbConvolver.connect(reverbWet).connect(master);
+    const graph = createSynthBus(ctx, master, {
+      bpm: currentBpm(),
+      echoMix,
+      echoFeedback,
+      echoSteps,
+      reverbMix,
+      reverbSize,
+    });
+    const {
+      synthBus,
+      echoDelay,
+      echoWet,
+      echoFeedback: echoFeedbackNode,
+      reverbConvolver,
+      reverbWet,
+    } = graph;
     const scheduler = new Scheduler(
       ctx,
       (step, time) => {
@@ -2477,6 +2575,9 @@ async function ensureAudio(): Promise<AudioState> {
 function stopPlayback(): void {
   audio?.scheduler.stop();
   playing = false;
+  recording = false;
+  recordButton.classList.remove('active');
+  recordButton.setAttribute('aria-pressed', 'false');
   chainStarted = false;
   setPlayhead(-1);
   playButton.textContent = 'Play';

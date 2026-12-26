@@ -1,0 +1,36 @@
+import { SYNTH_PITCHES, type VelocityLevel, type Voice } from './pattern';
+
+export const MIDI_DRUM_MAP: Record<number, Voice> = {
+  36: 'kick',
+  37: 'rim',
+  38: 'snare',
+  39: 'clap',
+  42: 'closedHat',
+  45: 'tom',
+  46: 'openHat',
+  56: 'cowbell',
+};
+
+export function drumVoiceForMidiNote(note: number): Voice | null {
+  return MIDI_DRUM_MAP[note] ?? null;
+}
+
+export function synthPitchForMidiNote(
+  note: number,
+  octave: number,
+  transpose: number,
+): number | null {
+  const relative = note - 12 * octave - transpose;
+  const index = SYNTH_PITCHES.indexOf(relative);
+  return index >= 0 ? index : null;
+}
+
+export function velocityLevelForMidi(velocity: number): VelocityLevel {
+  if (velocity >= 100) {
+    return 1;
+  }
+  if (velocity <= 45) {
+    return 2;
+  }
+  return 0;
+}

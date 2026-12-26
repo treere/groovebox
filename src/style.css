@@ -802,3 +802,15 @@ summary:focus-visible {
     height: 30px;
   }
 }
+
+.record-button.active {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.18);
+  color: #ffd7e0;
+}
+
+.midi-button.active {
+  border-color: #4cc9f0;
+  background: rgba(76, 201, 240, 0.16);
+  color: #c8f4ff;
+}

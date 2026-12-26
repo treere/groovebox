@@ -10,6 +10,7 @@
 - Per-step velocity brush (Normal, Accent, Ghost) for drums and synth.
 - Per-voice drum mix (mute, solo, volume) and ZIP stems export.
 - Synth modulation (vibrato depth/rate, filter envelope) and convolution reverb.
+- Web MIDI input with live record into the active pattern; shared synth bus/audio modules.
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
 - WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
   autosave (storage v11).

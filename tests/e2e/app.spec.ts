@@ -163,3 +163,16 @@ test('four slots keep independent steps and bpm and chain accepts C/D', async ({
     'true',
   );
 });
+
+test('record and MIDI buttons are present and record toggles playback', async ({ page }) => {
+  await page.goto('/');
+  const record = page.locator('button[aria-label="Record MIDI input"]');
+  const midi = page.locator('button[aria-label="Toggle MIDI input"]');
+  await expect(record).toBeVisible();
+  await expect(midi).toBeVisible();
+  await record.click();
+  await expect(record).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.play')).toHaveText('Stop');
+  await page.locator('.play').click();
+  await expect(record).toHaveAttribute('aria-pressed', 'false');
+});

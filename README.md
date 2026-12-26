@@ -23,6 +23,7 @@ files, no runtime dependencies, no backend.
 - Installable PWA with offline cache (manifest + service worker)
 - MIDI export of the current pattern or chain (drums on channel 10, synth lines on channels 1–15)
 - Drum mix per voice (mute, solo, volume) and ZIP stems export (one WAV per drum voice and synth line)
+- Web MIDI input (GM drum notes and synth notes on the active line) with Record into the pattern
 
 ## Quick start
 

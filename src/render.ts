@@ -1,10 +1,5 @@
 import {
   clonePattern,
-  DEFAULT_ECHO_FEEDBACK,
-  DEFAULT_ECHO_MIX,
-  DEFAULT_ECHO_STEPS,
-  DEFAULT_REVERB_MIX,
-  DEFAULT_REVERB_SIZE,
   type EchoSteps,
   isLineAudible,
   isVoiceAudible,
@@ -15,8 +10,9 @@ import {
   velocityGain,
 } from './pattern';
 import { clamp, stepDuration, swingOffset } from './scheduler';
+import { createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
-import { createReverbImpulse, triggerVoice } from './voices';
+import { triggerVoice } from './voices';
 
 const SAMPLE_RATE = 44100;
 const START_DELAY = 0.05;
@@ -81,41 +77,6 @@ export function encodeWav(buffer: AudioBuffer): Blob {
   return new Blob([bytes], { type: 'audio/wav' });
 }
 
-function buildSynthBus(
-  ctx: BaseAudioContext,
-  master: GainNode,
-  bpm: number,
-  echoMix: number,
-  echoFeedback: number,
-  echoSteps: EchoSteps,
-  reverbMix: number,
-  reverbSize: number,
-): GainNode {
-  const synthBus = ctx.createGain();
-  synthBus.connect(master);
-  if (echoMix > 0) {
-    const delay = ctx.createDelay(2);
-    const time = ctx instanceof OfflineAudioContext ? 0 : ctx.currentTime;
-    delay.delayTime.setValueAtTime(echoSteps * stepDuration(bpm), time);
-    const wet = ctx.createGain();
-    wet.gain.value = clamp(echoMix, 0, 1);
-    const feedback = ctx.createGain();
-    feedback.gain.value = clamp(echoFeedback, 0, 0.8);
-    synthBus.connect(delay);
-    delay.connect(wet).connect(master);
-    delay.connect(feedback).connect(delay);
-  }
-  if (reverbMix > 0) {
-    const convolver = ctx.createConvolver();
-    convolver.buffer = createReverbImpulse(ctx, reverbSize);
-    const reverbWet = ctx.createGain();
-    reverbWet.gain.value = clamp(reverbMix, 0, 1);
-    synthBus.connect(convolver);
-    convolver.connect(reverbWet).connect(master);
-  }
-  return synthBus;
-}
-
 export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const activeSlot: SlotId = options.activeSlot ?? 'a';
   const otherPattern = options.otherPattern ?? options.pattern;
@@ -155,16 +116,14 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
   master.connect(ctx.destination);
-  const synthBus = buildSynthBus(
-    ctx,
-    master,
-    options.bpm,
-    clamp(options.echoMix ?? DEFAULT_ECHO_MIX, 0, 1),
-    clamp(options.echoFeedback ?? DEFAULT_ECHO_FEEDBACK, 0, 0.8),
-    options.echoSteps ?? DEFAULT_ECHO_STEPS,
-    clamp(options.reverbMix ?? DEFAULT_REVERB_MIX, 0, 1),
-    clamp(options.reverbSize ?? DEFAULT_REVERB_SIZE, 0.3, 4),
-  );
+  const { synthBus } = createSynthBus(ctx, master, {
+    bpm: options.bpm,
+    echoMix: options.echoMix,
+    echoFeedback: options.echoFeedback,
+    echoSteps: options.echoSteps,
+    reverbMix: options.reverbMix,
+    reverbSize: options.reverbSize,
+  });
 
   let loopOffset = 0;
   for (let repeat = 0; repeat < repeats; repeat++) {
