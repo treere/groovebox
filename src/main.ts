@@ -19,7 +19,9 @@ import {
   resizePattern,
   STEP_COUNTS,
   type StepCount,
+  SYNTH_ARP_MODES,
   SYNTH_PITCHES,
+  type SynthArp,
   type SynthLine,
   synthPitchLabel,
   VOICE_LABELS,
@@ -36,6 +38,7 @@ import {
   MIN_BPM,
   MIN_SWING,
   Scheduler,
+  stepDuration,
 } from './scheduler';
 import { buildShareUrl, sessionFromHash } from './share';
 import {
@@ -45,6 +48,7 @@ import {
   saveSession,
   serializeSession,
 } from './storage';
+import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import {
   MASTER_DEFAULT_VOLUME,
@@ -838,6 +842,28 @@ const levelInput = addSynthRange({
   },
 });
 
+const arpSelect = document.createElement('select');
+arpSelect.setAttribute('aria-label', 'Synth arpeggiator');
+for (const mode of SYNTH_ARP_MODES) {
+  const option = document.createElement('option');
+  option.value = mode;
+  option.textContent = mode;
+  arpSelect.append(option);
+}
+arpSelect.value = 'off';
+const arpGroup = document.createElement('label');
+arpGroup.className = 'control';
+const arpLabel = document.createElement('span');
+arpLabel.className = 'control-label';
+arpLabel.textContent = 'Arp';
+arpGroup.append(arpLabel, arpSelect);
+synthControls.append(arpGroup);
+
+arpSelect.addEventListener('change', () => {
+  currentLine().arp = arpSelect.value as SynthArp;
+  persist();
+});
+
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll';
 synthSection.section.append(synthScroll);
@@ -862,6 +888,7 @@ function syncSynthControls(): void {
   octaveSelect.value = String(line.octave);
   transposeInput.value = String(line.transpose);
   transposeReadout.textContent = `${line.transpose > 0 ? '+' : ''}${line.transpose} st`;
+  arpSelect.value = line.arp;
   decayInput.value = String(Math.round(line.decay * 1000));
   decayReadout.textContent = `${line.decay.toFixed(2)} s`;
   resonanceInput.value = String(line.resonance);
@@ -1408,20 +1435,7 @@ async function ensureAudio(): Promise<AudioState> {
           if (!isLineAudible(pattern.lines, line)) {
             continue;
           }
-          for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
-            if (line.notes[pitch]?.[step]) {
-              const midi = SYNTH_PITCHES[pitch];
-              if (midi !== undefined) {
-                triggerSynth(
-                  ctx,
-                  master,
-                  midi + 12 * line.octave + line.transpose,
-                  time,
-                  synthParamsForLine(line),
-                );
-              }
-            }
-          }
+          triggerLineStep(ctx, master, line, step, time, stepDuration(currentBpm()));
         }
       },
       DEFAULT_BPM,

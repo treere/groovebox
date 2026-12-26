@@ -77,6 +77,7 @@ export function encodeSession(session: SavedSession): string {
       a: line.attack,
       r: line.resonance,
       v: line.level,
+      p: line.arp,
       m: line.muted ? 1 : 0,
       so: line.solo ? 1 : 0,
       n: line.notes.map(toBits),
@@ -154,13 +155,14 @@ export function decodeSession(encoded: string): SavedSession | null {
       attack: lineRaw.a,
       resonance: lineRaw.r,
       level: lineRaw.v,
+      arp: lineRaw.p,
       muted: lineRaw.m === 1,
       solo: lineRaw.so === 1,
       notes,
     });
   }
   const raw = {
-    version: 6,
+    version: 7,
     steps,
     bpm: data.b,
     swing: data.w,

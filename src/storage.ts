@@ -1,5 +1,6 @@
 import {
   DEFAULT_STEPS,
+  DEFAULT_SYNTH_ARP,
   DEFAULT_SYNTH_OCTAVE,
   emptyPattern,
   MAX_SYNTH_OCTAVE,
@@ -7,7 +8,9 @@ import {
   type Pattern,
   STEP_COUNTS,
   type StepCount,
+  SYNTH_ARP_MODES,
   SYNTH_PITCHES,
+  type SynthArp,
   VOICES,
   type Voice,
 } from './pattern';
@@ -37,8 +40,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 6;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6];
+export const STORAGE_VERSION = 7;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -185,6 +188,16 @@ export function parseSession(data: unknown): SavedSession | null {
       }
       transpose = clamp(Math.round(lineRaw.transpose), -12, 12);
     }
+    let arp: SynthArp = DEFAULT_SYNTH_ARP;
+    if (lineRaw.arp !== undefined) {
+      if (
+        typeof lineRaw.arp !== 'string' ||
+        !(SYNTH_ARP_MODES as readonly string[]).includes(lineRaw.arp)
+      ) {
+        return null;
+      }
+      arp = lineRaw.arp as SynthArp;
+    }
     let muted = false;
     if (lineRaw.muted !== undefined) {
       if (typeof lineRaw.muted !== 'boolean') {
@@ -208,6 +221,7 @@ export function parseSession(data: unknown): SavedSession | null {
       attack,
       resonance,
       level,
+      arp,
       muted,
       solo,
       notes,

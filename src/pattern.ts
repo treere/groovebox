@@ -59,6 +59,9 @@ export const DEFAULT_SYNTH_OCTAVE = 0;
 export const MIN_SYNTH_TRANSPOSE = -12;
 export const MAX_SYNTH_TRANSPOSE = 12;
 export const DEFAULT_SYNTH_TRANSPOSE = 0;
+export const SYNTH_ARP_MODES = ['off', 'up', 'down'] as const;
+export type SynthArp = (typeof SYNTH_ARP_MODES)[number];
+export const DEFAULT_SYNTH_ARP: SynthArp = 'off';
 
 export interface SynthLine {
   waveform: SynthWaveform;
@@ -69,6 +72,7 @@ export interface SynthLine {
   attack: number;
   resonance: number;
   level: number;
+  arp: SynthArp;
   muted: boolean;
   solo: boolean;
   notes: boolean[][];
@@ -113,6 +117,7 @@ export function createSynthLine(
   resonance: number = SYNTH_DEFAULT_RESONANCE,
   level = 1,
   transpose: number = DEFAULT_SYNTH_TRANSPOSE,
+  arp: SynthArp = DEFAULT_SYNTH_ARP,
 ): SynthLine {
   return {
     waveform,
@@ -123,6 +128,7 @@ export function createSynthLine(
     attack,
     resonance,
     level,
+    arp,
     muted: false,
     solo: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
@@ -230,6 +236,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     attack: line.attack,
     resonance: line.resonance,
     level: line.level,
+    arp: line.arp,
     muted: line.muted,
     solo: line.solo,
     notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
@@ -258,6 +265,7 @@ export function clonePattern(source: Pattern): Pattern {
       attack: line.attack,
       resonance: line.resonance,
       level: line.level,
+      arp: line.arp,
       muted: line.muted,
       solo: line.solo,
       notes: line.notes.map((row) => [...row]),
@@ -290,6 +298,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     attack: source.attack,
     resonance: source.resonance,
     level: source.level,
+    arp: source.arp,
     muted: false,
     solo: false,
     notes: source.notes.map((row) => [...row]),

@@ -1,6 +1,7 @@
-import { isLineAudible, type Pattern, type StepCount, SYNTH_PITCHES, VOICES } from './pattern';
+import { isLineAudible, type Pattern, type StepCount, VOICES } from './pattern';
 import { clamp, stepDuration, swingOffset } from './scheduler';
-import { synthParamsForLine, triggerSynth, triggerVoice } from './voices';
+import { triggerLineStep } from './synth-playback';
+import { triggerVoice } from './voices';
 
 const SAMPLE_RATE = 44100;
 const START_DELAY = 0.05;
@@ -80,20 +81,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
         if (!isLineAudible(options.pattern.lines, line)) {
           continue;
         }
-        for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
-          if (line.notes[pitch]?.[step]) {
-            const midi = SYNTH_PITCHES[pitch];
-            if (midi !== undefined) {
-              triggerSynth(
-                ctx,
-                master,
-                midi + 12 * line.octave + line.transpose,
-                time,
-                synthParamsForLine(line),
-              );
-            }
-          }
-        }
+        triggerLineStep(ctx, master, line, step, time, stepDuration(options.bpm));
       }
     }
   }
