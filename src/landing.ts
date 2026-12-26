@@ -6,6 +6,14 @@ const songQuery = new URLSearchParams(window.location.search).has('song');
 if (/^#song=/.test(songHash) || songQuery) {
   window.location.replace(`./app.html${window.location.search}${songHash}`);
 } else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const hadController = navigator.serviceWorker.controller !== null;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) {
+      reloading = true;
+      window.location.reload();
+    }
+  });
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('./sw.js');
   });

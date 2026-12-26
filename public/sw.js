@@ -1,4 +1,4 @@
-const CACHE = 'groovebox-v3';
+const CACHE = 'groovebox-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -64,6 +64,15 @@ self.addEventListener('fetch', (event) => {
       if (event.request.mode === 'navigate') {
         const path = url.pathname.endsWith('/') ? 'index.html' : url.pathname.split('/').pop();
         const target = path === 'app.html' ? './app.html' : './index.html';
+        try {
+          const response = await fetch(event.request);
+          if (response.ok) {
+            await cache.put(target, response.clone());
+            return response;
+          }
+        } catch {
+          // Offline or network failure: fall through to the cached page.
+        }
         const page = await cache.match(target, { ignoreVary: true });
         if (page) {
           return page;
