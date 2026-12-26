@@ -3,6 +3,7 @@ import {
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
+  type EchoSteps,
   emptyDrumVelocity,
   emptyPattern,
   type StepCount,
@@ -25,6 +26,7 @@ interface LineSpec {
   transpose?: number;
   arp?: SynthArp;
   hits: Record<number, number[]>;
+  velocity?: Record<number, Record<number, number>>;
 }
 
 export interface DemoSong {
@@ -72,6 +74,20 @@ function makeLine(steps: number, spec: LineSpec): SynthLine {
       }
     }
   }
+  if (spec.velocity) {
+    for (const [pitchKey, stepLevels] of Object.entries(spec.velocity)) {
+      const row = line.velocity[Number(pitchKey)];
+      if (!row) {
+        continue;
+      }
+      for (const [stepKey, level] of Object.entries(stepLevels)) {
+        const step = Number(stepKey);
+        if (step >= 0 && step < steps) {
+          row[step] = level;
+        }
+      }
+    }
+  }
   return line;
 }
 
@@ -83,7 +99,24 @@ function makeSession(
   activeLine: number,
   drumSteps: Partial<Record<Voice, number[]>>,
   lineSpecs: LineSpec[],
+  drumVelocity?: Partial<Record<Voice, Record<number, number>>>,
+  echo?: { mix: number; feedback: number; steps: EchoSteps },
 ): SavedSession {
+  const drumVelocityRows = emptyDrumVelocity(steps);
+  if (drumVelocity) {
+    for (const [voice, stepLevels] of Object.entries(drumVelocity)) {
+      const row = drumVelocityRows[voice as Voice];
+      if (!row) {
+        continue;
+      }
+      for (const [stepKey, level] of Object.entries(stepLevels ?? {})) {
+        const step = Number(stepKey);
+        if (step >= 0 && step < steps) {
+          row[step] = level;
+        }
+      }
+    }
+  }
   return {
     steps,
     bpm,
@@ -92,15 +125,15 @@ function makeSession(
     activeLine,
     pattern: {
       drums: makeDrums(steps, drumSteps),
-      drumVelocity: emptyDrumVelocity(steps),
+      drumVelocity: drumVelocityRows,
       lines: lineSpecs.map((spec) => makeLine(steps, spec)),
     },
     otherPattern: emptyPattern(steps),
     activeSlot: 'a',
     chain: '',
-    echoMix: DEFAULT_ECHO_MIX,
-    echoFeedback: DEFAULT_ECHO_FEEDBACK,
-    echoSteps: DEFAULT_ECHO_STEPS,
+    echoMix: echo?.mix ?? DEFAULT_ECHO_MIX,
+    echoFeedback: echo?.feedback ?? DEFAULT_ECHO_FEEDBACK,
+    echoSteps: echo?.steps ?? DEFAULT_ECHO_STEPS,
   };
 }
 
@@ -173,6 +206,12 @@ export const DEMO_SONGS: DemoSong[] = [
             hits: { 0: [0, 16], 4: [0], 7: [0], 9: [16] },
           },
         ],
+        {
+          kick: { 0: 1, 16: 1 },
+          snare: { 4: 1, 20: 1 },
+          closedHat: { 2: 2, 6: 2, 10: 2, 14: 2, 18: 2, 22: 2, 26: 2, 30: 2 },
+        },
+        { mix: 0.32, feedback: 0.38, steps: 3 },
       ),
   },
   {
@@ -227,6 +266,11 @@ export const DEMO_SONGS: DemoSong[] = [
             },
           },
         ],
+        {
+          snare: { 4: 1, 12: 1 },
+          closedHat: { 2: 2, 6: 2, 10: 2, 14: 2 },
+        },
+        { mix: 0.18, feedback: 0.3, steps: 3 },
       ),
   },
   {
@@ -274,6 +318,11 @@ export const DEMO_SONGS: DemoSong[] = [
             hits: { 9: [4], 0: [4], 4: [4], 7: [12], 11: [12], 2: [12] },
           },
         ],
+        {
+          kick: { 0: 1, 8: 1 },
+          closedHat: { 2: 2, 6: 2, 10: 2, 14: 2 },
+        },
+        { mix: 0.28, feedback: 0.42, steps: 2 },
       ),
   },
   {
@@ -321,6 +370,11 @@ export const DEMO_SONGS: DemoSong[] = [
             hits: { 0: [0, 8], 4: [0, 8], 7: [0], 9: [8] },
           },
         ],
+        {
+          kick: { 0: 1, 8: 1 },
+          closedHat: { 1: 2, 3: 2, 5: 2, 7: 2, 9: 2, 11: 2, 13: 2, 15: 2 },
+        },
+        { mix: 0.22, feedback: 0.35, steps: 3 },
       ),
   },
 ];

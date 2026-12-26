@@ -1,0 +1,90 @@
+import { expect, test } from '@playwright/test';
+
+test('loads the app and plays Trap Night from a direct link', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('/#song=trap-night');
+  await expect(page).toHaveTitle('Groovebox');
+  await expect(page.locator('h1')).toHaveText('Groovebox');
+  await expect(page.locator('.step-count.active')).toHaveText('16');
+  await expect(page.locator('input[aria-label="Tempo in BPM"]')).toHaveValue('142');
+  await expect(page.locator('.synth-tab[data-line]')).toHaveCount(2);
+  await page.locator('.play').click();
+  await expect(page.locator('.play')).toHaveText('Stop');
+  await page.locator('.play').click();
+  expect(errors).toEqual([]);
+});
+
+test('pattern slots, chain, velocity and echo persist across reload', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('.slot-button[data-slot="b"]').click();
+  await page.locator('.step[data-voice="snare"][data-step="4"]').click();
+  await page.locator('.slot-button[data-slot="a"]').click();
+  await page.locator('select[aria-label="Velocity brush"]').selectOption('accent');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('input[aria-label="Echo mix"]').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = '40';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('input[aria-label="Song chain"]').fill('AB');
+  await page.locator('input[aria-label="Song chain"]').dispatchEvent('change');
+  await page.reload();
+  await expect(page.locator('.slot-button.active')).toHaveText('A');
+  await expect(page.locator('.step[data-voice="kick"][data-step="0"]')).toHaveClass(/accent/);
+  await expect(page.locator('input[aria-label="Echo mix"]')).toHaveValue('40');
+  await expect(page.locator('input[aria-label="Song chain"]')).toHaveValue('AB');
+  await page.locator('.slot-button[data-slot="b"]').click();
+  await expect(page.locator('.step[data-voice="snare"][data-step="4"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('keyboard navigation moves focus across the drum grid', async ({ page }) => {
+  await page.goto('/');
+  const kick0 = page.locator('.step[data-voice="kick"][data-step="0"]');
+  await kick0.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.step[data-voice="kick"][data-step="1"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.step[data-voice="snare"][data-step="1"]')).toBeFocused();
+});
+
+test('exports MIDI and WAV from the Session menu', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('details.session-menu summary').click();
+  const [midi] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.export-midi').click(),
+  ]);
+  expect(midi.suggestedFilename()).toBe('groovebox-loop.mid');
+  await page.locator('details.session-menu summary').click();
+  const [wav] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.export-wav').click(),
+  ]);
+  expect(wav.suggestedFilename()).toBe('drum-machine-loop.wav');
+});
+
+test('serves a web manifest and service worker in production', async ({ page }) => {
+  await page.goto('/');
+  const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(manifest).toBe('./manifest.webmanifest');
+  const response = await page.request.get('/manifest.webmanifest');
+  expect(response.ok()).toBe(true);
+  const sw = await page.request.get('/sw.js');
+  expect(sw.ok()).toBe(true);
+});
+
+test('works offline after the service worker installs', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Groovebox');
+  await context.setOffline(false);
+});

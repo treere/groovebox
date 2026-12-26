@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { setDrumStep, setSynthStep } from '../../src/pattern';
+import { decodeSession, encodeSession } from '../../src/share';
+import { defaultSession } from '../../src/storage';
+
+describe('share links', () => {
+  it('round-trips slots, chain, echo and velocities', () => {
+    const session = defaultSession();
+    setDrumStep(session.pattern, 'kick', 0, true, 1);
+    setSynthStep(session.pattern, 0, 0, 0, true, 2);
+    setDrumStep(session.otherPattern, 'snare', 4, true, 0);
+    session.activeSlot = 'b';
+    session.chain = 'ABA';
+    session.echoMix = 0.35;
+    session.echoFeedback = 0.4;
+    session.echoSteps = 4;
+    const decoded = decodeSession(encodeSession(session));
+    expect(decoded).not.toBeNull();
+    expect(decoded?.activeSlot).toBe('b');
+    expect(decoded?.chain).toBe('ABA');
+    expect(decoded?.echoMix).toBe(0.35);
+    expect(decoded?.echoSteps).toBe(4);
+    expect(decoded?.pattern.drumVelocity.kick[0]).toBe(1);
+    expect(decoded?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
+    expect(decoded?.otherPattern.drums.snare[4]).toBe(true);
+  });
+
+  it('decodes legacy compact payloads with defaults', () => {
+    const legacy = {
+      s: 16,
+      b: 120,
+      w: 0,
+      v: 0.8,
+      a: 0,
+      d: { kick: '1000000000000000' },
+      l: [
+        {
+          w: 'sawtooth',
+          c: 1200,
+          o: 0,
+          t: 0,
+          d: 0.25,
+          a: 0.005,
+          r: 0.7,
+          v: 1,
+          p: 'off',
+          m: 0,
+          so: 0,
+          n: Array.from({ length: 12 }, (_, p) =>
+            p === 0 ? '1000000000000000' : '0000000000000000',
+          ),
+        },
+      ],
+    };
+    const encoded = Buffer.from(JSON.stringify(legacy))
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    const decoded = decodeSession(encoded);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.pattern.drums.kick[0]).toBe(true);
+    expect(decoded?.pattern.drumVelocity.kick[0]).toBe(0);
+    expect(decoded?.echoMix).toBe(0);
+    expect(decoded?.activeSlot).toBe('a');
+  });
+
+  it('rejects malformed payloads', () => {
+    expect(decodeSession('not-base64')).toBeNull();
+    expect(decodeSession('')).toBeNull();
+  });
+});

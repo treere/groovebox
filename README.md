@@ -7,6 +7,8 @@ files, no runtime dependencies, no backend.
 **Live demo:** https://treere.github.io/groovebox/  
 **Repository:** https://github.com/treere/groovebox
 
+![Groovebox desktop](docs/screenshots/desktop.png)
+
 - 8 synthesized drum voices with a configurable step grid (8 / 16 / 32 steps)
 - Multi-line melodic synth (up to any number of lines) with arpeggiator, sound presets,
   transpose, resonance, attack/decay, per-line level, mute/solo and a tempo-synced echo
@@ -16,6 +18,8 @@ files, no runtime dependencies, no backend.
 - WAV export (1×/2×/4× loops), shareable links, JSON session import/export
 - Undo/redo (including tempo, swing, volume and step count), autosave in `localStorage`
 - Responsive, sectioned UI designed for desktop and phone
+- Installable PWA with offline cache (manifest + service worker)
+- MIDI export of the current pattern or chain (drums on channel 10, synth lines on channels 1–15)
 
 ## Quick start
 
@@ -99,6 +103,8 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **WAV loops** — 1×, 2× or 4× repetitions for export
 - **Export WAV** — renders the current loop (tempo, swing, volume, mute/solo, synth
   settings and arps included) to `drum-machine-loop.wav` (16-bit stereo, 44.1 kHz)
+- **Export MIDI** — downloads `groovebox-loop.mid` with the current pattern or chain
+  (drums on channel 10, synth lines on channels 1–15, velocities from accent/ghost)
 - **Share** — copies a link with the whole session encoded in the URL hash
 - **Export JSON** / **Import** — download or load a `drum-machine-session.json` file
 
@@ -109,6 +115,13 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 | `Space`                                  | Play / Stop (ignored inside form fields) |
 | `Ctrl/Cmd + Z`                           | Undo                                     |
 | `Ctrl/Cmd + Shift + Z` or `Ctrl/Cmd + Y` | Redo                                     |
+
+## Install as an app
+
+Groovebox ships a web app manifest and a service worker: after the first load in a
+production build you can install it from the browser (Add to Home Screen / Install app)
+and reopen it offline. The service worker caches the app shell and hashed assets; it is
+registered only in production builds.
 
 ## Demo songs
 
@@ -186,4 +199,11 @@ is moved to `openspec/changes/archive/<date>-<name>/` and committed. Current cap
 `sound-preview`, `step-velocity`, `synth-fx`, `undo-redo`, `workspace-layout`.
 
 The quality gate before every commit is `npm run check` (strict typecheck, Biome lint and
-format, production build). Browser flows are verified headlessly with Playwright/Chromium.
+format, production build). Tests live in `tests/`: Vitest unit tests cover the pattern
+model, storage migration, share links and demo songs; Playwright e2e tests cover the
+production build (direct song links, slots/chain/velocity/echo persistence, keyboard
+navigation, MIDI/WAV export and PWA assets). Run them with `npm test` (or
+`npm run test:unit` / `npm run test:e2e`).
+
+See [CHANGELOG.md](CHANGELOG.md) for the feature history and [LICENSE](LICENSE) for the
+MIT license.

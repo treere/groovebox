@@ -562,6 +562,9 @@ button {
   border-radius: 7px;
   border: 1px solid var(--line);
   background: var(--cell);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition:
     background 0.06s ease,
     box-shadow 0.06s ease,
@@ -675,7 +678,7 @@ button {
 }
 
 .step.ghost {
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
 .step.ghost.active {
@@ -688,6 +691,19 @@ button {
   background: #4a3f7a;
   border-color: #6b5fa0;
   box-shadow: none;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+.step:focus-visible {
+  position: relative;
+  z-index: 1;
 }
 
 @media (max-width: 560px) {

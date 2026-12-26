@@ -1,5 +1,6 @@
 import './style.css';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
+import { encodeMidi } from './midi';
 import {
   addSynthLine,
   clearNotes,
@@ -433,16 +434,25 @@ chainInput.maxLength = 8;
 chainInput.placeholder = 'A B A';
 chainInput.value = chain;
 chainInput.setAttribute('aria-label', 'Song chain');
+let chainEditRecorded = false;
 chainInput.addEventListener('input', () => {
+  if (!chainEditRecorded) {
+    recordHistory();
+    chainEditRecorded = true;
+  }
   chain = normalizeChain(chainInput.value);
   chainPosition = 0;
   chainStarted = false;
 });
 chainInput.addEventListener('change', () => {
+  if (!chainEditRecorded) {
+    recordHistory();
+  }
   chain = normalizeChain(chainInput.value);
   chainInput.value = chain;
   chainPosition = 0;
   chainStarted = false;
+  chainEditRecorded = false;
   persist();
 });
 const chainGroup = document.createElement('label');
@@ -611,6 +621,33 @@ exportWavButton.addEventListener('click', () => {
   void exportWav();
 });
 sessionPanel.append(exportWavButton);
+
+const exportMidiButton = document.createElement('button');
+exportMidiButton.type = 'button';
+exportMidiButton.className = 'preset export-midi';
+exportMidiButton.textContent = 'Export MIDI';
+exportMidiButton.title = 'Download the current pattern or chain as a MIDI file';
+exportMidiButton.addEventListener('click', () => {
+  sessionMenu.open = false;
+  const bytes = encodeMidi({
+    steps,
+    bpm: currentBpm(),
+    pattern: clonePattern(pattern),
+    otherPattern: clonePattern(otherPattern),
+    activeSlot,
+    chain,
+  });
+  const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'audio/midi' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'groovebox-loop.mid';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+sessionPanel.append(exportMidiButton);
 
 const shareButton = document.createElement('button');
 shareButton.type = 'button';
@@ -1016,11 +1053,19 @@ function addSynthRange(options: {
   label.textContent = options.label;
   group.append(label, input, readout);
   options.container.append(group);
+  let gestureRecorded = false;
   input.addEventListener('input', () => {
+    if (!gestureRecorded) {
+      recordHistory();
+      gestureRecorded = true;
+    }
     const value = clamp(Number(input.value), options.min, options.max);
     readout.textContent = options.format(value);
     options.apply(value);
     persist();
+  });
+  input.addEventListener('change', () => {
+    gestureRecorded = false;
   });
   return input;
 }
@@ -1135,6 +1180,7 @@ for (const option of ECHO_STEP_OPTIONS) {
 }
 echoTimeSelect.value = String(echoSteps);
 echoTimeSelect.addEventListener('change', () => {
+  recordHistory();
   const raw = Number(echoTimeSelect.value);
   echoSteps = clamp(Math.round(raw), 1, 4) as EchoSteps;
   updateEchoAudio();
@@ -1384,8 +1430,15 @@ interface PaintSession {
 
 let paintSession: PaintSession | null = null;
 let suppressNextClick = false;
+let touchHoldTimer: number | undefined;
+let touchPaintActive = false;
 
 function endPointerGesture(): void {
+  if (touchHoldTimer !== undefined) {
+    window.clearTimeout(touchHoldTimer);
+    touchHoldTimer = undefined;
+  }
+  touchPaintActive = false;
   paintSession = null;
   window.setTimeout(() => {
     suppressNextClick = false;
@@ -1394,6 +1447,83 @@ function endPointerGesture(): void {
 
 window.addEventListener('pointerup', endPointerGesture);
 window.addEventListener('pointercancel', endPointerGesture);
+window.addEventListener(
+  'pointermove',
+  (event) => {
+    if (!touchPaintActive || !paintSession) {
+      return;
+    }
+    event.preventDefault();
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const cell = target instanceof Element ? target.closest<HTMLButtonElement>('.step') : null;
+    if (!cell) {
+      return;
+    }
+    const step = Number(cell.dataset.step);
+    if (!Number.isInteger(step)) {
+      return;
+    }
+    if (cell.dataset.voice) {
+      const voice = cell.dataset.voice as Voice;
+      continuePaint(`drum:${voice}:${step}`, (mode) =>
+        setDrumCell(voice, step, mode, mode ? velocityBrush : 0),
+      );
+    } else if (cell.dataset.pitch) {
+      const pitch = Number(cell.dataset.pitch);
+      if (Number.isInteger(pitch)) {
+        continuePaint(`synth:${pitch}:${step}`, (mode) =>
+          setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
+        );
+      }
+    }
+  },
+  { passive: false },
+);
+
+function handleDrumKey(event: KeyboardEvent, voice: Voice, step: number): void {
+  const voiceIndex = VOICES.indexOf(voice);
+  let nextVoice = voiceIndex;
+  let nextStep = step;
+  if (event.key === 'ArrowLeft') {
+    nextStep = Math.max(0, step - 1);
+  } else if (event.key === 'ArrowRight') {
+    nextStep = Math.min(steps - 1, step + 1);
+  } else if (event.key === 'ArrowUp') {
+    nextVoice = Math.max(0, voiceIndex - 1);
+  } else if (event.key === 'ArrowDown') {
+    nextVoice = Math.min(VOICES.length - 1, voiceIndex + 1);
+  } else if (event.key === 'Home') {
+    nextStep = 0;
+  } else if (event.key === 'End') {
+    nextStep = steps - 1;
+  } else {
+    return;
+  }
+  event.preventDefault();
+  drumCells[nextVoice]?.[nextStep]?.focus();
+}
+
+function handleSynthKey(event: KeyboardEvent, pitch: number, step: number): void {
+  let nextPitch = pitch;
+  let nextStep = step;
+  if (event.key === 'ArrowLeft') {
+    nextStep = Math.max(0, step - 1);
+  } else if (event.key === 'ArrowRight') {
+    nextStep = Math.min(steps - 1, step + 1);
+  } else if (event.key === 'ArrowUp') {
+    nextPitch = Math.min(SYNTH_PITCHES.length - 1, pitch + 1);
+  } else if (event.key === 'ArrowDown') {
+    nextPitch = Math.max(0, pitch - 1);
+  } else if (event.key === 'Home') {
+    nextStep = 0;
+  } else if (event.key === 'End') {
+    nextStep = steps - 1;
+  } else {
+    return;
+  }
+  event.preventDefault();
+  synthCells[nextPitch]?.[nextStep]?.focus();
+}
 
 function beginPaint(key: string, mode: boolean, apply: (mode: boolean) => void): void {
   recordHistory();
@@ -1482,8 +1612,23 @@ function buildGrids(): void {
         cell.classList.add('beat');
       }
       const key = `drum:${voice}:${step}`;
+      cell.addEventListener('keydown', (event) => handleDrumKey(event, voice, step));
       cell.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'touch' || event.button !== 0) {
+        if (event.pointerType === 'touch') {
+          const current = pattern.drums[voice][step] ?? false;
+          const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
+          const targetActive = !(current && currentLevel === velocityBrush);
+          touchHoldTimer = window.setTimeout(() => {
+            touchHoldTimer = undefined;
+            touchPaintActive = true;
+            suppressNextClick = true;
+            beginPaint(key, targetActive, (mode) =>
+              setDrumCell(voice, step, mode, mode ? velocityBrush : 0),
+            );
+          }, 350);
+          return;
+        }
+        if (event.button !== 0) {
           return;
         }
         suppressNextClick = true;
@@ -1556,8 +1701,24 @@ function buildGrids(): void {
         cell.classList.add('beat');
       }
       const key = `synth:${pitch}:${step}`;
+      cell.addEventListener('keydown', (event) => handleSynthKey(event, pitch, step));
       cell.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'touch' || event.button !== 0) {
+        if (event.pointerType === 'touch') {
+          const line = currentLine();
+          const current = line.notes[pitch]?.[step] ?? false;
+          const currentLevel = line.velocity[pitch]?.[step] ?? 0;
+          const targetActive = !(current && currentLevel === velocityBrush);
+          touchHoldTimer = window.setTimeout(() => {
+            touchHoldTimer = undefined;
+            touchPaintActive = true;
+            suppressNextClick = true;
+            beginPaint(key, targetActive, (mode) =>
+              setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
+            );
+          }, 350);
+          return;
+        }
+        if (event.button !== 0) {
           return;
         }
         suppressNextClick = true;
@@ -2045,3 +2206,9 @@ chainInput.value = chain;
 updateStepCountButtons();
 buildGrids();
 requestAnimationFrame(frame);
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
