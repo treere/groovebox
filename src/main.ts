@@ -189,6 +189,26 @@ let slotPatterns: Record<SlotId, Pattern> = {
 let steps: StepCount = slotSteps[activeSlot] ?? saved?.steps ?? DEFAULT_STEPS;
 let pattern = slotPatterns[activeSlot] ?? emptyPattern(steps);
 let chain = saved?.chain ?? '';
+let copiedSlot: { pattern: Pattern; steps: StepCount; bpm: number } | null = null;
+try {
+  const rawClipboard = localStorage.getItem('groovebox/clipboard');
+  if (rawClipboard) {
+    const parsedClipboard = JSON.parse(rawClipboard) as {
+      pattern?: Pattern;
+      steps?: StepCount;
+      bpm?: number;
+    };
+    if (parsedClipboard.pattern && parsedClipboard.steps && parsedClipboard.bpm) {
+      copiedSlot = {
+        pattern: parsedClipboard.pattern,
+        steps: parsedClipboard.steps,
+        bpm: parsedClipboard.bpm,
+      };
+    }
+  }
+} catch {
+  copiedSlot = null;
+}
 let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 0;
 let volume = saved?.volume ?? MASTER_DEFAULT_VOLUME;
 let echoMix = saved?.echoMix ?? DEFAULT_ECHO_MIX;
@@ -225,6 +245,11 @@ let midiLearnArmed = false;
 let midiLearnTarget: MidiCcTarget | null = null;
 const undoStack: Snapshot[] = [];
 let redoStack: Snapshot[] = [];
+
+const savedTheme = localStorage.getItem('groovebox/theme');
+if (savedTheme === 'light') {
+  document.documentElement.dataset.theme = 'light';
+}
 
 const root = document.querySelector<HTMLDivElement>('#app');
 if (!root) {
@@ -323,6 +348,31 @@ midiLearnButton.title =
 midiLearnButton.setAttribute('aria-label', 'MIDI CC learn');
 midiLearnButton.setAttribute('aria-pressed', 'false');
 controls.append(midiLearnButton);
+
+const themeButton = document.createElement('button');
+themeButton.type = 'button';
+themeButton.className = 'history-button theme-button';
+themeButton.textContent = 'Theme';
+themeButton.title = 'Toggle light/dark theme';
+themeButton.setAttribute('aria-label', 'Toggle theme');
+controls.append(themeButton);
+themeButton.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  if (next === 'light') {
+    document.documentElement.dataset.theme = 'light';
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
+  localStorage.setItem('groovebox/theme', next);
+});
+
+const shortcutsButton = document.createElement('button');
+shortcutsButton.type = 'button';
+shortcutsButton.className = 'history-button shortcuts-button';
+shortcutsButton.textContent = '?';
+shortcutsButton.title = 'Keyboard shortcuts';
+shortcutsButton.setAttribute('aria-label', 'Keyboard shortcuts');
+controls.append(shortcutsButton);
 
 function makeControl(
   labelText: string,
@@ -1227,6 +1277,158 @@ importInput.addEventListener('change', () => {
 });
 sessionPanel.append(importButton);
 
+const copySlotButton = document.createElement('button');
+copySlotButton.type = 'button';
+copySlotButton.className = 'preset copy-slot';
+copySlotButton.textContent = 'Copy slot';
+copySlotButton.title = 'Copy the active slot (pattern, steps, BPM)';
+copySlotButton.addEventListener('click', () => {
+  sessionMenu.open = false;
+  copiedSlot = { pattern: clonePattern(pattern), steps, bpm: currentBpm() };
+  localStorage.setItem('groovebox/clipboard', JSON.stringify(copiedSlot));
+  copySlotButton.textContent = 'Copied ✓';
+  window.setTimeout(() => {
+    copySlotButton.textContent = 'Copy slot';
+  }, 1200);
+});
+sessionPanel.append(copySlotButton);
+
+const pasteSlotButton = document.createElement('button');
+pasteSlotButton.type = 'button';
+pasteSlotButton.className = 'preset paste-slot';
+pasteSlotButton.textContent = 'Paste slot';
+pasteSlotButton.title = 'Paste the copied slot into the active slot';
+pasteSlotButton.addEventListener('click', () => {
+  sessionMenu.open = false;
+  if (!copiedSlot) {
+    return;
+  }
+  recordHistory();
+  pattern = clonePattern(copiedSlot.pattern);
+  steps = copiedSlot.steps;
+  slotPatterns[activeSlot] = pattern;
+  slotSteps[activeSlot] = steps;
+  slotBpm[activeSlot] = copiedSlot.bpm;
+  bpmInput.value = String(copiedSlot.bpm);
+  bpmNumber.value = String(copiedSlot.bpm);
+  bpmReadout.textContent = `${copiedSlot.bpm} BPM`;
+  audio?.scheduler.setSteps(steps);
+  audio?.scheduler.setBpm(copiedSlot.bpm);
+  updateEchoAudio();
+  applySlotChanges();
+  updateHistoryButtons();
+});
+sessionPanel.append(pasteSlotButton);
+
+const libraryRow = document.createElement('div');
+libraryRow.className = 'library-row';
+const libraryNameInput = document.createElement('input');
+libraryNameInput.type = 'text';
+libraryNameInput.className = 'library-name';
+libraryNameInput.placeholder = 'Session name';
+libraryNameInput.setAttribute('aria-label', 'Library name');
+const librarySaveButton = document.createElement('button');
+librarySaveButton.type = 'button';
+librarySaveButton.className = 'preset library-save';
+librarySaveButton.textContent = 'Save';
+const librarySelect = document.createElement('select');
+librarySelect.setAttribute('aria-label', 'Saved sessions');
+const libraryDeleteButton = document.createElement('button');
+libraryDeleteButton.type = 'button';
+libraryDeleteButton.className = 'preset library-delete';
+libraryDeleteButton.textContent = 'Delete';
+libraryRow.append(libraryNameInput, librarySaveButton, librarySelect, libraryDeleteButton);
+sessionPanel.append(libraryRow);
+
+interface LibraryEntry {
+  name: string;
+  data: string;
+}
+
+function readLibrary(): LibraryEntry[] {
+  try {
+    const raw = localStorage.getItem('groovebox/library');
+    if (!raw) {
+      return [];
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.filter(
+      (entry): entry is LibraryEntry =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        typeof (entry as LibraryEntry).name === 'string' &&
+        typeof (entry as LibraryEntry).data === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeLibrary(entries: LibraryEntry[]): void {
+  localStorage.setItem('groovebox/library', JSON.stringify(entries));
+}
+
+function renderLibrary(): void {
+  const entries = readLibrary();
+  librarySelect.replaceChildren();
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = entries.length > 0 ? 'Library…' : 'Library (empty)';
+  librarySelect.append(placeholder);
+  for (const entry of entries) {
+    const option = document.createElement('option');
+    option.value = entry.name;
+    option.textContent = entry.name;
+    librarySelect.append(option);
+  }
+  librarySelect.value = '';
+}
+
+librarySaveButton.addEventListener('click', () => {
+  const name = libraryNameInput.value.trim() || `Session ${new Date().toLocaleString()}`;
+  const entries = readLibrary().filter((entry) => entry.name !== name);
+  entries.unshift({ name, data: serializeSession(currentSession()) });
+  writeLibrary(entries);
+  libraryNameInput.value = '';
+  renderLibrary();
+  librarySelect.value = name;
+});
+
+librarySelect.addEventListener('change', () => {
+  const name = librarySelect.value;
+  if (!name) {
+    return;
+  }
+  const entry = readLibrary().find((item) => item.name === name);
+  if (!entry) {
+    return;
+  }
+  try {
+    const parsed = parseSession(JSON.parse(entry.data));
+    if (parsed) {
+      recordHistory();
+      applySession(parsed, false);
+      updateHistoryButtons();
+    }
+  } catch {
+    // Ignore corrupt library entries.
+  }
+});
+
+libraryDeleteButton.addEventListener('click', () => {
+  const name = librarySelect.value;
+  if (!name) {
+    return;
+  }
+  writeLibrary(readLibrary().filter((entry) => entry.name !== name));
+  renderLibrary();
+});
+
+renderLibrary();
+
 const topRow = document.createElement('div');
 topRow.className = 'top-row';
 const transportGroup = document.createElement('div');
@@ -1239,6 +1441,8 @@ transportGroup.append(
   recordButton,
   midiButton,
   midiLearnButton,
+  themeButton,
+  shortcutsButton,
 );
 topRow.append(title, transportGroup, sessionMenu);
 
@@ -3099,6 +3303,15 @@ window.addEventListener('keydown', (event) => {
     redo();
     return;
   }
+  if (event.key === '?') {
+    event.preventDefault();
+    shortcutsOverlay.hidden = !shortcutsOverlay.hidden;
+    return;
+  }
+  if (event.key === 'Escape') {
+    shortcutsOverlay.hidden = true;
+    return;
+  }
   const padVoice = drumVoiceForKeyboardKey(event.code);
   if (padVoice) {
     event.preventDefault();
@@ -3156,6 +3369,52 @@ chainInput.value = chain;
 updateStepCountButtons();
 buildGrids();
 requestAnimationFrame(frame);
+
+const shortcutsOverlay = document.createElement('div');
+shortcutsOverlay.className = 'shortcuts-overlay';
+shortcutsOverlay.hidden = true;
+const shortcutsCard = document.createElement('div');
+shortcutsCard.className = 'shortcuts-card';
+const shortcutsTitle = document.createElement('h2');
+shortcutsTitle.textContent = 'Keyboard shortcuts';
+const shortcutsList = document.createElement('ul');
+const SHORTCUTS: [string, string][] = [
+  ['Space', 'Play / stop'],
+  ['1 – 8', 'Trigger drum voices'],
+  ['Ctrl/Cmd + Z', 'Undo'],
+  ['Ctrl/Cmd + Shift + Z / Y', 'Redo'],
+  ['Arrow keys', 'Move focus in the grids'],
+  ['Home / End', 'First / last step'],
+  ['?', 'Toggle this help'],
+  ['Esc', 'Close this help'],
+];
+for (const [key, action] of SHORTCUTS) {
+  const item = document.createElement('li');
+  const keyLabel = document.createElement('kbd');
+  keyLabel.textContent = key;
+  const actionLabel = document.createElement('span');
+  actionLabel.textContent = action;
+  item.append(keyLabel, actionLabel);
+  shortcutsList.append(item);
+}
+const shortcutsClose = document.createElement('button');
+shortcutsClose.type = 'button';
+shortcutsClose.className = 'preset shortcuts-close';
+shortcutsClose.textContent = 'Close';
+shortcutsClose.addEventListener('click', () => {
+  shortcutsOverlay.hidden = true;
+});
+shortcutsCard.append(shortcutsTitle, shortcutsList, shortcutsClose);
+shortcutsOverlay.append(shortcutsCard);
+shortcutsOverlay.addEventListener('click', (event) => {
+  if (event.target === shortcutsOverlay) {
+    shortcutsOverlay.hidden = true;
+  }
+});
+document.body.append(shortcutsOverlay);
+shortcutsButton.addEventListener('click', () => {
+  shortcutsOverlay.hidden = !shortcutsOverlay.hidden;
+});
 
 const offlinePill = document.createElement('div');
 offlinePill.className = 'offline-pill';

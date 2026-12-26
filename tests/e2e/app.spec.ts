@@ -286,3 +286,38 @@ test('old #song links redirect from the landing page to the app', async ({ page 
   await expect(page).toHaveURL(/app\.html#song=trap-night/);
   await expect(page.locator('h1')).toHaveText('Groovebox');
 });
+
+test('copy/paste slot, session library, shortcuts overlay and light theme', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('details.session-menu summary').click();
+  await page.locator('.copy-slot').click();
+  await page.locator('.slot-button[data-slot="b"]').click();
+  await page.locator('details.session-menu summary').click();
+  await page.locator('.paste-slot').click();
+  await expect(page.locator('.step[data-voice="kick"][data-step="0"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.locator('details.session-menu summary').click();
+  await page.locator('input[aria-label="Library name"]').fill('Test session');
+  await page.locator('.library-save').click();
+  await expect(page.locator('select[aria-label="Saved sessions"] option')).toContainText([
+    'Library…',
+    'Test session',
+  ]);
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('select[aria-label="Saved sessions"]').selectOption('Test session');
+  await expect(page.locator('.step[data-voice="kick"][data-step="0"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('?');
+  await expect(page.locator('.shortcuts-overlay')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.shortcuts-overlay')).toBeHidden();
+  await page.locator('button[aria-label="Toggle theme"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});

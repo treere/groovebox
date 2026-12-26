@@ -1059,3 +1059,140 @@ input::placeholder {
   font-size: 0.64rem;
   text-align: right;
 }
+
+.library-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.library-name {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.library-row select {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.shortcuts-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(5, 5, 10, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.shortcuts-overlay[hidden] {
+  display: none;
+}
+
+.shortcuts-card {
+  width: min(420px, 100%);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.shortcuts-card h2 {
+  margin-bottom: 12px;
+}
+
+.shortcuts-card ul {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.shortcuts-card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.shortcuts-card kbd {
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f2f8;
+  --panel: #ffffff;
+  --cell: #e8e8f2;
+  --cell-hover: #dcdce9;
+  --beat: #d7d7e8;
+  --line: #c7c7d8;
+  --text: #1b1b28;
+  --muted: #5f5f78;
+  --accent: #e04464;
+  --accent-2: #5b3fe0;
+  --playhead: #1b1b28;
+}
+
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(circle at 15% 0%, rgba(91, 63, 224, 0.1), transparent 45%),
+    radial-gradient(circle at 90% 10%, rgba(224, 68, 100, 0.08), transparent 40%), var(--bg);
+}
+
+:root[data-theme="light"] .shell {
+  box-shadow: 0 18px 44px rgba(30, 30, 60, 0.14);
+}
+
+:root[data-theme="light"] .menu-panel,
+:root[data-theme="light"] .shortcuts-card {
+  background: #ffffff;
+}
+
+:root[data-theme="light"] .synth-step {
+  background: #e2e2ef;
+}
+
+:root[data-theme="light"] .synth-step.beat {
+  background: #d0d0e4;
+}
+
+:root[data-theme="light"] .step.ghost.active {
+  background: #f3b8c6;
+  border-color: #d98aa0;
+}
+
+:root[data-theme="light"] .synth-step.ghost.active {
+  background: #c9bdf5;
+  border-color: #9d8ad9;
+}
+
+:root[data-theme="light"] .top-row {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+:root[data-theme="light"] .play {
+  color: #fff;
+}
