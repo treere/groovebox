@@ -106,6 +106,8 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   Chain chips under the Chain input are clickable to remove a step.
 - **Drum pads**: keys `1`–`8` trigger kick, snare, clap, closed hat, open hat, tom, rim and
   cowbell with the current velocity brush (recorded while Rec + play are armed).
+- **Mobile**: sticky one-row transport (horizontally scrollable), 40 px step cells, 40–44 px
+  controls, compact toolbar and swipe hints above/below each horizontally scrollable grid.
 - **Chain**: type letters A–D (spaces ignored, max 8). With a chain set, playback plays
   each slot in order with its own steps/BPM, advancing at every loop boundary and
   updating the visible slot; WAV/MIDI/stems export renders the chain. Empty chain loops

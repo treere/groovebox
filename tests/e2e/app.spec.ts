@@ -211,3 +211,28 @@ test('visual regression: slot bar layout is stable', async ({ page }) => {
     maxDiffPixelRatio: 0.02,
   });
 });
+
+test('mobile layout: sticky compact transport, 40px steps and scroll hint', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const metrics = await page.evaluate(() => {
+    const top = document.querySelector('.top-row')?.getBoundingClientRect();
+    const step = document.querySelector('.step')?.getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      topHeight: top?.height ?? 0,
+      stepWidth: step?.width ?? 0,
+      hintVisible: getComputedStyle(document.querySelector('.scroll-hint') as Element).display,
+    };
+  });
+  expect(metrics.overflow).toBe(0);
+  expect(metrics.topHeight).toBeLessThanOrEqual(70);
+  expect(metrics.stepWidth).toBeGreaterThanOrEqual(40);
+  expect(metrics.hintVisible).not.toBe('none');
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await page.waitForTimeout(100);
+  const stickyTop = await page.evaluate(() =>
+    Math.round(document.querySelector('.top-row')?.getBoundingClientRect().top ?? -999),
+  );
+  expect(stickyTop).toBe(0);
+});

@@ -58,6 +58,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
+  margin-bottom: 12px;
 }
 
 .top-row h1 {
@@ -858,4 +859,158 @@ summary:focus-visible {
   border-color: #9d7bff;
   background: rgba(157, 123, 255, 0.18);
   color: #e6ddff;
+}
+
+.scroll-hint {
+  display: none;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border: 1px solid rgba(124, 92, 255, 0.35);
+  border-radius: 7px;
+  background: rgba(124, 92, 255, 0.12);
+  color: #e6ddff;
+  font-size: 0.7rem;
+  letter-spacing: 0.01em;
+}
+
+input::placeholder {
+  color: #8f8fae;
+  opacity: 1;
+}
+
+@media (max-width: 700px) {
+  .scroll-hint {
+    display: block;
+  }
+
+  .controls {
+    gap: 8px;
+  }
+
+  .play {
+    min-width: 78px;
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .history-button,
+  .preset,
+  .bpm-number,
+  .chain-input,
+  .menu-toggle,
+  .synth-tab,
+  .slot-button,
+  .step-count,
+  .control select {
+    min-height: 40px;
+  }
+
+  .history-button {
+    min-height: 38px;
+    padding: 7px 9px;
+    font-size: 0.73rem;
+    white-space: nowrap;
+  }
+
+  html {
+    scroll-padding-top: 72px;
+  }
+
+  .section {
+    scroll-margin-top: 72px;
+  }
+
+  .top-row {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    align-items: center;
+    margin: 0 -4px 6px;
+    padding: 6px 4px;
+    background: rgba(22, 22, 31, 0.97);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    scrollbar-width: none;
+    gap: 8px;
+  }
+
+  .top-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .top-row h1 {
+    flex: 0 0 auto;
+    font-size: 1rem;
+  }
+
+  .transport-group {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .session-menu {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+
+  .toolbar {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .toolbar-group {
+    gap: 6px 8px;
+    width: 100%;
+  }
+
+  .control {
+    gap: 3px;
+  }
+
+  .control-label {
+    color: #b6b6cf;
+    font-size: 0.6rem;
+  }
+
+  .control input[type="range"] {
+    width: 92px;
+  }
+
+  .control output {
+    font-size: 0.68rem;
+  }
+
+  .step-number {
+    color: #b6b6cf;
+    font-size: 0.66rem;
+  }
+
+  .grid {
+    min-width: 760px;
+    gap: 4px;
+  }
+
+  .step {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 8px;
+  }
+
+  .synth-step {
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .grid-scroll {
+    padding-bottom: 8px;
+  }
+
+  .chain-input {
+    width: 150px;
+  }
 }

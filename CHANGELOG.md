@@ -15,6 +15,7 @@
 - Per-line delay send and per-voice drum pan (storage v12).
 - Coverage thresholds in CI, MIDI clock output (start/clock/stop), release workflow on tags, README demo GIF.
 - MIDI CC learn (volume/cutoff/resonance), visual regression baseline, Dependabot updates merged.
+- Mobile polish: sticky compact transport, larger touch targets, grid swipe hints, compact toolbar.
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
 - WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
   autosave (storage v12).

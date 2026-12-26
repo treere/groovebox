@@ -1109,7 +1109,8 @@ structureGroup.append(stepsGroup, slotGroup, chainGroup, velocityGroup, songGrou
 toolbar.append(timingGroup, structureGroup);
 
 header.innerHTML = '';
-header.append(topRow, toolbar);
+header.append(toolbar);
+shell.insertBefore(topRow, header);
 
 const body = document.createElement('main');
 shell.append(body);
@@ -1132,6 +1133,10 @@ drumSection.header.append(drumTools);
 const drumScroll = document.createElement('div');
 drumScroll.className = 'grid-scroll';
 drumSection.section.append(drumScroll);
+const drumScrollHint = document.createElement('div');
+drumScrollHint.className = 'scroll-hint';
+drumScrollHint.textContent = 'Swipe the grid sideways to see all steps →';
+drumSection.section.append(drumScrollHint);
 const drumGrid = document.createElement('div');
 drumGrid.className = 'grid';
 drumScroll.append(drumGrid);
@@ -1594,6 +1599,10 @@ const reverbSizeInput = addSynthRange({
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll';
 synthSection.section.append(synthScroll);
+const synthScrollHint = document.createElement('div');
+synthScrollHint.className = 'scroll-hint';
+synthScrollHint.textContent = 'Swipe the notes sideways to see all steps →';
+synthSection.section.append(synthScrollHint);
 const synthGrid = document.createElement('div');
 synthGrid.className = 'grid synth-grid';
 synthScroll.append(synthGrid);
