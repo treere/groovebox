@@ -1,0 +1,16 @@
+name: Bug report
+description: Something is broken or sounds wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Steps, expected vs actual, browser/OS.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Pattern JSON or share link, demo song, sequence of clicks.

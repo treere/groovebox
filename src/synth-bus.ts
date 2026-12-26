@@ -57,3 +57,18 @@ export function createSynthBus(
   reverbConvolver.connect(reverbWet).connect(master);
   return { synthBus, echoDelay, echoWet, echoFeedback, reverbConvolver, reverbWet };
 }
+
+export function connectMasterLimiter(
+  ctx: BaseAudioContext,
+  master: GainNode,
+): DynamicsCompressorNode {
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6;
+  limiter.knee.value = 6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.15;
+  master.connect(limiter);
+  limiter.connect(ctx.destination);
+  return limiter;
+}

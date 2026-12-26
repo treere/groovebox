@@ -1,4 +1,4 @@
-import { SYNTH_PITCHES, type VelocityLevel, type Voice } from './pattern';
+import { SYNTH_PITCHES, type VelocityLevel, VOICES, type Voice } from './pattern';
 
 export const MIDI_DRUM_MAP: Record<number, Voice> = {
   36: 'kick',
@@ -33,4 +33,13 @@ export function velocityLevelForMidi(velocity: number): VelocityLevel {
     return 2;
   }
   return 0;
+}
+
+export function drumVoiceForKeyboardKey(code: string): Voice | null {
+  const match = /^Digit([1-8])$/.exec(code);
+  if (!match) {
+    return null;
+  }
+  const index = Number(match[1]) - 1;
+  return VOICES[index] ?? null;
 }

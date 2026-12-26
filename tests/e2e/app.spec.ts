@@ -176,3 +176,22 @@ test('record and MIDI buttons are present and record toggles playback', async ({
   await page.locator('.play').click();
   await expect(record).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('chain chips remove steps and duplicate slot copies the pattern', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  const chain = page.locator('input[aria-label="Song chain"]');
+  await chain.fill('AC');
+  await chain.dispatchEvent('change');
+  await expect(page.locator('.chain-chip')).toHaveCount(2);
+  await page.locator('.chain-chip').first().click();
+  await expect(chain).toHaveValue('C');
+  await expect(page.locator('.chain-chip')).toHaveCount(1);
+  await page.locator('details.session-menu summary').click();
+  await page.locator('.duplicate-slot').click();
+  await expect(page.locator('.slot-button.active')).toHaveText('B');
+  await expect(page.locator('.step[data-voice="kick"][data-step="0"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});

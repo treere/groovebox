@@ -814,3 +814,42 @@ summary:focus-visible {
   background: rgba(76, 201, 240, 0.16);
   color: #c8f4ff;
 }
+
+.chain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.chain-chip {
+  min-width: 26px;
+  padding: 4px 7px;
+  border: 1px solid rgba(124, 92, 255, 0.55);
+  border-radius: 6px;
+  background: rgba(124, 92, 255, 0.16);
+  color: #e6ddff;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chain-chip:hover {
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.offline-pill {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 30;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  border-radius: 999px;
+  background: rgba(20, 20, 30, 0.92);
+  color: #ffe8a3;
+  font-size: 0.72rem;
+  pointer-events: none;
+}

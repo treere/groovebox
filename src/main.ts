@@ -2,7 +2,12 @@ import './style.css';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { encodeMidi } from './midi';
-import { drumVoiceForMidiNote, synthPitchForMidiNote, velocityLevelForMidi } from './midi-input';
+import {
+  drumVoiceForKeyboardKey,
+  drumVoiceForMidiNote,
+  synthPitchForMidiNote,
+  velocityLevelForMidi,
+} from './midi-input';
 import {
   addSynthLine,
   clearNotes,
@@ -72,7 +77,7 @@ import {
   saveSession,
   serializeSession,
 } from './storage';
-import { createSynthBus } from './synth-bus';
+import { connectMasterLimiter, createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import { makeParamPanel } from './ui';
@@ -528,6 +533,7 @@ chainInput.addEventListener('input', () => {
   chain = normalizeChain(chainInput.value);
   chainPosition = 0;
   chainStarted = false;
+  renderChainChips();
 });
 chainInput.addEventListener('change', () => {
   if (!chainEditRecorded) {
@@ -540,12 +546,41 @@ chainInput.addEventListener('change', () => {
   chainEditRecorded = false;
   persist();
 });
-const chainGroup = document.createElement('label');
+const chainGroup = document.createElement('div');
 chainGroup.className = 'control';
 const chainLabel = document.createElement('span');
 chainLabel.className = 'control-label';
 chainLabel.textContent = 'Chain';
 chainGroup.append(chainLabel, chainInput);
+
+const chainChips = document.createElement('div');
+chainChips.className = 'chain-chips';
+chainChips.setAttribute('aria-label', 'Song chain steps');
+chainGroup.append(chainChips);
+
+function renderChainChips(): void {
+  chainChips.replaceChildren();
+  for (let index = 0; index < chain.length; index++) {
+    const letter = chain[index] ?? '';
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chain-chip';
+    chip.textContent = letter;
+    chip.title = `Remove ${letter} from chain`;
+    chip.setAttribute('aria-label', `Remove slot ${letter} from chain`);
+    chip.addEventListener('click', () => {
+      recordHistory();
+      chain = `${chain.slice(0, index)}${chain.slice(index + 1)}`;
+      chainInput.value = chain;
+      chainPosition = 0;
+      chainStarted = false;
+      renderChainChips();
+      persist();
+      updateHistoryButtons();
+    });
+    chainChips.append(chip);
+  }
+}
 
 const velocitySelect = document.createElement('select');
 velocitySelect.setAttribute('aria-label', 'Velocity brush');
@@ -878,6 +913,27 @@ exportStemsButton.addEventListener('click', () => {
   })();
 });
 sessionPanel.append(exportStemsButton);
+
+const duplicateSlotButton = document.createElement('button');
+duplicateSlotButton.type = 'button';
+duplicateSlotButton.className = 'preset duplicate-slot';
+duplicateSlotButton.textContent = 'Duplicate slot';
+duplicateSlotButton.title = 'Copy the active slot into the next slot (A→B→C→D→A)';
+duplicateSlotButton.addEventListener('click', () => {
+  sessionMenu.open = false;
+  recordHistory();
+  const index = SLOT_IDS.indexOf(activeSlot);
+  const nextSlot = SLOT_IDS[(index + 1) % SLOT_IDS.length] ?? 'a';
+  slotPatterns[activeSlot] = pattern;
+  slotSteps[activeSlot] = steps;
+  slotBpm[activeSlot] = currentBpm();
+  slotPatterns[nextSlot] = clonePattern(pattern);
+  slotSteps[nextSlot] = steps;
+  slotBpm[nextSlot] = currentBpm();
+  switchSlotState(nextSlot, false);
+  updateHistoryButtons();
+});
+sessionPanel.append(duplicateSlotButton);
 
 const shareButton = document.createElement('button');
 shareButton.type = 'button';
@@ -2497,7 +2553,7 @@ async function ensureAudio(): Promise<AudioState> {
     const ctx = new AudioContext();
     const master = ctx.createGain();
     master.gain.value = volume;
-    master.connect(ctx.destination);
+    connectMasterLimiter(ctx, master);
     const graph = createSynthBus(ctx, master, {
       bpm: currentBpm(),
       echoMix,
@@ -2625,6 +2681,17 @@ window.addEventListener('keydown', (event) => {
     redo();
     return;
   }
+  const padVoice = drumVoiceForKeyboardKey(event.code);
+  if (padVoice) {
+    event.preventDefault();
+    const step = audio?.scheduler.playheadStep(audio.ctx.currentTime) ?? 0;
+    if (recording && playing) {
+      recordDrumHit(padVoice, step % steps, velocityBrush);
+    } else {
+      previewDrum(padVoice, velocityBrush);
+    }
+    return;
+  }
   if (event.code !== 'Space' && event.key !== ' ') {
     return;
   }
@@ -2670,6 +2737,18 @@ chainInput.value = chain;
 updateStepCountButtons();
 buildGrids();
 requestAnimationFrame(frame);
+
+const offlinePill = document.createElement('div');
+offlinePill.className = 'offline-pill';
+offlinePill.textContent = 'Offline — changes are saved locally';
+offlinePill.hidden = navigator.onLine;
+document.body.append(offlinePill);
+window.addEventListener('offline', () => {
+  offlinePill.hidden = false;
+});
+window.addEventListener('online', () => {
+  offlinePill.hidden = true;
+});
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

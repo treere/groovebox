@@ -10,7 +10,7 @@ import {
   velocityGain,
 } from './pattern';
 import { clamp, stepDuration, swingOffset } from './scheduler';
-import { createSynthBus } from './synth-bus';
+import { connectMasterLimiter, createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { triggerVoice } from './voices';
 
@@ -115,7 +115,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE);
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
-  master.connect(ctx.destination);
+  connectMasterLimiter(ctx, master);
   const { synthBus } = createSynthBus(ctx, master, {
     bpm: options.bpm,
     echoMix: options.echoMix,

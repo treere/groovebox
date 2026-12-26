@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextDrumFocus, nextSynthFocus } from '../../src/grid-nav';
 import {
+  drumVoiceForKeyboardKey,
   drumVoiceForMidiNote,
   synthPitchForMidiNote,
   velocityLevelForMidi,
@@ -21,6 +22,13 @@ describe('midi input mapping', () => {
     expect(synthPitchForMidiNote(62, 0, 2)).toBe(0);
     expect(synthPitchForMidiNote(72, 1, 0)).toBe(0);
     expect(synthPitchForMidiNote(30, 0, 0)).toBeNull();
+  });
+
+  it('maps keyboard digit pads to voices', () => {
+    expect(drumVoiceForKeyboardKey('Digit1')).toBe('kick');
+    expect(drumVoiceForKeyboardKey('Digit8')).toBe('cowbell');
+    expect(drumVoiceForKeyboardKey('Digit9')).toBeNull();
+    expect(drumVoiceForKeyboardKey('KeyQ')).toBeNull();
   });
 
   it('computes keyboard grid focus moves', () => {

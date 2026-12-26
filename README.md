@@ -24,6 +24,7 @@ files, no runtime dependencies, no backend.
 - MIDI export of the current pattern or chain (drums on channel 10, synth lines on channels 1–15)
 - Drum mix per voice (mute, solo, volume) and ZIP stems export (one WAV per drum voice and synth line)
 - Web MIDI input (GM drum notes and synth notes on the active line) with Record into the pattern
+- Computer-keyboard drum pads (1–8), clickable chain chips, duplicate slot, master limiter and an offline indicator
 
 ## Quick start
 
@@ -98,6 +99,10 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 
 - **Pattern A/B/C/D**: each slot keeps its own drums, synth lines, levels, velocities,
   step count and BPM. Switching slots is undoable and restores that slot's grid and tempo.
+  **Duplicate slot** in the Session menu copies the active slot to the next slot (A→B→C→D→A).
+  Chain chips under the Chain input are clickable to remove a step.
+- **Drum pads**: keys `1`–`8` trigger kick, snare, clap, closed hat, open hat, tom, rim and
+  cowbell with the current velocity brush (recorded while Rec + play are armed).
 - **Chain**: type letters A–D (spaces ignored, max 8). With a chain set, playback plays
   each slot in order with its own steps/BPM, advancing at every loop boundary and
   updating the visible slot; WAV/MIDI/stems export renders the chain. Empty chain loops
