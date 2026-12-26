@@ -8,7 +8,9 @@ import {
   emptyPattern,
   isLineAudible,
   MAX_SYNTH_OCTAVE,
+  MAX_SYNTH_TRANSPOSE,
   MIN_SYNTH_OCTAVE,
+  MIN_SYNTH_TRANSPOSE,
   type Pattern,
   PRESETS,
   presetDrums,
@@ -45,13 +47,20 @@ import {
 } from './storage';
 import {
   MASTER_DEFAULT_VOLUME,
+  SYNTH_DEFAULT_ATTACK,
   SYNTH_DEFAULT_CUTOFF,
   SYNTH_DEFAULT_DECAY,
+  SYNTH_DEFAULT_RESONANCE,
+  SYNTH_MAX_ATTACK,
   SYNTH_MAX_CUTOFF,
   SYNTH_MAX_DECAY,
+  SYNTH_MAX_RESONANCE,
+  SYNTH_MIN_ATTACK,
   SYNTH_MIN_CUTOFF,
   SYNTH_MIN_DECAY,
+  SYNTH_MIN_RESONANCE,
   type SynthWaveform,
+  synthParamsForLine,
   triggerClick,
   triggerSynth,
   triggerVoice,
@@ -645,6 +654,54 @@ octaveSelect.addEventListener('change', () => {
   persist();
 });
 
+const transposeInput = document.createElement('input');
+transposeInput.type = 'number';
+transposeInput.min = String(MIN_SYNTH_TRANSPOSE);
+transposeInput.max = String(MAX_SYNTH_TRANSPOSE);
+transposeInput.step = '1';
+transposeInput.value = '0';
+transposeInput.className = 'bpm-number synth-number';
+transposeInput.setAttribute('aria-label', 'Synth transpose');
+const transposeReadout = document.createElement('output');
+transposeReadout.textContent = '0 st';
+const transposeGroup = document.createElement('label');
+transposeGroup.className = 'control';
+const transposeLabel = document.createElement('span');
+transposeLabel.className = 'control-label';
+transposeLabel.textContent = 'Transpose';
+transposeGroup.append(transposeLabel, transposeInput, transposeReadout);
+synthControls.append(transposeGroup);
+
+function applyTranspose(value: number): void {
+  const clamped = clamp(Math.round(value), MIN_SYNTH_TRANSPOSE, MAX_SYNTH_TRANSPOSE);
+  currentLine().transpose = clamped;
+  transposeInput.value = String(clamped);
+  transposeReadout.textContent = `${clamped > 0 ? '+' : ''}${clamped} st`;
+  buildGrids();
+  persist();
+}
+
+transposeInput.addEventListener('input', () => {
+  if (transposeInput.value.trim() === '') {
+    return;
+  }
+  const raw = Number(transposeInput.value);
+  if (
+    !Number.isFinite(raw) ||
+    !Number.isInteger(raw) ||
+    raw < MIN_SYNTH_TRANSPOSE ||
+    raw > MAX_SYNTH_TRANSPOSE
+  ) {
+    return;
+  }
+  applyTranspose(raw);
+});
+
+transposeInput.addEventListener('change', () => {
+  const raw = Number(transposeInput.value);
+  applyTranspose(Number.isFinite(raw) ? raw : 0);
+});
+
 const decayInput = document.createElement('input');
 decayInput.type = 'range';
 decayInput.min = String(SYNTH_MIN_DECAY * 1000);
@@ -669,6 +726,85 @@ decayInput.addEventListener('input', () => {
   persist();
 });
 
+function addSynthRange(options: {
+  label: string;
+  aria: string;
+  className: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  format: (value: number) => string;
+  apply: (value: number) => void;
+}): HTMLInputElement {
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.min = String(options.min);
+  input.max = String(options.max);
+  input.step = String(options.step);
+  input.value = String(options.value);
+  input.setAttribute('aria-label', options.aria);
+  const readout = document.createElement('output');
+  readout.className = options.className;
+  readout.textContent = options.format(options.value);
+  const group = document.createElement('label');
+  group.className = 'control';
+  const label = document.createElement('span');
+  label.className = 'control-label';
+  label.textContent = options.label;
+  group.append(label, input, readout);
+  synthControls.append(group);
+  input.addEventListener('input', () => {
+    const value = clamp(Number(input.value), options.min, options.max);
+    readout.textContent = options.format(value);
+    options.apply(value);
+    persist();
+  });
+  return input;
+}
+
+const resonanceInput = addSynthRange({
+  label: 'Resonance',
+  aria: 'Synth resonance',
+  className: 'out-resonance',
+  min: SYNTH_MIN_RESONANCE,
+  max: SYNTH_MAX_RESONANCE,
+  step: 0.1,
+  value: SYNTH_DEFAULT_RESONANCE,
+  format: (value) => value.toFixed(1),
+  apply: (value) => {
+    currentLine().resonance = value;
+  },
+});
+
+const attackInput = addSynthRange({
+  label: 'Attack',
+  aria: 'Synth attack',
+  className: 'out-attack',
+  min: SYNTH_MIN_ATTACK * 1000,
+  max: SYNTH_MAX_ATTACK * 1000,
+  step: 1,
+  value: Math.round(SYNTH_DEFAULT_ATTACK * 1000),
+  format: (value) => `${Math.round(value)} ms`,
+  apply: (value) => {
+    currentLine().attack = value / 1000;
+  },
+});
+
+const levelInput = addSynthRange({
+  label: 'Level',
+  aria: 'Synth level',
+  className: 'out-level',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: 100,
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    currentLine().level = value / 100;
+  },
+});
+
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll';
 synthSection.section.append(synthScroll);
@@ -690,8 +826,25 @@ function syncSynthControls(): void {
   cutoffInput.value = String(line.cutoff);
   cutoffReadout.textContent = `${Math.round(line.cutoff)} Hz`;
   octaveSelect.value = String(line.octave);
+  transposeInput.value = String(line.transpose);
+  transposeReadout.textContent = `${line.transpose > 0 ? '+' : ''}${line.transpose} st`;
   decayInput.value = String(Math.round(line.decay * 1000));
   decayReadout.textContent = `${line.decay.toFixed(2)} s`;
+  resonanceInput.value = String(line.resonance);
+  const resoOut = resonanceInput.parentElement?.querySelector<HTMLOutputElement>('.out-resonance');
+  if (resoOut) {
+    resoOut.textContent = line.resonance.toFixed(1);
+  }
+  attackInput.value = String(Math.round(line.attack * 1000));
+  const attackOut = attackInput.parentElement?.querySelector<HTMLOutputElement>('.out-attack');
+  if (attackOut) {
+    attackOut.textContent = `${Math.round(line.attack * 1000)} ms`;
+  }
+  levelInput.value = String(Math.round(line.level * 100));
+  const levelOut = levelInput.parentElement?.querySelector<HTMLOutputElement>('.out-level');
+  if (levelOut) {
+    levelOut.textContent = `${Math.round(line.level * 100)}%`;
+  }
 }
 
 function renderLineTabs(): void {
@@ -983,15 +1136,20 @@ function buildGrids(): void {
   }
 
   synthCells = SYNTH_PITCHES.map(() => []);
-  const viewOctave = currentLine().octave;
+  const viewLine = currentLine();
+  const viewOctave = viewLine.octave;
+  const viewTranspose = viewLine.transpose;
   for (let pitch = SYNTH_PITCHES.length - 1; pitch >= 0; pitch--) {
     const midi = SYNTH_PITCHES[pitch];
     const rowLabel = document.createElement('button');
     rowLabel.type = 'button';
     rowLabel.className = 'row-label row-preview';
-    rowLabel.textContent = synthPitchLabel(pitch, viewOctave);
-    rowLabel.title = `Preview ${synthPitchLabel(pitch, viewOctave)}`;
-    rowLabel.setAttribute('aria-label', `Preview ${synthPitchLabel(pitch, viewOctave)}`);
+    rowLabel.textContent = synthPitchLabel(pitch, viewOctave, viewTranspose);
+    rowLabel.title = `Preview ${synthPitchLabel(pitch, viewOctave, viewTranspose)}`;
+    rowLabel.setAttribute(
+      'aria-label',
+      `Preview ${synthPitchLabel(pitch, viewOctave, viewTranspose)}`,
+    );
     if (midi !== undefined) {
       rowLabel.addEventListener('click', () => previewSynth(midi));
     }
@@ -1007,7 +1165,7 @@ function buildGrids(): void {
       cell.setAttribute('aria-pressed', 'false');
       cell.setAttribute(
         'aria-label',
-        `Synth ${synthPitchLabel(pitch, viewOctave)} step ${stepLabel(step)}`,
+        `Synth ${synthPitchLabel(pitch, viewOctave, viewTranspose)} step ${stepLabel(step)}`,
       );
       if (step % 4 === 0) {
         cell.classList.add('beat');
@@ -1185,11 +1343,13 @@ function previewDrum(voice: Voice): void {
 function previewSynth(midi: number): void {
   const line = currentLine();
   void previewSound((ctx, master, time) =>
-    triggerSynth(ctx, master, midi + 12 * line.octave, time, {
-      waveform: line.waveform,
-      cutoff: line.cutoff,
-      decay: line.decay,
-    }),
+    triggerSynth(
+      ctx,
+      master,
+      midi + 12 * line.octave + line.transpose,
+      time,
+      synthParamsForLine(line),
+    ),
   );
 }
 
@@ -1218,11 +1378,13 @@ async function ensureAudio(): Promise<AudioState> {
             if (line.notes[pitch]?.[step]) {
               const midi = SYNTH_PITCHES[pitch];
               if (midi !== undefined) {
-                triggerSynth(ctx, master, midi + 12 * line.octave, time, {
-                  waveform: line.waveform,
-                  cutoff: line.cutoff,
-                  decay: line.decay,
-                });
+                triggerSynth(
+                  ctx,
+                  master,
+                  midi + 12 * line.octave + line.transpose,
+                  time,
+                  synthParamsForLine(line),
+                );
               }
             }
           }

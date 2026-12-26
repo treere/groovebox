@@ -22,17 +22,23 @@ import {
 } from './scheduler';
 import {
   MASTER_DEFAULT_VOLUME,
+  SYNTH_DEFAULT_ATTACK,
   SYNTH_DEFAULT_DECAY,
+  SYNTH_DEFAULT_RESONANCE,
+  SYNTH_MAX_ATTACK,
   SYNTH_MAX_CUTOFF,
   SYNTH_MAX_DECAY,
+  SYNTH_MAX_RESONANCE,
+  SYNTH_MIN_ATTACK,
   SYNTH_MIN_CUTOFF,
   SYNTH_MIN_DECAY,
+  SYNTH_MIN_RESONANCE,
   type SynthWaveform,
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 5;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5];
+export const STORAGE_VERSION = 6;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -151,6 +157,34 @@ export function parseSession(data: unknown): SavedSession | null {
       }
       decay = clamp(lineRaw.decay, SYNTH_MIN_DECAY, SYNTH_MAX_DECAY);
     }
+    let attack = SYNTH_DEFAULT_ATTACK;
+    if (lineRaw.attack !== undefined) {
+      if (typeof lineRaw.attack !== 'number' || !Number.isFinite(lineRaw.attack)) {
+        return null;
+      }
+      attack = clamp(lineRaw.attack, SYNTH_MIN_ATTACK, SYNTH_MAX_ATTACK);
+    }
+    let resonance = SYNTH_DEFAULT_RESONANCE;
+    if (lineRaw.resonance !== undefined) {
+      if (typeof lineRaw.resonance !== 'number' || !Number.isFinite(lineRaw.resonance)) {
+        return null;
+      }
+      resonance = clamp(lineRaw.resonance, SYNTH_MIN_RESONANCE, SYNTH_MAX_RESONANCE);
+    }
+    let level = 1;
+    if (lineRaw.level !== undefined) {
+      if (typeof lineRaw.level !== 'number' || !Number.isFinite(lineRaw.level)) {
+        return null;
+      }
+      level = clamp(lineRaw.level, 0, 1);
+    }
+    let transpose = 0;
+    if (lineRaw.transpose !== undefined) {
+      if (typeof lineRaw.transpose !== 'number' || !Number.isFinite(lineRaw.transpose)) {
+        return null;
+      }
+      transpose = clamp(Math.round(lineRaw.transpose), -12, 12);
+    }
     let muted = false;
     if (lineRaw.muted !== undefined) {
       if (typeof lineRaw.muted !== 'boolean') {
@@ -169,7 +203,11 @@ export function parseSession(data: unknown): SavedSession | null {
       waveform: lineRaw.waveform,
       cutoff: clamp(lineRaw.cutoff, SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF),
       octave,
+      transpose,
       decay,
+      attack,
+      resonance,
+      level,
       muted,
       solo,
       notes,

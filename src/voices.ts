@@ -1,4 +1,4 @@
-import type { Voice } from './pattern';
+import type { SynthLine, Voice } from './pattern';
 
 const NOISE_SECONDS = 1;
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -9,6 +9,20 @@ export interface SynthParams {
   waveform: SynthWaveform;
   cutoff: number;
   decay: number;
+  attack: number;
+  resonance: number;
+  level: number;
+}
+
+export function synthParamsForLine(line: SynthLine): SynthParams {
+  return {
+    waveform: line.waveform,
+    cutoff: line.cutoff,
+    decay: line.decay,
+    attack: line.attack,
+    resonance: line.resonance,
+    level: line.level,
+  };
 }
 
 export const SYNTH_MIN_CUTOFF = 200;
@@ -18,6 +32,12 @@ export const SYNTH_DEFAULT_WAVEFORM: SynthWaveform = 'sawtooth';
 export const SYNTH_MIN_DECAY = 0.05;
 export const SYNTH_MAX_DECAY = 1.2;
 export const SYNTH_DEFAULT_DECAY = 0.25;
+export const SYNTH_MIN_ATTACK = 0.001;
+export const SYNTH_MAX_ATTACK = 0.5;
+export const SYNTH_DEFAULT_ATTACK = 0.005;
+export const SYNTH_MIN_RESONANCE = 0.1;
+export const SYNTH_MAX_RESONANCE = 12;
+export const SYNTH_DEFAULT_RESONANCE = 0.7;
 export const MASTER_DEFAULT_VOLUME = 0.8;
 
 export function midiToFrequency(midi: number): number {
@@ -215,6 +235,10 @@ export function triggerSynth(
   time: number,
   params: SynthParams,
 ): void {
+  const level = Math.min(1, Math.max(0, params.level));
+  if (level <= 0) {
+    return;
+  }
   const osc = ctx.createOscillator();
   osc.type = params.waveform;
   osc.frequency.setValueAtTime(midiToFrequency(midi), time);
@@ -225,15 +249,20 @@ export function triggerSynth(
     Math.min(SYNTH_MAX_CUTOFF, Math.max(SYNTH_MIN_CUTOFF, params.cutoff)),
     time,
   );
-  filter.Q.setValueAtTime(0.7, time);
+  filter.Q.setValueAtTime(
+    Math.min(SYNTH_MAX_RESONANCE, Math.max(SYNTH_MIN_RESONANCE, params.resonance)),
+    time,
+  );
 
+  const attack = Math.min(SYNTH_MAX_ATTACK, Math.max(SYNTH_MIN_ATTACK, params.attack));
   const decay = Math.min(SYNTH_MAX_DECAY, Math.max(SYNTH_MIN_DECAY, params.decay));
+  const peak = Math.max(0.002, 0.25 * level);
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, time);
-  gain.gain.linearRampToValueAtTime(0.25, time + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
+  gain.gain.linearRampToValueAtTime(peak, time + attack);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + attack + decay);
 
   osc.connect(filter).connect(gain).connect(output);
   osc.start(time);
-  osc.stop(time + decay + 0.05);
+  osc.stop(time + attack + decay + 0.05);
 }

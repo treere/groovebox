@@ -1,6 +1,8 @@
 import {
+  SYNTH_DEFAULT_ATTACK,
   SYNTH_DEFAULT_CUTOFF,
   SYNTH_DEFAULT_DECAY,
+  SYNTH_DEFAULT_RESONANCE,
   SYNTH_DEFAULT_WAVEFORM,
   type SynthWaveform,
 } from './voices';
@@ -41,12 +43,12 @@ export const SYNTH_PITCHES: readonly number[] = [60, 61, 62, 63, 64, 65, 66, 67,
 
 export const SYNTH_PITCH_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-export function synthPitchLabel(index: number, octave = 0): string {
+export function synthPitchLabel(index: number, octave = 0, transpose = 0): string {
   const midi = SYNTH_PITCHES[index];
   if (midi === undefined) {
     return '';
   }
-  const shifted = midi + 12 * octave;
+  const shifted = midi + 12 * octave + transpose;
   const name = SYNTH_PITCH_NAMES[shifted % 12] ?? '';
   return `${name}${Math.floor(shifted / 12) - 1}`;
 }
@@ -54,12 +56,19 @@ export function synthPitchLabel(index: number, octave = 0): string {
 export const MIN_SYNTH_OCTAVE = -2;
 export const MAX_SYNTH_OCTAVE = 2;
 export const DEFAULT_SYNTH_OCTAVE = 0;
+export const MIN_SYNTH_TRANSPOSE = -12;
+export const MAX_SYNTH_TRANSPOSE = 12;
+export const DEFAULT_SYNTH_TRANSPOSE = 0;
 
 export interface SynthLine {
   waveform: SynthWaveform;
   cutoff: number;
   octave: number;
+  transpose: number;
   decay: number;
+  attack: number;
+  resonance: number;
+  level: number;
   muted: boolean;
   solo: boolean;
   notes: boolean[][];
@@ -100,12 +109,20 @@ export function createSynthLine(
   cutoff: number = SYNTH_DEFAULT_CUTOFF,
   octave: number = DEFAULT_SYNTH_OCTAVE,
   decay: number = SYNTH_DEFAULT_DECAY,
+  attack: number = SYNTH_DEFAULT_ATTACK,
+  resonance: number = SYNTH_DEFAULT_RESONANCE,
+  level = 1,
+  transpose: number = DEFAULT_SYNTH_TRANSPOSE,
 ): SynthLine {
   return {
     waveform,
     cutoff,
     octave,
+    transpose,
     decay,
+    attack,
+    resonance,
+    level,
     muted: false,
     solo: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
@@ -208,7 +225,11 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     waveform: line.waveform,
     cutoff: line.cutoff,
     octave: line.octave,
+    transpose: line.transpose,
     decay: line.decay,
+    attack: line.attack,
+    resonance: line.resonance,
+    level: line.level,
     muted: line.muted,
     solo: line.solo,
     notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
@@ -232,7 +253,11 @@ export function clonePattern(source: Pattern): Pattern {
       waveform: line.waveform,
       cutoff: line.cutoff,
       octave: line.octave,
+      transpose: line.transpose,
       decay: line.decay,
+      attack: line.attack,
+      resonance: line.resonance,
+      level: line.level,
       muted: line.muted,
       solo: line.solo,
       notes: line.notes.map((row) => [...row]),
@@ -260,7 +285,11 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     waveform: source.waveform,
     cutoff: source.cutoff,
     octave: source.octave,
+    transpose: source.transpose,
     decay: source.decay,
+    attack: source.attack,
+    resonance: source.resonance,
+    level: source.level,
     muted: false,
     solo: false,
     notes: source.notes.map((row) => [...row]),

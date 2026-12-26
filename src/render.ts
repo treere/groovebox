@@ -1,6 +1,6 @@
 import { isLineAudible, type Pattern, type StepCount, SYNTH_PITCHES, VOICES } from './pattern';
 import { clamp, stepDuration, swingOffset } from './scheduler';
-import { triggerSynth, triggerVoice } from './voices';
+import { synthParamsForLine, triggerSynth, triggerVoice } from './voices';
 
 const SAMPLE_RATE = 44100;
 const START_DELAY = 0.05;
@@ -84,11 +84,13 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
           if (line.notes[pitch]?.[step]) {
             const midi = SYNTH_PITCHES[pitch];
             if (midi !== undefined) {
-              triggerSynth(ctx, master, midi + 12 * line.octave, time, {
-                waveform: line.waveform,
-                cutoff: line.cutoff,
-                decay: line.decay,
-              });
+              triggerSynth(
+                ctx,
+                master,
+                midi + 12 * line.octave + line.transpose,
+                time,
+                synthParamsForLine(line),
+              );
             }
           }
         }

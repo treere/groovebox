@@ -323,7 +323,15 @@ button {
 .synth-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
+}
+
+.synth-controls input[type="range"] {
+  width: 112px;
+}
+
+.synth-number {
+  width: 56px;
 }
 
 .grid-scroll {
