@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { setDrumStep, setSynthStep } from '../../src/pattern';
-import { decodeSession, encodeSession } from '../../src/share';
+import {
+  buildCompressedShareUrl,
+  decodeSession,
+  decodeSessionCompressed,
+  encodeSession,
+  sessionFromHash,
+} from '../../src/share';
 import { defaultSession } from '../../src/storage';
 
 describe('share links', () => {
@@ -125,7 +131,8 @@ describe('share links', () => {
 
 describe('compressed share links', () => {
   it('round-trips a session through #z=', () => {
-    const session = makeSession();
+    const session = defaultSession();
+    setDrumStep(session.pattern, 'kick', 0, true, 1);
     const url = buildCompressedShareUrl('https://example.test/app.html#old', session);
     expect(url).toContain('#z=');
     const hash = url.slice(url.indexOf('#'));
