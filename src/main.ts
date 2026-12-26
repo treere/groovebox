@@ -5,6 +5,7 @@ import { encodeMidi } from './midi';
 import {
   drumVoiceForKeyboardKey,
   drumVoiceForMidiNote,
+  midiClockIntervalMs,
   synthPitchForMidiNote,
   velocityLevelForMidi,
 } from './midi-input';
@@ -195,8 +196,13 @@ interface MidiInputLike {
   onmidimessage: ((event: { data?: Uint8Array | null }) => void) | null;
 }
 
+interface MidiOutputLike {
+  send: (data: number[]) => void;
+}
+
 interface MidiAccessLike {
   inputs: Map<string, MidiInputLike>;
+  outputs: Map<string, MidiOutputLike>;
   onstatechange: (() => void) | null;
 }
 
@@ -205,6 +211,7 @@ let metronomeOn = false;
 let recording = false;
 let midiEnabled = false;
 let midiAccess: MidiAccessLike | null = null;
+let midiClockTimer: number | null = null;
 const undoStack: Snapshot[] = [];
 let redoStack: Snapshot[] = [];
 
@@ -2479,6 +2486,36 @@ async function previewSound(
   play(state.ctx, state.master, state.synthBus, state.ctx.currentTime + 0.01);
 }
 
+function sendMidiOutput(bytes: number[]): void {
+  if (!midiAccess || !midiEnabled) {
+    return;
+  }
+  for (const output of midiAccess.outputs.values()) {
+    output.send(bytes);
+  }
+}
+
+function stopMidiClock(): void {
+  if (midiClockTimer !== null) {
+    window.clearTimeout(midiClockTimer);
+    midiClockTimer = null;
+  }
+  sendMidiOutput([0xfc]);
+}
+
+function startMidiClock(): void {
+  if (!midiAccess || !midiEnabled) {
+    return;
+  }
+  stopMidiClock();
+  sendMidiOutput([0xfa]);
+  const tick = () => {
+    sendMidiOutput([0xf8]);
+    midiClockTimer = window.setTimeout(tick, midiClockIntervalMs(currentBpm()));
+  };
+  tick();
+}
+
 function syncMidiInputs(): void {
   if (!midiAccess) {
     return;
@@ -2545,6 +2582,11 @@ midiButton.addEventListener('click', () => {
     midiButton.classList.toggle('active', midiEnabled);
     midiButton.setAttribute('aria-pressed', String(midiEnabled));
     syncMidiInputs();
+    if (!midiEnabled) {
+      stopMidiClock();
+    } else if (playing) {
+      startMidiClock();
+    }
     return;
   }
   const request = (
@@ -2565,6 +2607,9 @@ midiButton.addEventListener('click', () => {
       midiButton.setAttribute('aria-pressed', 'true');
       access.onstatechange = () => syncMidiInputs();
       syncMidiInputs();
+      if (playing) {
+        startMidiClock();
+      }
     })
     .catch(() => {
       midiButton.title = 'MIDI access was denied';
@@ -2689,6 +2734,7 @@ async function ensureAudio(): Promise<AudioState> {
 }
 
 function stopPlayback(): void {
+  stopMidiClock();
   audio?.scheduler.stop();
   playing = false;
   recording = false;
@@ -2712,6 +2758,7 @@ async function togglePlayback(): Promise<void> {
   playing = true;
   playButton.textContent = 'Stop';
   playButton.classList.add('is-playing');
+  startMidiClock();
 }
 
 playButton.addEventListener('click', () => {

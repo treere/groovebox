@@ -43,3 +43,7 @@ export function drumVoiceForKeyboardKey(code: string): Voice | null {
   const index = Number(match[1]) - 1;
   return VOICES[index] ?? null;
 }
+
+export function midiClockIntervalMs(bpm: number): number {
+  return 60_000 / Math.max(1, bpm) / 24;
+}

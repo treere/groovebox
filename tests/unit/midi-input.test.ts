@@ -3,6 +3,7 @@ import { nextDrumFocus, nextSynthFocus } from '../../src/grid-nav';
 import {
   drumVoiceForKeyboardKey,
   drumVoiceForMidiNote,
+  midiClockIntervalMs,
   synthPitchForMidiNote,
   velocityLevelForMidi,
 } from '../../src/midi-input';
@@ -22,6 +23,11 @@ describe('midi input mapping', () => {
     expect(synthPitchForMidiNote(62, 0, 2)).toBe(0);
     expect(synthPitchForMidiNote(72, 1, 0)).toBe(0);
     expect(synthPitchForMidiNote(30, 0, 0)).toBeNull();
+  });
+
+  it('computes MIDI clock interval at 24 PPQN', () => {
+    expect(midiClockIntervalMs(120)).toBeCloseTo(20.833, 2);
+    expect(midiClockIntervalMs(0)).toBeCloseTo(2500, 1);
   });
 
   it('maps keyboard digit pads to voices', () => {

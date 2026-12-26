@@ -1,5 +1,7 @@
 # Groovebox
 
+![Groovebox demo](docs/screenshots/demo.gif)
+
 A complete browser groovebox — drum machine, multi-line synth and step sequencer — built
 with the Web Audio API. Everything you hear is synthesized in code: no samples, no audio
 files, no runtime dependencies, no backend.
