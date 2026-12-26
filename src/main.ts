@@ -45,6 +45,7 @@ import {
   saveSession,
   serializeSession,
 } from './storage';
+import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import {
   MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_ATTACK,
@@ -587,6 +588,38 @@ const synthControls = document.createElement('div');
 synthControls.className = 'synth-controls';
 synthTools.append(synthControls);
 
+const soundSelect = document.createElement('select');
+soundSelect.setAttribute('aria-label', 'Synth sound preset');
+const soundPlaceholder = document.createElement('option');
+soundPlaceholder.value = '';
+soundPlaceholder.textContent = 'Sound preset';
+soundPlaceholder.disabled = true;
+soundPlaceholder.selected = true;
+soundSelect.append(soundPlaceholder);
+for (const preset of SYNTH_SOUND_PRESETS) {
+  const option = document.createElement('option');
+  option.value = preset.id;
+  option.textContent = preset.name;
+  soundSelect.append(option);
+}
+const soundGroup = document.createElement('label');
+soundGroup.className = 'control';
+const soundLabel = document.createElement('span');
+soundLabel.className = 'control-label';
+soundLabel.textContent = 'Sound';
+soundGroup.append(soundLabel, soundSelect);
+synthControls.append(soundGroup);
+
+soundSelect.addEventListener('change', () => {
+  const preset = SYNTH_SOUND_PRESETS.find((entry) => entry.id === soundSelect.value);
+  if (preset) {
+    recordHistory();
+    applySynthSoundPreset(currentLine(), preset);
+    refreshSynthLineUi();
+  }
+  soundSelect.value = '';
+});
+
 const waveformSelect = document.createElement('select');
 waveformSelect.setAttribute('aria-label', 'Synth waveform');
 for (const waveform of ['sine', 'triangle', 'sawtooth', 'square'] as const) {
@@ -822,6 +855,7 @@ function currentLine(): SynthLine {
 
 function syncSynthControls(): void {
   const line = currentLine();
+  soundSelect.value = '';
   waveformSelect.value = line.waveform;
   cutoffInput.value = String(line.cutoff);
   cutoffReadout.textContent = `${Math.round(line.cutoff)} Hz`;
