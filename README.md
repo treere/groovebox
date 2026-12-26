@@ -11,7 +11,8 @@ files, no runtime dependencies, no backend.
 
 - 8 synthesized drum voices with a configurable step grid (8 / 16 / 32 steps)
 - Multi-line melodic synth (up to any number of lines) with arpeggiator, sound presets,
-  transpose, resonance, attack/decay, per-line level, mute/solo and a tempo-synced echo
+  transpose, resonance, attack/decay, per-line level, mute/solo, vibrato, filter envelope,
+  tempo-synced echo and convolution reverb
 - Two pattern slots (A/B) with a chain (for example `A A B A`) for real arrangements
 - Per-step velocity brush (Normal, Accent, Ghost) for drums and synth notes
 - Built-in demo songs and importable example sessions
@@ -81,9 +82,12 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   (0.1–12), **Level** (0–100%).
 - **Shape** panel — **Octave** (−2…+2), **Transpose** (−12…+12 semitones), **Decay**
   (0.05–1.2 s), **Attack** (1–500 ms), **Arp** (`off` / `up` / `down`).
-- **FX** panel — tempo-synced synth echo: **Echo** mix (0–100%, default 0), **Feedback**
-  (0–80%, default 35%) and **Time** (`1/16`, `1/8`, `3/16`, `1/4`; default `3/16`).
-  Drums stay dry; previews, playback and WAV export share the same echo bus.
+- **Mod** panel — **Vibrato** depth (0–100%), **Rate** (0.5–12 Hz) and **Filter env**
+  (0–100%, filter cutoff envelope over the decay time).
+- **FX** panel — tempo-synced synth echo (**Echo** mix 0–100%, **Feedback** 0–80%,
+  **Time** `1/16`/`1/8`/`3/16`/`1/4`) and convolution **Reverb** (**Reverb** mix 0–100%,
+  **Size** 0.3–4 s). Drums stay dry; previews, playback, WAV and stems share the same
+  synth bus.
 - The 12-row synth grid covers one chromatic octave (labels follow octave/transpose).
   Click a row label to preview that pitch. With **Arp** set to `up` or `down`, notes
   sharing a step are played sequentially, evenly spaced within the step.
@@ -154,12 +158,14 @@ file strictly; invalid files show `Import failed`.
 ## Session data and storage
 
 - **Autosave**: every edit is stored under `localStorage["drum-machine/session"]`
-  (version 9) and restored on reload. Older versions (1–8) are migrated with defaults for
+  (version 10) and restored on reload. Older versions (1–9) are migrated with defaults for
   new fields.
 - **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern,
-  otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps }` where each pattern
+  otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps, reverbMix, reverbSize }`
+  where each pattern
   has `drums`, `drumVelocity`, `drumMix` and `lines` (synth lines with waveform, cutoff, octave,
-  transpose, decay, attack, resonance, level, arp, muted, solo, notes, velocity).
+  transpose, decay, attack, resonance, level, arp, vibratoDepth, vibratoRate, filterEnv,
+  muted, solo, notes, velocity).
 - **Share links**: compact encoding of the session in the URL hash (`#p=…`); opening a
   link loads the session and saves it locally.
 

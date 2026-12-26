@@ -12,6 +12,9 @@ export interface SynthParams {
   attack: number;
   resonance: number;
   level: number;
+  vibratoDepth: number;
+  vibratoRate: number;
+  filterEnv: number;
 }
 
 export function synthParamsForLine(line: SynthLine): SynthParams {
@@ -22,6 +25,9 @@ export function synthParamsForLine(line: SynthLine): SynthParams {
     attack: line.attack,
     resonance: line.resonance,
     level: line.level,
+    vibratoDepth: line.vibratoDepth ?? 0,
+    vibratoRate: line.vibratoRate ?? 5.5,
+    filterEnv: line.filterEnv ?? 0,
   };
 }
 
@@ -39,6 +45,20 @@ export const SYNTH_MIN_RESONANCE = 0.1;
 export const SYNTH_MAX_RESONANCE = 12;
 export const SYNTH_DEFAULT_RESONANCE = 0.7;
 export const MASTER_DEFAULT_VOLUME = 0.8;
+
+export function createReverbImpulse(ctx: BaseAudioContext, seconds: number): AudioBuffer {
+  const duration = Math.min(4, Math.max(0.3, seconds));
+  const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < length; i++) {
+      const decay = (1 - i / length) ** 2.2;
+      data[i] = (Math.random() * 2 - 1) * decay;
+    }
+  }
+  return buffer;
+}
 
 export function midiToFrequency(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
@@ -250,10 +270,18 @@ export function triggerSynth(
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(
-    Math.min(SYNTH_MAX_CUTOFF, Math.max(SYNTH_MIN_CUTOFF, params.cutoff)),
-    time,
-  );
+  const baseCutoff = Math.min(SYNTH_MAX_CUTOFF, Math.max(SYNTH_MIN_CUTOFF, params.cutoff));
+  const filterEnv = Math.min(1, Math.max(0, params.filterEnv ?? 0));
+  if (filterEnv > 0) {
+    const peakCutoff = Math.min(SYNTH_MAX_CUTOFF, baseCutoff * (1 + filterEnv * 4));
+    filter.frequency.setValueAtTime(peakCutoff, time);
+    filter.frequency.exponentialRampToValueAtTime(
+      baseCutoff,
+      time + Math.max(0.02, params.decay * 0.7),
+    );
+  } else {
+    filter.frequency.setValueAtTime(baseCutoff, time);
+  }
   filter.Q.setValueAtTime(
     Math.min(SYNTH_MAX_RESONANCE, Math.max(SYNTH_MIN_RESONANCE, params.resonance)),
     time,
@@ -261,6 +289,17 @@ export function triggerSynth(
 
   const attack = Math.min(SYNTH_MAX_ATTACK, Math.max(SYNTH_MIN_ATTACK, params.attack));
   const decay = Math.min(SYNTH_MAX_DECAY, Math.max(SYNTH_MIN_DECAY, params.decay));
+  const vibratoDepth = Math.min(1, Math.max(0, params.vibratoDepth ?? 0));
+  if (vibratoDepth > 0) {
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(Math.min(12, Math.max(0.5, params.vibratoRate ?? 5.5)), time);
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.setValueAtTime(vibratoDepth * 35, time);
+    lfo.connect(lfoGain).connect(osc.detune);
+    lfo.start(time);
+    lfo.stop(time + attack + decay + 0.05);
+  }
   const peak = Math.max(0.002, 0.25 * level * Math.min(2, velocity));
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, time);

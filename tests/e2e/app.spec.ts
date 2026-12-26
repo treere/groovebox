@@ -110,3 +110,25 @@ test('drum mix mute/volume persist and stems export downloads a zip', async ({ p
   ]);
   expect(download.suggestedFilename()).toBe('groovebox-stems.zip');
 });
+
+test('synth modulation and reverb controls persist across reload', async ({ page }) => {
+  await page.goto('/');
+  const setRange = async (label: string, value: string) => {
+    await page.locator(`input[aria-label="${label}"]`).evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  };
+  await setRange('Synth vibrato depth', '40');
+  await setRange('Synth vibrato rate', '7.5');
+  await setRange('Synth filter envelope', '30');
+  await setRange('Reverb mix', '25');
+  await setRange('Reverb size', '2.5');
+  await page.reload();
+  await expect(page.locator('input[aria-label="Synth vibrato depth"]')).toHaveValue('40');
+  await expect(page.locator('input[aria-label="Synth vibrato rate"]')).toHaveValue('7.5');
+  await expect(page.locator('input[aria-label="Synth filter envelope"]')).toHaveValue('30');
+  await expect(page.locator('input[aria-label="Reverb mix"]')).toHaveValue('25');
+  await expect(page.locator('input[aria-label="Reverb size"]')).toHaveValue('2.5');
+});

@@ -3,6 +3,8 @@ import {
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
+  DEFAULT_REVERB_MIX,
+  DEFAULT_REVERB_SIZE,
   type EchoSteps,
   isLineAudible,
   isVoiceAudible,
@@ -14,7 +16,7 @@ import {
 } from './pattern';
 import { clamp, stepDuration, swingOffset } from './scheduler';
 import { triggerLineStep } from './synth-playback';
-import { triggerVoice } from './voices';
+import { createReverbImpulse, triggerVoice } from './voices';
 
 const SAMPLE_RATE = 44100;
 const START_DELAY = 0.05;
@@ -33,6 +35,8 @@ export interface RenderOptions {
   echoMix?: number;
   echoFeedback?: number;
   echoSteps?: EchoSteps;
+  reverbMix?: number;
+  reverbSize?: number;
 }
 
 export function encodeWav(buffer: AudioBuffer): Blob {
@@ -81,6 +85,8 @@ function buildSynthBus(
   echoMix: number,
   echoFeedback: number,
   echoSteps: EchoSteps,
+  reverbMix: number,
+  reverbSize: number,
 ): GainNode {
   const synthBus = ctx.createGain();
   synthBus.connect(master);
@@ -95,6 +101,14 @@ function buildSynthBus(
     synthBus.connect(delay);
     delay.connect(wet).connect(master);
     delay.connect(feedback).connect(delay);
+  }
+  if (reverbMix > 0) {
+    const convolver = ctx.createConvolver();
+    convolver.buffer = createReverbImpulse(ctx, reverbSize);
+    const reverbWet = ctx.createGain();
+    reverbWet.gain.value = clamp(reverbMix, 0, 1);
+    synthBus.connect(convolver);
+    convolver.connect(reverbWet).connect(master);
   }
   return synthBus;
 }
@@ -135,6 +149,8 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
     clamp(options.echoMix ?? DEFAULT_ECHO_MIX, 0, 1),
     clamp(options.echoFeedback ?? DEFAULT_ECHO_FEEDBACK, 0, 0.8),
     options.echoSteps ?? DEFAULT_ECHO_STEPS,
+    clamp(options.reverbMix ?? DEFAULT_REVERB_MIX, 0, 1),
+    clamp(options.reverbSize ?? DEFAULT_REVERB_SIZE, 0.3, 4),
   );
 
   for (let repeat = 0; repeat < repeats; repeat++) {

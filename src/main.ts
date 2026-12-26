@@ -8,6 +8,8 @@ import {
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
+  DEFAULT_REVERB_MIX,
+  DEFAULT_REVERB_SIZE,
   DEFAULT_STEPS,
   duplicateSynthLine,
   ECHO_STEP_OPTIONS,
@@ -16,10 +18,14 @@ import {
   emptyPattern,
   isLineAudible,
   isVoiceAudible,
+  MAX_REVERB_SIZE,
   MAX_SYNTH_OCTAVE,
   MAX_SYNTH_TRANSPOSE,
+  MAX_VIBRATO_RATE,
+  MIN_REVERB_SIZE,
   MIN_SYNTH_OCTAVE,
   MIN_SYNTH_TRANSPOSE,
+  MIN_VIBRATO_RATE,
   normalizeChain,
   type Pattern,
   PRESETS,
@@ -66,6 +72,7 @@ import {
 import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import {
+  createReverbImpulse,
   MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_ATTACK,
   SYNTH_DEFAULT_CUTOFF,
@@ -94,6 +101,9 @@ interface AudioState {
   echoDelay: DelayNode;
   echoWet: GainNode;
   echoFeedback: GainNode;
+  reverbConvolver: ConvolverNode;
+  reverbWet: GainNode;
+  reverbSize: number;
   scheduler: Scheduler;
 }
 
@@ -110,6 +120,8 @@ interface Snapshot {
   echoMix: number;
   echoFeedback: number;
   echoSteps: EchoSteps;
+  reverbMix: number;
+  reverbSize: number;
 }
 
 const HISTORY_LIMIT = 50;
@@ -137,6 +149,8 @@ let volume = saved?.volume ?? MASTER_DEFAULT_VOLUME;
 let echoMix = saved?.echoMix ?? DEFAULT_ECHO_MIX;
 let echoFeedback = saved?.echoFeedback ?? DEFAULT_ECHO_FEEDBACK;
 let echoSteps: EchoSteps = saved?.echoSteps ?? DEFAULT_ECHO_STEPS;
+let reverbMix = saved?.reverbMix ?? DEFAULT_REVERB_MIX;
+let reverbSize = saved?.reverbSize ?? DEFAULT_REVERB_SIZE;
 let velocityBrush: VelocityLevel = 0;
 let chainPosition = 0;
 let chainStarted = false;
@@ -682,6 +696,8 @@ async function exportWav(): Promise<void> {
       echoMix,
       echoFeedback,
       echoSteps,
+      reverbMix,
+      reverbSize,
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -760,6 +776,8 @@ exportStemsButton.addEventListener('click', () => {
         echoMix,
         echoFeedback,
         echoSteps,
+        reverbMix,
+        reverbSize,
       });
       const files = await Promise.all(
         stems.map(async (stem) => ({
@@ -807,6 +825,8 @@ async function shareSession(): Promise<void> {
     echoMix,
     echoFeedback,
     echoSteps,
+    reverbMix,
+    reverbSize,
   };
   const url = buildShareUrl(window.location.href, session);
   try {
@@ -850,6 +870,8 @@ exportJsonButton.addEventListener('click', () => {
     echoMix,
     echoFeedback,
     echoSteps,
+    reverbMix,
+    reverbSize,
   };
   const blob = new Blob([serializeSession(session)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -983,11 +1005,13 @@ function makeParamPanel(titleText: string): { panel: HTMLDivElement; grid: HTMLD
 
 const tonePanel = makeParamPanel('Tone');
 const shapePanel = makeParamPanel('Shape');
+const modPanel = makeParamPanel('Mod');
 const fxPanel = makeParamPanel('FX');
 const toneGrid = tonePanel.grid;
 const shapeGrid = shapePanel.grid;
+const modGrid = modPanel.grid;
 const fxGrid = fxPanel.grid;
-synthSettings.append(tonePanel.panel, shapePanel.panel, fxPanel.panel);
+synthSettings.append(tonePanel.panel, shapePanel.panel, modPanel.panel, fxPanel.panel);
 synthSection.section.append(synthSettings);
 
 const soundSelect = document.createElement('select');
@@ -1274,6 +1298,51 @@ arpSelect.addEventListener('change', () => {
   persist();
 });
 
+const vibratoDepthInput = addSynthRange({
+  label: 'Vibrato',
+  aria: 'Synth vibrato depth',
+  className: 'out-vibrato-depth',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(currentLine().vibratoDepth * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    currentLine().vibratoDepth = value / 100;
+  },
+  container: modGrid,
+});
+
+const vibratoRateInput = addSynthRange({
+  label: 'Rate',
+  aria: 'Synth vibrato rate',
+  className: 'out-vibrato-rate',
+  min: MIN_VIBRATO_RATE,
+  max: MAX_VIBRATO_RATE,
+  step: 0.1,
+  value: currentLine().vibratoRate,
+  format: (value) => `${value.toFixed(1)} Hz`,
+  apply: (value) => {
+    currentLine().vibratoRate = value;
+  },
+  container: modGrid,
+});
+
+const filterEnvInput = addSynthRange({
+  label: 'Filter env',
+  aria: 'Synth filter envelope',
+  className: 'out-filter-env',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(currentLine().filterEnv * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    currentLine().filterEnv = value / 100;
+  },
+  container: modGrid,
+});
+
 const echoMixInput = addSynthRange({
   label: 'Echo',
   aria: 'Echo mix',
@@ -1331,6 +1400,38 @@ echoTimeLabel.textContent = 'Time';
 echoTimeGroup.append(echoTimeLabel, echoTimeSelect);
 fxGrid.append(echoTimeGroup);
 
+const reverbMixInput = addSynthRange({
+  label: 'Reverb',
+  aria: 'Reverb mix',
+  className: 'out-reverb-mix',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(reverbMix * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    reverbMix = value / 100;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const reverbSizeInput = addSynthRange({
+  label: 'Size',
+  aria: 'Reverb size',
+  className: 'out-reverb-size',
+  min: MIN_REVERB_SIZE,
+  max: MAX_REVERB_SIZE,
+  step: 0.1,
+  value: reverbSize,
+  format: (value) => `${value.toFixed(1)} s`,
+  apply: (value) => {
+    reverbSize = value;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll';
 synthSection.section.append(synthScroll);
@@ -1372,6 +1473,24 @@ function syncSynthControls(): void {
   const levelOut = levelInput.parentElement?.querySelector<HTMLOutputElement>('.out-level');
   if (levelOut) {
     levelOut.textContent = `${Math.round(line.level * 100)}%`;
+  }
+  vibratoDepthInput.value = String(Math.round((line.vibratoDepth ?? 0) * 100));
+  const vibOut =
+    vibratoDepthInput.parentElement?.querySelector<HTMLOutputElement>('.out-vibrato-depth');
+  if (vibOut) {
+    vibOut.textContent = `${Math.round((line.vibratoDepth ?? 0) * 100)}%`;
+  }
+  vibratoRateInput.value = String(line.vibratoRate ?? 5.5);
+  const rateOut =
+    vibratoRateInput.parentElement?.querySelector<HTMLOutputElement>('.out-vibrato-rate');
+  if (rateOut) {
+    rateOut.textContent = `${(line.vibratoRate ?? 5.5).toFixed(1)} Hz`;
+  }
+  filterEnvInput.value = String(Math.round((line.filterEnv ?? 0) * 100));
+  const filterOut =
+    filterEnvInput.parentElement?.querySelector<HTMLOutputElement>('.out-filter-env');
+  if (filterOut) {
+    filterOut.textContent = `${Math.round((line.filterEnv ?? 0) * 100)}%`;
   }
 }
 
@@ -1957,6 +2076,8 @@ function persist(): void {
     echoMix,
     echoFeedback,
     echoSteps,
+    reverbMix,
+    reverbSize,
   });
 }
 
@@ -1970,6 +2091,11 @@ function updateEchoAudio(): void {
   audio.echoDelay.delayTime.setValueAtTime(delayTime, now);
   audio.echoWet.gain.setValueAtTime(echoMix, now);
   audio.echoFeedback.gain.setValueAtTime(echoFeedback, now);
+  audio.reverbWet.gain.setValueAtTime(reverbMix, now);
+  if (audio.reverbSize !== reverbSize) {
+    audio.reverbSize = reverbSize;
+    audio.reverbConvolver.buffer = createReverbImpulse(audio.ctx, reverbSize);
+  }
 }
 
 function syncDrumMixControls(): void {
@@ -2043,6 +2169,18 @@ function syncEchoControls(): void {
     feedbackOut.textContent = `${Math.round(echoFeedback * 100)}%`;
   }
   echoTimeSelect.value = String(echoSteps);
+  reverbMixInput.value = String(Math.round(reverbMix * 100));
+  const reverbOut =
+    reverbMixInput.parentElement?.querySelector<HTMLOutputElement>('.out-reverb-mix');
+  if (reverbOut) {
+    reverbOut.textContent = `${Math.round(reverbMix * 100)}%`;
+  }
+  reverbSizeInput.value = String(reverbSize);
+  const sizeOut =
+    reverbSizeInput.parentElement?.querySelector<HTMLOutputElement>('.out-reverb-size');
+  if (sizeOut) {
+    sizeOut.textContent = `${reverbSize.toFixed(1)} s`;
+  }
   updateEchoAudio();
 }
 
@@ -2060,6 +2198,8 @@ function snapshot(): Snapshot {
     echoMix,
     echoFeedback,
     echoSteps,
+    reverbMix,
+    reverbSize,
   };
 }
 
@@ -2087,6 +2227,8 @@ function restoreSnapshot(target: Snapshot): void {
   echoMix = target.echoMix;
   echoFeedback = target.echoFeedback;
   echoSteps = target.echoSteps;
+  reverbMix = target.reverbMix;
+  reverbSize = target.reverbSize;
   bpmInput.value = String(target.bpm);
   bpmNumber.value = String(target.bpm);
   bpmReadout.textContent = `${target.bpm} BPM`;
@@ -2122,6 +2264,8 @@ function applySession(session: SavedSession, resetHistory = true): void {
   echoMix = session.echoMix;
   echoFeedback = session.echoFeedback;
   echoSteps = session.echoSteps;
+  reverbMix = session.reverbMix;
+  reverbSize = session.reverbSize;
   activeLine = Math.min(session.activeLine, pattern.lines.length - 1);
   volume = session.volume;
   bpmInput.value = String(session.bpm);
@@ -2211,10 +2355,15 @@ async function ensureAudio(): Promise<AudioState> {
     const echoDelay = ctx.createDelay(2);
     const echoWet = ctx.createGain();
     const echoFeedbackNode = ctx.createGain();
+    const reverbConvolver = ctx.createConvolver();
+    reverbConvolver.buffer = createReverbImpulse(ctx, reverbSize);
+    const reverbWet = ctx.createGain();
     synthBus.connect(master);
     synthBus.connect(echoDelay);
     echoDelay.connect(echoWet).connect(master);
     echoDelay.connect(echoFeedbackNode).connect(echoDelay);
+    synthBus.connect(reverbConvolver);
+    reverbConvolver.connect(reverbWet).connect(master);
     const scheduler = new Scheduler(
       ctx,
       (step, time) => {
@@ -2257,6 +2406,9 @@ async function ensureAudio(): Promise<AudioState> {
       echoDelay,
       echoWet,
       echoFeedback: echoFeedbackNode,
+      reverbConvolver,
+      reverbWet,
+      reverbSize,
       scheduler,
     };
   }

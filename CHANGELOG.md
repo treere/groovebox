@@ -9,9 +9,10 @@
 - Pattern slots A/B with song chain playback and chain-aware WAV/MIDI export.
 - Per-step velocity brush (Normal, Accent, Ghost) for drums and synth.
 - Per-voice drum mix (mute, solo, volume) and ZIP stems export.
+- Synth modulation (vibrato depth/rate, filter envelope) and convolution reverb.
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
 - WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
-  autosave (storage v9).
+  autosave (storage v10).
 - Sectioned responsive UI, keyboard grid navigation, touch long-press painting.
 - Installable PWA with offline service worker.
 - Vitest unit tests and Playwright e2e tests wired into GitHub Actions Pages deploy.

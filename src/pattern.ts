@@ -79,6 +79,16 @@ export const MIN_ECHO_FEEDBACK = 0;
 export const MAX_ECHO_FEEDBACK = 0.8;
 export const DEFAULT_ECHO_STEPS: EchoSteps = 3;
 
+export const DEFAULT_VIBRATO_DEPTH = 0;
+export const MIN_VIBRATO_RATE = 0.5;
+export const MAX_VIBRATO_RATE = 12;
+export const DEFAULT_VIBRATO_RATE = 5.5;
+export const DEFAULT_FILTER_ENV = 0;
+export const DEFAULT_REVERB_MIX = 0;
+export const MIN_REVERB_SIZE = 0.3;
+export const MAX_REVERB_SIZE = 4;
+export const DEFAULT_REVERB_SIZE = 1.8;
+
 export function normalizeChain(value: string): string {
   return value.toUpperCase().replace(/[^AB]/g, '').slice(0, MAX_CHAIN_LENGTH);
 }
@@ -117,6 +127,9 @@ export interface SynthLine {
   resonance: number;
   level: number;
   arp: SynthArp;
+  vibratoDepth: number;
+  vibratoRate: number;
+  filterEnv: number;
   muted: boolean;
   solo: boolean;
   notes: boolean[][];
@@ -206,6 +219,9 @@ export function createSynthLine(
   level = 1,
   transpose: number = DEFAULT_SYNTH_TRANSPOSE,
   arp: SynthArp = DEFAULT_SYNTH_ARP,
+  vibratoDepth: number = DEFAULT_VIBRATO_DEPTH,
+  vibratoRate: number = DEFAULT_VIBRATO_RATE,
+  filterEnv: number = DEFAULT_FILTER_ENV,
 ): SynthLine {
   return {
     waveform,
@@ -217,6 +233,9 @@ export function createSynthLine(
     resonance,
     level,
     arp,
+    vibratoDepth,
+    vibratoRate,
+    filterEnv,
     muted: false,
     solo: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
@@ -337,6 +356,9 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     resonance: line.resonance,
     level: line.level,
     arp: line.arp,
+    vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
+    vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
+    filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
     muted: line.muted,
     solo: line.solo,
     notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
@@ -400,6 +422,9 @@ export function clonePattern(source: Pattern): Pattern {
       resonance: line.resonance,
       level: line.level,
       arp: line.arp,
+      vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
+      vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
+      filterEnv: line.filterEnv ?? DEFAULT_FILTER_ENV,
       muted: line.muted,
       solo: line.solo,
       notes: line.notes.map((row) => [...row]),
@@ -438,6 +463,9 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     resonance: source.resonance,
     level: source.level,
     arp: source.arp,
+    vibratoDepth: source.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
+    vibratoRate: source.vibratoRate ?? DEFAULT_VIBRATO_RATE,
+    filterEnv: source.filterEnv ?? DEFAULT_FILTER_ENV,
     muted: false,
     solo: false,
     notes: source.notes.map((row) => [...row]),

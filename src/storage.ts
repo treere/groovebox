@@ -2,17 +2,26 @@ import {
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
+  DEFAULT_FILTER_ENV,
+  DEFAULT_REVERB_MIX,
+  DEFAULT_REVERB_SIZE,
   DEFAULT_STEPS,
   DEFAULT_SYNTH_ARP,
   DEFAULT_SYNTH_OCTAVE,
+  DEFAULT_VIBRATO_DEPTH,
+  DEFAULT_VIBRATO_RATE,
   type DrumMix,
   type EchoSteps,
   emptyDrumMix,
   emptyPattern,
   MAX_ECHO_FEEDBACK,
+  MAX_REVERB_SIZE,
   MAX_SYNTH_OCTAVE,
+  MAX_VIBRATO_RATE,
   MIN_ECHO_FEEDBACK,
+  MIN_REVERB_SIZE,
   MIN_SYNTH_OCTAVE,
+  MIN_VIBRATO_RATE,
   normalizeChain,
   normalizeVelocityLevel,
   type Pattern,
@@ -51,8 +60,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 9;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+export const STORAGE_VERSION = 10;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -68,6 +77,8 @@ export interface SavedSession {
   echoMix: number;
   echoFeedback: number;
   echoSteps: EchoSteps;
+  reverbMix: number;
+  reverbSize: number;
 }
 
 export function defaultSession(): SavedSession {
@@ -84,6 +95,8 @@ export function defaultSession(): SavedSession {
     echoMix: DEFAULT_ECHO_MIX,
     echoFeedback: DEFAULT_ECHO_FEEDBACK,
     echoSteps: DEFAULT_ECHO_STEPS,
+    reverbMix: DEFAULT_REVERB_MIX,
+    reverbSize: DEFAULT_REVERB_SIZE,
   };
 }
 
@@ -278,6 +291,27 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       arp = lineRaw.arp as SynthArp;
     }
+    let vibratoDepth = DEFAULT_VIBRATO_DEPTH;
+    if (lineRaw.vibratoDepth !== undefined) {
+      if (typeof lineRaw.vibratoDepth !== 'number' || !Number.isFinite(lineRaw.vibratoDepth)) {
+        return null;
+      }
+      vibratoDepth = clamp(lineRaw.vibratoDepth, 0, 1);
+    }
+    let vibratoRate = DEFAULT_VIBRATO_RATE;
+    if (lineRaw.vibratoRate !== undefined) {
+      if (typeof lineRaw.vibratoRate !== 'number' || !Number.isFinite(lineRaw.vibratoRate)) {
+        return null;
+      }
+      vibratoRate = clamp(lineRaw.vibratoRate, MIN_VIBRATO_RATE, MAX_VIBRATO_RATE);
+    }
+    let filterEnv = DEFAULT_FILTER_ENV;
+    if (lineRaw.filterEnv !== undefined) {
+      if (typeof lineRaw.filterEnv !== 'number' || !Number.isFinite(lineRaw.filterEnv)) {
+        return null;
+      }
+      filterEnv = clamp(lineRaw.filterEnv, 0, 1);
+    }
     let muted = false;
     if (lineRaw.muted !== undefined) {
       if (typeof lineRaw.muted !== 'boolean') {
@@ -302,6 +336,9 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       resonance,
       level,
       arp,
+      vibratoDepth,
+      vibratoRate,
+      filterEnv,
       muted,
       solo,
       notes,
@@ -386,6 +423,20 @@ export function parseSession(data: unknown): SavedSession | null {
     const rounded = clamp(Math.round(data.echoSteps), 1, 4);
     echoSteps = rounded as EchoSteps;
   }
+  let reverbMix = DEFAULT_REVERB_MIX;
+  if (data.reverbMix !== undefined) {
+    if (typeof data.reverbMix !== 'number' || !Number.isFinite(data.reverbMix)) {
+      return null;
+    }
+    reverbMix = clamp(data.reverbMix, 0, 1);
+  }
+  let reverbSize = DEFAULT_REVERB_SIZE;
+  if (data.reverbSize !== undefined) {
+    if (typeof data.reverbSize !== 'number' || !Number.isFinite(data.reverbSize)) {
+      return null;
+    }
+    reverbSize = clamp(data.reverbSize, MIN_REVERB_SIZE, MAX_REVERB_SIZE);
+  }
   const activeRaw = data.activeLine;
   const activeLine =
     typeof activeRaw === 'number' &&
@@ -408,6 +459,8 @@ export function parseSession(data: unknown): SavedSession | null {
     echoMix,
     echoFeedback,
     echoSteps,
+    reverbMix,
+    reverbSize,
   };
 }
 

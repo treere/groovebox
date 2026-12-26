@@ -147,6 +147,9 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       r: line.resonance,
       v: line.level,
       p: line.arp,
+      vd: line.vibratoDepth,
+      vr: line.vibratoRate,
+      fe: line.filterEnv,
       m: line.muted ? 1 : 0,
       so: line.solo ? 1 : 0,
       n: line.notes.map(toBits),
@@ -277,6 +280,9 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       resonance: lineRaw.r,
       level: lineRaw.v,
       arp: lineRaw.p,
+      ...(lineRaw.vd !== undefined ? { vibratoDepth: lineRaw.vd } : {}),
+      ...(lineRaw.vr !== undefined ? { vibratoRate: lineRaw.vr } : {}),
+      ...(lineRaw.fe !== undefined ? { filterEnv: lineRaw.fe } : {}),
       muted: lineRaw.m === 1,
       solo: lineRaw.so === 1,
       notes,
@@ -298,6 +304,8 @@ export function encodeSession(session: SavedSession): string {
     e: session.echoMix,
     f: session.echoFeedback,
     et: session.echoSteps,
+    rm: session.reverbMix,
+    rs: session.reverbSize,
     p: encodePattern(session.pattern),
     q: encodePattern(session.otherPattern),
   };
@@ -334,7 +342,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 9,
+    version: 10,
     steps,
     bpm: data.b,
     swing: data.w,
@@ -359,6 +367,12 @@ export function decodeSession(encoded: string): SavedSession | null {
   }
   if (data.et !== undefined) {
     raw.echoSteps = data.et;
+  }
+  if (data.rm !== undefined) {
+    raw.reverbMix = data.rm;
+  }
+  if (data.rs !== undefined) {
+    raw.reverbSize = data.rs;
   }
   return parseSession(raw);
 }

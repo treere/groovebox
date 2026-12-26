@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "steps": 16,
   "bpm": 88,
   "swing": 54,
@@ -215,6 +215,9 @@
         "resonance": 1.6,
         "level": 1,
         "arp": "off",
+        "vibratoDepth": 0,
+        "vibratoRate": 5.5,
+        "filterEnv": 0,
         "muted": false,
         "solo": false,
         "notes": [
@@ -460,6 +463,9 @@
         "resonance": 1.1,
         "level": 0.7,
         "arp": "up",
+        "vibratoDepth": 0,
+        "vibratoRate": 5.5,
+        "filterEnv": 0,
         "muted": false,
         "solo": false,
         "notes": [
@@ -907,6 +913,9 @@
         "resonance": 0.7,
         "level": 1,
         "arp": "off",
+        "vibratoDepth": 0,
+        "vibratoRate": 5.5,
+        "filterEnv": 0,
         "muted": false,
         "solo": false,
         "notes": [
@@ -1148,5 +1157,7 @@
   "chain": "",
   "echoMix": 0.18,
   "echoFeedback": 0.3,
-  "echoSteps": 3
+  "echoSteps": 3,
+  "reverbMix": 0.12,
+  "reverbSize": 1.5
 }

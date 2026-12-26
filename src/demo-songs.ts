@@ -3,6 +3,11 @@ import {
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
+  DEFAULT_FILTER_ENV,
+  DEFAULT_REVERB_MIX,
+  DEFAULT_REVERB_SIZE,
+  DEFAULT_VIBRATO_DEPTH,
+  DEFAULT_VIBRATO_RATE,
   type EchoSteps,
   emptyDrumMix,
   emptyDrumVelocity,
@@ -26,6 +31,9 @@ interface LineSpec {
   level?: number;
   transpose?: number;
   arp?: SynthArp;
+  vibratoDepth?: number;
+  vibratoRate?: number;
+  filterEnv?: number;
   hits: Record<number, number[]>;
   velocity?: Record<number, Record<number, number>>;
 }
@@ -63,6 +71,9 @@ function makeLine(steps: number, spec: LineSpec): SynthLine {
     spec.level ?? 1,
     spec.transpose ?? 0,
     spec.arp ?? 'off',
+    spec.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
+    spec.vibratoRate ?? DEFAULT_VIBRATO_RATE,
+    spec.filterEnv ?? DEFAULT_FILTER_ENV,
   );
   for (const [pitchKey, stepList] of Object.entries(spec.hits)) {
     const row = line.notes[Number(pitchKey)];
@@ -102,6 +113,7 @@ function makeSession(
   lineSpecs: LineSpec[],
   drumVelocity?: Partial<Record<Voice, Record<number, number>>>,
   echo?: { mix: number; feedback: number; steps: EchoSteps },
+  reverb?: { mix: number; size: number },
 ): SavedSession {
   const drumVelocityRows = emptyDrumVelocity(steps);
   if (drumVelocity) {
@@ -136,6 +148,8 @@ function makeSession(
     echoMix: echo?.mix ?? DEFAULT_ECHO_MIX,
     echoFeedback: echo?.feedback ?? DEFAULT_ECHO_FEEDBACK,
     echoSteps: echo?.steps ?? DEFAULT_ECHO_STEPS,
+    reverbMix: reverb?.mix ?? DEFAULT_REVERB_MIX,
+    reverbSize: reverb?.size ?? DEFAULT_REVERB_SIZE,
   };
 }
 
@@ -186,6 +200,9 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 1.6,
             level: 0.8,
             arp: 'up',
+            vibratoDepth: 0.25,
+            vibratoRate: 5.5,
+            filterEnv: 0.35,
             hits: {
               0: [0, 8, 16],
               4: [0, 8],
@@ -214,6 +231,7 @@ export const DEMO_SONGS: DemoSong[] = [
           closedHat: { 2: 2, 6: 2, 10: 2, 14: 2, 18: 2, 22: 2, 26: 2, 30: 2 },
         },
         { mix: 0.32, feedback: 0.38, steps: 3 },
+        { mix: 0.22, size: 2.2 },
       ),
   },
   {
@@ -273,6 +291,7 @@ export const DEMO_SONGS: DemoSong[] = [
           closedHat: { 2: 2, 6: 2, 10: 2, 14: 2 },
         },
         { mix: 0.18, feedback: 0.3, steps: 3 },
+        { mix: 0.12, size: 1.5 },
       ),
   },
   {
@@ -306,6 +325,8 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 9.2,
             level: 0.95,
             arp: 'off',
+            vibratoDepth: 0.1,
+            filterEnv: 0.6,
             hits: { 9: [0, 2, 6, 8, 14], 0: [3, 10], 2: [11], 11: [15] },
           },
           {
@@ -325,6 +346,7 @@ export const DEMO_SONGS: DemoSong[] = [
           closedHat: { 2: 2, 6: 2, 10: 2, 14: 2 },
         },
         { mix: 0.28, feedback: 0.42, steps: 2 },
+        { mix: 0.15, size: 1.2 },
       ),
   },
   {
@@ -377,6 +399,7 @@ export const DEMO_SONGS: DemoSong[] = [
           closedHat: { 1: 2, 3: 2, 5: 2, 7: 2, 9: 2, 11: 2, 13: 2, 15: 2 },
         },
         { mix: 0.22, feedback: 0.35, steps: 3 },
+        { mix: 0.18, size: 2.0 },
       ),
   },
 ];
