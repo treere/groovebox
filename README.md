@@ -111,6 +111,8 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   cowbell with the current velocity brush (recorded while Rec + play are armed).
 - **Performance**: Perf menu brush sets per-step probability (0–100%), ratchet (1–4 hits per step) and humanize (timing jitter 0–100%) on activated drum/synth cells.
 - **Workflow**: copy/paste slot, named session library (localStorage), shortcuts overlay (`?`), light/dark theme toggle.
+- **Collapsible panels**: click Tone/Shape/Mod/FX titles to collapse or expand each synth panel.
+- **Mobile 8×2 grid**: on ≤700 px the drum grid defaults to an 8-column compact layout (steps wrap into rows of 8, no horizontal scroll); toggle with the **8×2** button.
 - **Mobile**: sticky one-row transport (horizontally scrollable), 40 px step cells, 40–44 px
   controls, compact toolbar and swipe hints above/below each horizontally scrollable grid.
 - **Chain**: type letters A–D (spaces ignored, max 8). With a chain set, playback plays

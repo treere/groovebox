@@ -11,7 +11,7 @@ Remaining improvements, to be delivered one OpenSpec change at a time
 - [x] Modulation (LFO/automation) and chorus/phaser
 - [x] MIDI clock input/sync and persisted CC map
 - [x] Configurable record quantize and metronome accents
-- [ ] Collapsible panels and mobile 8x2 grid
+- [x] Collapsible panels and mobile 8x2 grid
 - [ ] QR code for share links
 - [ ] Public PR preview URL and custom domain
 - [ ] Deeper audio/accessibility tests and coverage on main/audio

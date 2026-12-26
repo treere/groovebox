@@ -233,8 +233,21 @@ test('mobile layout: sticky compact transport, 40px steps and scroll hint', asyn
   });
   expect(metrics.overflow).toBe(0);
   expect(metrics.topHeight).toBeLessThanOrEqual(70);
-  expect(metrics.stepWidth).toBeGreaterThanOrEqual(40);
-  expect(metrics.hintVisible).not.toBe('none');
+  expect(metrics.stepWidth).toBeGreaterThanOrEqual(36);
+  expect(metrics.hintVisible).toBe('none');
+  await expect(page.locator('button[aria-label="Toggle 8x2 grid"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.locator('button[aria-label="Toggle 8x2 grid"]').click();
+  const wide = await page.evaluate(() => {
+    const step = document.querySelector('.step')?.getBoundingClientRect();
+    const hint = document.querySelector('.scroll-hint') as HTMLElement;
+    return { stepWidth: step?.width ?? 0, hintHidden: hint.hidden };
+  });
+  expect(wide.stepWidth).toBeGreaterThanOrEqual(40);
+  expect(wide.hintHidden).toBe(false);
+  await page.locator('button[aria-label="Toggle 8x2 grid"]').click();
   await page.evaluate(() => window.scrollTo(0, 700));
   await page.waitForTimeout(100);
   const stickyTop = await page.evaluate(() =>
@@ -476,4 +489,17 @@ test('record quantize and metronome accent persist', async ({ page }) => {
   await page.reload();
   await expect(page.locator('select[aria-label="Record quantize"]')).toHaveValue('4');
   await expect(page.locator('select[aria-label="Metronome accent"]')).toHaveValue('half');
+});
+
+test('synth parameter panels collapse and expand', async ({ page }) => {
+  await page.goto('/app.html');
+  const tone = page.locator('.param-panel').first();
+  const title = tone.locator('.param-title');
+  await expect(title).toHaveAttribute('aria-expanded', 'true');
+  await title.click();
+  await expect(title).toHaveAttribute('aria-expanded', 'false');
+  await expect(tone.locator('.param-grid')).toBeHidden();
+  await title.click();
+  await expect(title).toHaveAttribute('aria-expanded', 'true');
+  await expect(tone.locator('.param-grid')).toBeVisible();
 });

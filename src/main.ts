@@ -275,6 +275,15 @@ let phaserMix = saved?.phaserMix ?? DEFAULT_PHASER_MIX;
 let phaserRate = saved?.phaserRate ?? DEFAULT_PHASER_RATE;
 let phaserDepth = saved?.phaserDepth ?? DEFAULT_PHASER_DEPTH;
 let velocityBrush: VelocityLevel = 0;
+let compactGrid = false;
+try {
+  const savedCompact = localStorage.getItem('groovebox/compact-grid');
+  compactGrid =
+    savedCompact === '1' ||
+    (savedCompact === null && window.matchMedia('(max-width: 700px)').matches);
+} catch {
+  compactGrid = false;
+}
 const perfBrush = {
   probability: DEFAULT_PROBABILITY,
   ratchet: DEFAULT_RATCHET,
@@ -1070,6 +1079,22 @@ clearButton.addEventListener('click', () => {
   persist();
 });
 drumTools.append(clearButton);
+
+const compactGridButton = document.createElement('button');
+compactGridButton.type = 'button';
+compactGridButton.className = 'preset compact-grid-button';
+compactGridButton.textContent = '8×2';
+compactGridButton.title = 'Toggle compact 8-column drum grid (mobile)';
+compactGridButton.setAttribute('aria-label', 'Toggle 8x2 grid');
+compactGridButton.setAttribute('aria-pressed', String(compactGrid));
+compactGridButton.addEventListener('click', () => {
+  compactGrid = !compactGrid;
+  compactGridButton.classList.toggle('active', compactGrid);
+  compactGridButton.setAttribute('aria-pressed', String(compactGrid));
+  localStorage.setItem('groovebox/compact-grid', compactGrid ? '1' : '0');
+  buildGrids();
+});
+drumTools.append(compactGridButton);
 
 const drumMixMenu = document.createElement('details');
 drumMixMenu.className = 'menu drum-mix-menu';
@@ -2934,11 +2959,27 @@ function stepLabel(step: number): string {
 }
 
 function applyGridLayout(grid: HTMLElement): void {
+  if (grid === drumGrid && compactGrid) {
+    grid.classList.add('compact');
+    grid.style.gridTemplateColumns = 'repeat(8, minmax(0, 1fr))';
+    grid.style.minWidth = '0';
+    return;
+  }
+  grid.classList.remove('compact');
   grid.style.gridTemplateColumns = `84px repeat(${steps}, minmax(34px, 1fr))`;
   grid.style.minWidth = `${84 + steps * 39}px`;
 }
 
 function appendStepHeader(grid: HTMLElement): void {
+  if (grid === drumGrid && compactGrid) {
+    for (let step = 0; step < Math.min(8, steps); step++) {
+      const number = document.createElement('div');
+      number.className = 'step-number';
+      number.textContent = stepLabel(step);
+      grid.append(number);
+    }
+    return;
+  }
   const corner = document.createElement('div');
   corner.className = 'corner';
   grid.append(corner);
@@ -3144,6 +3185,9 @@ function buildGrids(): void {
   columns = Array.from({ length: steps }, () => []);
   drumGrid.innerHTML = '';
   synthGrid.innerHTML = '';
+  compactGridButton.classList.toggle('active', compactGrid);
+  compactGridButton.setAttribute('aria-pressed', String(compactGrid));
+  drumScrollHint.hidden = compactGrid;
   applyGridLayout(drumGrid);
   applyGridLayout(synthGrid);
   appendStepHeader(drumGrid);
