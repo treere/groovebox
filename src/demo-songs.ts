@@ -11,6 +11,7 @@ import {
   DEFAULT_REVERB_SIZE,
   DEFAULT_VIBRATO_DEPTH,
   DEFAULT_VIBRATO_RATE,
+  type DrumMix,
   type DrumSound,
   type EchoSteps,
   emptyDrumMix,
@@ -125,7 +126,8 @@ function makeSession(
   echo?: { mix: number; feedback: number; steps: EchoSteps },
   reverb?: { mix: number; size: number },
   kit?: string,
-  drumOverrides?: Partial<Record<Voice, Partial<DrumSound>>>,
+  drumSoundOverrides?: Partial<Record<Voice, Partial<DrumSound>>>,
+  drumMixOverrides?: Partial<Record<Voice, Partial<DrumMix>>>,
 ): SavedSession {
   const drumVelocityRows = emptyDrumVelocity(steps);
   if (drumVelocity) {
@@ -151,16 +153,23 @@ function makeSession(
       }
     }
   }
-  if (drumOverrides) {
-    for (const [voice, override] of Object.entries(drumOverrides)) {
+  if (drumSoundOverrides) {
+    for (const [voice, override] of Object.entries(drumSoundOverrides)) {
       const key = voice as Voice;
       drumSound[key] = { ...drumSound[key], ...(override ?? {}) };
+    }
+  }
+  const drumMix = emptyDrumMix();
+  if (drumMixOverrides) {
+    for (const [voice, override] of Object.entries(drumMixOverrides)) {
+      const key = voice as Voice;
+      drumMix[key] = { ...drumMix[key], ...(override ?? {}) };
     }
   }
   const pattern = {
     drums: makeDrums(steps, drumSteps),
     drumVelocity: drumVelocityRows,
-    drumMix: emptyDrumMix(),
+    drumMix,
     drumSound,
     lines: lineSpecs.map((spec) => makeLine(steps, spec)),
   };
@@ -223,6 +232,7 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 2.2,
             level: 1,
             arp: 'off',
+            delaySend: 0,
             hits: {
               9: [0, 2, 6, 8, 10, 14, 16, 18, 22, 24, 26, 30],
               0: [4, 20],
@@ -280,6 +290,14 @@ export const DEMO_SONGS: DemoSong[] = [
           closedHat: { decay: 0.75, tone: 0.75 },
           openHat: { decay: 1.15 },
         },
+        {
+          clap: { pan: 0.15 },
+          closedHat: { pan: 0.3, volume: 0.75 },
+          openHat: { pan: -0.25, volume: 0.8 },
+          tom: { pan: -0.3 },
+          rim: { pan: -0.4 },
+          cowbell: { pan: 0.4, volume: 0.8 },
+        },
       ),
   },
   {
@@ -312,6 +330,7 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 1.6,
             level: 1,
             arp: 'off',
+            delaySend: 0.15,
             hits: { 9: [0, 6, 10, 14], 2: [4], 7: [12] },
           },
           {
@@ -348,6 +367,14 @@ export const DEMO_SONGS: DemoSong[] = [
           snare: { tone: 0.3, decay: 0.85 },
           rim: { tune: 1 },
         },
+        {
+          snare: { volume: 0.95 },
+          clap: { pan: 0.15, volume: 0.9 },
+          closedHat: { pan: 0.3, volume: 0.78 },
+          openHat: { pan: -0.25, volume: 0.75 },
+          tom: { pan: -0.35, volume: 0.9 },
+          rim: { pan: 0.4, volume: 0.7 },
+        },
       ),
   },
   {
@@ -381,6 +408,7 @@ export const DEMO_SONGS: DemoSong[] = [
             resonance: 9.2,
             level: 0.95,
             arp: 'off',
+            delaySend: 0.1,
             vibratoDepth: 0.1,
             filterEnv: 0.6,
             hits: { 9: [0, 2, 6, 8, 14], 0: [3, 10], 2: [11], 11: [15] },
@@ -411,6 +439,14 @@ export const DEMO_SONGS: DemoSong[] = [
           closedHat: { decay: 0.55, tone: 0.85 },
           openHat: { decay: 0.9, tone: 0.85 },
           cowbell: { tune: 3 },
+        },
+        {
+          clap: { pan: 0.1 },
+          closedHat: { pan: 0.2, volume: 0.8 },
+          openHat: { pan: -0.2, volume: 0.75 },
+          tom: { pan: -0.25 },
+          rim: { pan: -0.3, volume: 0.75 },
+          cowbell: { pan: 0.35, volume: 0.7 },
         },
       ),
   },
@@ -476,6 +512,14 @@ export const DEMO_SONGS: DemoSong[] = [
           snare: { tune: 1, decay: 0.8, tone: 0.6 },
           closedHat: { tune: 2, decay: 0.45, tone: 0.85 },
           openHat: { tune: 1, decay: 0.9, tone: 0.8 },
+        },
+        {
+          clap: { pan: 0.15 },
+          closedHat: { pan: 0.25, volume: 0.75 },
+          openHat: { pan: -0.2, volume: 0.7 },
+          tom: { pan: -0.3 },
+          rim: { pan: -0.35, volume: 0.75 },
+          cowbell: { pan: 0.35, volume: 0.65 },
         },
       ),
   },

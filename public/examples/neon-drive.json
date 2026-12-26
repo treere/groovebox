@@ -297,37 +297,37 @@
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0.15
       },
       "closedHat": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.75,
+        "pan": 0.3
       },
       "openHat": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.8,
+        "pan": -0.25
       },
       "tom": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": -0.3
       },
       "rim": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": -0.4
       },
       "cowbell": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.8,
+        "pan": 0.4
       }
     },
     "drumSound": {
@@ -418,7 +418,7 @@
         "level": 1,
         "arp": "off",
         "filterType": "lowpass",
-        "delaySend": 1,
+        "delaySend": 0,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
         "filterEnv": 0,
@@ -3025,37 +3025,37 @@
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0.15
         },
         "closedHat": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.75,
+          "pan": 0.3
         },
         "openHat": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.8,
+          "pan": -0.25
         },
         "tom": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": -0.3
         },
         "rim": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": -0.4
         },
         "cowbell": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.8,
+          "pan": 0.4
         }
       },
       "drumSound": {
@@ -3146,7 +3146,7 @@
           "level": 1,
           "arp": "off",
           "filterType": "lowpass",
-          "delaySend": 1,
+          "delaySend": 0,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,

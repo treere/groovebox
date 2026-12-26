@@ -152,12 +152,16 @@ and step count as a single undoable edit. You can also open an example directly 
 direct link: `#song=<id>` (ids: `neon-drive`, `boom-bap-lounge`, `acid-warehouse`,
 `trap-night`), e.g. `#song=trap-night`. Unknown ids fall back to the saved session.
 
-| Song            | BPM            | Steps | Notes                                            |
-| --------------- | -------------- | ----- | ------------------------------------------------ |
-| Neon Drive      | 112            | 32    | Synthwave: bass, arpeggiated lead chords, pad    |
-| Boom Bap Lounge | 88 (swing 54%) | 16    | Boom bap drums, bass and arpeggiated keys        |
-| Acid Warehouse  | 132            | 16    | High-resonance acid bass and descending stabs    |
-| Trap Night      | 142            | 16    | Fast hi-hats, sub bass, descending bell arpeggio |
+| Song            | BPM            | Steps | Notes                                                        |
+| --------------- | -------------- | ----- | ------------------------------------------------------------ |
+| Neon Drive      | 112            | 32    | Synthwave: 909-style kit, band-pass arp lead, pad            |
+| Boom Bap Lounge | 88 (swing 54%) | 16    | Lo-fi kit, upright bass and band-pass arpeggiated keys       |
+| Acid Warehouse  | 132            | 16    | 909-style kit, acid bass and high-pass descending stabs      |
+| Trap Night      | 142            | 16    | 808 kit, fast hi-hats, dry sub bass, band-pass bell arpeggio |
+
+The demo sessions also exercise the latest sound controls: drum kits with per-voice
+tune/decay/tone shaping, drum pan and volume in the Mix menu, synth filter types
+(lowpass/bandpass/highpass) and per-line delay sends.
 
 The same sessions are bundled as JSON files in [`public/examples/`](public/examples) and are served by the app at `./examples/<name>.json`:
 

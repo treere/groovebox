@@ -162,38 +162,38 @@
       "snare": {
         "muted": false,
         "solo": false,
-        "volume": 1,
+        "volume": 0.95,
         "pan": 0
       },
       "clap": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.9,
+        "pan": 0.15
       },
       "closedHat": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.78,
+        "pan": 0.3
       },
       "openHat": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.75,
+        "pan": -0.25
       },
       "tom": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.9,
+        "pan": -0.35
       },
       "rim": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.7,
+        "pan": 0.4
       },
       "cowbell": {
         "muted": false,
@@ -266,7 +266,7 @@
         "level": 1,
         "arp": "off",
         "filterType": "lowpass",
-        "delaySend": 1,
+        "delaySend": 0.15,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
         "filterEnv": 0,
@@ -1424,38 +1424,38 @@
         "snare": {
           "muted": false,
           "solo": false,
-          "volume": 1,
+          "volume": 0.95,
           "pan": 0
         },
         "clap": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.9,
+          "pan": 0.15
         },
         "closedHat": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.78,
+          "pan": 0.3
         },
         "openHat": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.75,
+          "pan": -0.25
         },
         "tom": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.9,
+          "pan": -0.35
         },
         "rim": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.7,
+          "pan": 0.4
         },
         "cowbell": {
           "muted": false,
@@ -1528,7 +1528,7 @@
           "level": 1,
           "arp": "off",
           "filterType": "lowpass",
-          "delaySend": 1,
+          "delaySend": 0.15,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
           "filterEnv": 0,

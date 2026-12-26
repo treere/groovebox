@@ -18,7 +18,7 @@
 - Mobile polish: sticky compact transport, larger touch targets, grid swipe hints, compact toolbar.
 - Drum sound shaping (tune/decay/tone per voice, 808/909/Lo-fi kits) and per-line synth filter type (storage v13).
 - Example JSON sessions moved to `public/examples/` and served by the frontend.
-- Demo songs updated to showcase drum kits/shaping, filter types and per-line delay sends.
+- Demo songs updated to showcase drum kits/shaping, filter types, per-line delay sends and drum pan/mix.
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
 - WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
   autosave (storage v13).

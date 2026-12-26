@@ -169,37 +169,37 @@
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": 0.15
       },
       "closedHat": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.75,
+        "pan": 0.25
       },
       "openHat": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.7,
+        "pan": -0.2
       },
       "tom": {
         "muted": false,
         "solo": false,
         "volume": 1,
-        "pan": 0
+        "pan": -0.3
       },
       "rim": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.75,
+        "pan": -0.35
       },
       "cowbell": {
         "muted": false,
         "solo": false,
-        "volume": 1,
-        "pan": 0
+        "volume": 0.65,
+        "pan": 0.35
       }
     },
     "drumSound": {
@@ -1431,37 +1431,37 @@
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": 0.15
         },
         "closedHat": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.75,
+          "pan": 0.25
         },
         "openHat": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.7,
+          "pan": -0.2
         },
         "tom": {
           "muted": false,
           "solo": false,
           "volume": 1,
-          "pan": 0
+          "pan": -0.3
         },
         "rim": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.75,
+          "pan": -0.35
         },
         "cowbell": {
           "muted": false,
           "solo": false,
-          "volume": 1,
-          "pan": 0
+          "volume": 0.65,
+          "pan": 0.35
         }
       },
       "drumSound": {
