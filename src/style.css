@@ -139,6 +139,33 @@ button {
   background: var(--cell-hover);
 }
 
+.bpm-number {
+  width: 68px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.loop-repeat {
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--text);
+  background: var(--cell);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 6px;
+}
+
+.history-button.click-button.active {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.16);
+  color: #ffd7e0;
+}
+
 .control {
   display: flex;
   flex-direction: column;

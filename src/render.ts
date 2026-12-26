@@ -11,6 +11,7 @@ export interface RenderOptions {
   bpm: number;
   swing: number;
   volume: number;
+  repeats: number;
   pattern: Pattern;
 }
 
@@ -55,36 +56,40 @@ export function encodeWav(buffer: AudioBuffer): Blob {
 
 export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const loopDuration = options.steps * stepDuration(options.bpm);
-  const duration = START_DELAY + loopDuration + TAIL;
+  const repeats = Math.max(1, Math.floor(options.repeats));
+  const duration = START_DELAY + loopDuration * repeats + TAIL;
   const length = Math.ceil(duration * SAMPLE_RATE);
   const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE);
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
   master.connect(ctx.destination);
 
-  for (let step = 0; step < options.steps; step++) {
-    const time =
-      START_DELAY +
-      step * stepDuration(options.bpm) +
-      (step % 2 === 1 ? swingOffset(options.bpm, options.swing) : 0);
-    for (const voice of VOICES) {
-      if (options.pattern.drums[voice][step]) {
-        triggerVoice(ctx, master, voice, time);
+  for (let repeat = 0; repeat < repeats; repeat++) {
+    for (let step = 0; step < options.steps; step++) {
+      const time =
+        START_DELAY +
+        repeat * loopDuration +
+        step * stepDuration(options.bpm) +
+        (step % 2 === 1 ? swingOffset(options.bpm, options.swing) : 0);
+      for (const voice of VOICES) {
+        if (options.pattern.drums[voice][step]) {
+          triggerVoice(ctx, master, voice, time);
+        }
       }
-    }
-    for (const line of options.pattern.lines) {
-      if (!isLineAudible(options.pattern.lines, line)) {
-        continue;
-      }
-      for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
-        if (line.notes[pitch]?.[step]) {
-          const midi = SYNTH_PITCHES[pitch];
-          if (midi !== undefined) {
-            triggerSynth(ctx, master, midi + 12 * line.octave, time, {
-              waveform: line.waveform,
-              cutoff: line.cutoff,
-              decay: line.decay,
-            });
+      for (const line of options.pattern.lines) {
+        if (!isLineAudible(options.pattern.lines, line)) {
+          continue;
+        }
+        for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
+          if (line.notes[pitch]?.[step]) {
+            const midi = SYNTH_PITCHES[pitch];
+            if (midi !== undefined) {
+              triggerSynth(ctx, master, midi + 12 * line.octave, time, {
+                waveform: line.waveform,
+                cutoff: line.cutoff,
+                decay: line.decay,
+              });
+            }
           }
         }
       }

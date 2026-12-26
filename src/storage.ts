@@ -31,8 +31,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-const STORAGE_VERSION = 4;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4];
+export const STORAGE_VERSION = 5;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -107,6 +107,10 @@ export function parseSession(data: unknown): SavedSession | null {
   const drums = {} as Record<Voice, boolean[]>;
   for (const voice of VOICES) {
     const row = drumsRaw[voice];
+    if (row === undefined) {
+      drums[voice] = Array<boolean>(steps).fill(false);
+      continue;
+    }
     if (!isBooleanRow(row, steps)) {
       return null;
     }
@@ -204,8 +208,12 @@ export function loadSession(): SavedSession | null {
 
 export function saveSession(session: SavedSession): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, ...session }));
+    localStorage.setItem(STORAGE_KEY, serializeSession(session));
   } catch {
     // Storage may be unavailable or full; persistence is best-effort.
   }
+}
+
+export function serializeSession(session: SavedSession): string {
+  return JSON.stringify({ version: STORAGE_VERSION, ...session });
 }

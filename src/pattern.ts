@@ -5,7 +5,16 @@ import {
   type SynthWaveform,
 } from './voices';
 
-export const VOICES = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'tom'] as const;
+export const VOICES = [
+  'kick',
+  'snare',
+  'clap',
+  'closedHat',
+  'openHat',
+  'tom',
+  'rim',
+  'cowbell',
+] as const;
 
 export type Voice = (typeof VOICES)[number];
 
@@ -16,6 +25,8 @@ export const VOICE_LABELS: Record<Voice, string> = {
   closedHat: 'Closed Hat',
   openHat: 'Open Hat',
   tom: 'Tom',
+  rim: 'Rim',
+  cowbell: 'Cowbell',
 };
 
 export const STEP_COUNTS = [8, 16, 32] as const;
@@ -78,6 +89,8 @@ function emptyDrums(steps: number): Record<Voice, boolean[]> {
     closedHat: Array<boolean>(steps).fill(false),
     openHat: Array<boolean>(steps).fill(false),
     tom: Array<boolean>(steps).fill(false),
+    rim: Array<boolean>(steps).fill(false),
+    cowbell: Array<boolean>(steps).fill(false),
   };
 }
 
@@ -114,6 +127,8 @@ export const PRESETS: Preset[] = [
       closedHat: '..x...x...x...x.',
       openHat: '..............x.',
       tom: '................',
+      rim: '................',
+      cowbell: '................',
     },
   },
   {
@@ -126,6 +141,36 @@ export const PRESETS: Preset[] = [
       closedHat: 'x.x.x.x.x.x.x.x.',
       openHat: '..............x.',
       tom: '...........x....',
+      rim: '................',
+      cowbell: '................',
+    },
+  },
+  {
+    id: 'trap',
+    name: 'Trap',
+    drums: {
+      kick: 'x.....x...x.....',
+      snare: '....x.......x...',
+      clap: '................',
+      closedHat: 'x.x.x.x.x.x.x.xx',
+      openHat: '................',
+      tom: '................',
+      rim: '................',
+      cowbell: '................',
+    },
+  },
+  {
+    id: 'techno',
+    name: 'Techno',
+    drums: {
+      kick: 'x...x...x...x...',
+      snare: '................',
+      clap: '....x.......x...',
+      closedHat: 'x.x.x.x.x.x.x.x.',
+      openHat: '..x...x...x...x.',
+      tom: '................',
+      rim: '.......x.......x',
+      cowbell: '................',
     },
   },
 ];
@@ -145,6 +190,8 @@ export function presetDrums(preset: Preset, steps: number): Record<Voice, boolea
     closedHat: fitRow(preset.drums.closedHat, steps),
     openHat: fitRow(preset.drums.openHat, steps),
     tom: fitRow(preset.drums.tom, steps),
+    rim: fitRow(preset.drums.rim, steps),
+    cowbell: fitRow(preset.drums.cowbell, steps),
   };
 }
 
@@ -178,6 +225,8 @@ export function clonePattern(source: Pattern): Pattern {
       closedHat: [...source.drums.closedHat],
       openHat: [...source.drums.openHat],
       tom: [...source.drums.tom],
+      rim: [...source.drums.rim],
+      cowbell: [...source.drums.cowbell],
     },
     lines: source.lines.map((line) => ({
       waveform: line.waveform,
@@ -198,6 +247,77 @@ export function clearNotes(pattern: Pattern): void {
   for (const line of pattern.lines) {
     for (const row of line.notes) {
       row.fill(false);
+    }
+  }
+}
+
+export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLine | null {
+  const source = pattern.lines[lineIndex];
+  if (!source) {
+    return null;
+  }
+  const copy: SynthLine = {
+    waveform: source.waveform,
+    cutoff: source.cutoff,
+    octave: source.octave,
+    decay: source.decay,
+    muted: false,
+    solo: false,
+    notes: source.notes.map((row) => [...row]),
+  };
+  pattern.lines.splice(lineIndex + 1, 0, copy);
+  return copy;
+}
+
+export function randomizeGroove(pattern: Pattern, lineIndex: number): void {
+  const steps = pattern.drums.kick.length;
+  for (const voice of VOICES) {
+    pattern.drums[voice].fill(false);
+  }
+  for (let step = 0; step < steps; step++) {
+    if (step % 4 === 0) {
+      pattern.drums.kick[step] = true;
+      if (Math.random() < 0.08) {
+        pattern.drums.cowbell[step] = true;
+      }
+    }
+    if (step % 8 === 4) {
+      pattern.drums.snare[step] = true;
+    }
+    if (step % 4 === 2 && Math.random() < 0.35) {
+      pattern.drums.clap[step] = true;
+    }
+    if (step % 2 === 0 || Math.random() < 0.35) {
+      pattern.drums.closedHat[step] = true;
+    }
+    if (step % 8 === 7 && Math.random() < 0.6) {
+      pattern.drums.openHat[step] = true;
+    }
+    if (step % 4 === 3 && Math.random() < 0.2) {
+      pattern.drums.tom[step] = true;
+    }
+    if ((step % 8 === 3 || step % 8 === 7) && Math.random() < 0.3) {
+      pattern.drums.rim[step] = true;
+    }
+  }
+  const line = pattern.lines[lineIndex];
+  if (!line) {
+    return;
+  }
+  for (const row of line.notes) {
+    row.fill(false);
+  }
+  const scale = [0, 3, 5, 7, 10];
+  for (const pos of [0, 2, 4, 6]) {
+    if (pos >= steps) {
+      continue;
+    }
+    const pitch = scale[Math.floor(Math.random() * scale.length)];
+    if (pitch !== undefined) {
+      const row = line.notes[pitch];
+      if (row) {
+        row[pos] = true;
+      }
     }
   }
 }

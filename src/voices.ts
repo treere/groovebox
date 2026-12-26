@@ -125,6 +125,55 @@ function tom(ctx: BaseAudioContext, output: AudioNode, time: number): void {
   osc.stop(time + 0.35);
 }
 
+function rim(ctx: BaseAudioContext, output: AudioNode, time: number): void {
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(820, time);
+  const oscGain = decayGain(ctx, time, 0.5, 0.045);
+  osc.connect(oscGain).connect(output);
+  osc.start(time);
+  osc.stop(time + 0.06);
+
+  const noise = noiseSource(ctx, time, 0.06);
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.setValueAtTime(2500, time);
+  const noiseGain = decayGain(ctx, time, 0.35, 0.03);
+  noise.connect(highpass).connect(noiseGain).connect(output);
+}
+
+function cowbell(ctx: BaseAudioContext, output: AudioNode, time: number): void {
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.setValueAtTime(1000, time);
+  bandpass.Q.setValueAtTime(1.2, time);
+  const gain = decayGain(ctx, time, 0.45, 0.16);
+  bandpass.connect(gain).connect(output);
+  for (const frequency of [540, 800]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(frequency, time);
+    osc.connect(bandpass);
+    osc.start(time);
+    osc.stop(time + 0.2);
+  }
+}
+
+export function triggerClick(
+  ctx: BaseAudioContext,
+  output: AudioNode,
+  time: number,
+  accent: boolean,
+): void {
+  const osc = ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(accent ? 1500 : 1000, time);
+  const gain = decayGain(ctx, time, accent ? 0.3 : 0.2, 0.04);
+  osc.connect(gain).connect(output);
+  osc.start(time);
+  osc.stop(time + 0.06);
+}
+
 export function triggerVoice(
   ctx: BaseAudioContext,
   output: AudioNode,
@@ -149,6 +198,12 @@ export function triggerVoice(
       break;
     case 'tom':
       tom(ctx, output, time);
+      break;
+    case 'rim':
+      rim(ctx, output, time);
+      break;
+    case 'cowbell':
+      cowbell(ctx, output, time);
       break;
   }
 }

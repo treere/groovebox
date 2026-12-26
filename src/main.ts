@@ -4,6 +4,7 @@ import {
   clearNotes,
   clonePattern,
   DEFAULT_STEPS,
+  duplicateSynthLine,
   emptyPattern,
   isLineAudible,
   MAX_SYNTH_OCTAVE,
@@ -11,6 +12,7 @@ import {
   type Pattern,
   PRESETS,
   presetDrums,
+  randomizeGroove,
   removeSynthLine,
   resizePattern,
   STEP_COUNTS,
@@ -34,7 +36,13 @@ import {
   Scheduler,
 } from './scheduler';
 import { buildShareUrl, sessionFromHash } from './share';
-import { loadSession, type SavedSession, saveSession } from './storage';
+import {
+  loadSession,
+  parseSession,
+  type SavedSession,
+  saveSession,
+  serializeSession,
+} from './storage';
 import {
   MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_CUTOFF,
@@ -44,6 +52,7 @@ import {
   SYNTH_MIN_CUTOFF,
   SYNTH_MIN_DECAY,
   type SynthWaveform,
+  triggerClick,
   triggerSynth,
   triggerVoice,
 } from './voices';
@@ -74,6 +83,7 @@ let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 
 let volume = saved?.volume ?? MASTER_DEFAULT_VOLUME;
 let audio: AudioState | null = null;
 let playing = false;
+let metronomeOn = false;
 const undoStack: Snapshot[] = [];
 let redoStack: Snapshot[] = [];
 
@@ -126,6 +136,19 @@ controls.append(redoButton);
 undoButton.addEventListener('click', () => undo());
 redoButton.addEventListener('click', () => redo());
 
+const clickButton = document.createElement('button');
+clickButton.type = 'button';
+clickButton.className = 'history-button click-button';
+clickButton.textContent = 'Click';
+clickButton.title = 'Metronome click on beats';
+clickButton.setAttribute('aria-pressed', 'false');
+controls.append(clickButton);
+clickButton.addEventListener('click', () => {
+  metronomeOn = !metronomeOn;
+  clickButton.classList.toggle('active', metronomeOn);
+  clickButton.setAttribute('aria-pressed', String(metronomeOn));
+});
+
 function makeControl(
   labelText: string,
   input: HTMLInputElement | HTMLSelectElement,
@@ -155,6 +178,54 @@ const bpmReadout = document.createElement('output');
 bpmReadout.textContent = `${saved?.bpm ?? DEFAULT_BPM} BPM`;
 const tempoGroup = makeControl('Tempo', bpmInput, bpmReadout);
 
+const bpmNumber = document.createElement('input');
+bpmNumber.type = 'number';
+bpmNumber.min = String(MIN_BPM);
+bpmNumber.max = String(MAX_BPM);
+bpmNumber.step = '1';
+bpmNumber.value = String(saved?.bpm ?? DEFAULT_BPM);
+bpmNumber.className = 'bpm-number';
+bpmNumber.setAttribute('aria-label', 'Numeric tempo in BPM');
+tempoGroup.append(bpmNumber);
+
+function setBpm(value: number): void {
+  const clamped = Math.round(clamp(value, MIN_BPM, MAX_BPM));
+  bpmInput.value = String(clamped);
+  bpmNumber.value = String(clamped);
+  bpmReadout.textContent = `${clamped} BPM`;
+  audio?.scheduler.setBpm(clamped);
+  persist();
+}
+
+bpmInput.addEventListener('input', () => {
+  setBpm(currentBpm());
+});
+
+bpmNumber.addEventListener('input', () => {
+  if (bpmNumber.value.trim() === '') {
+    return;
+  }
+  const raw = Number(bpmNumber.value);
+  if (!Number.isFinite(raw) || !Number.isInteger(raw) || raw < MIN_BPM || raw > MAX_BPM) {
+    return;
+  }
+  setBpm(raw);
+});
+
+bpmNumber.addEventListener('change', () => {
+  if (bpmNumber.value.trim() === '') {
+    bpmNumber.value = String(currentBpm());
+    return;
+  }
+  const raw = Number(bpmNumber.value);
+  if (!Number.isFinite(raw)) {
+    bpmNumber.value = String(currentBpm());
+    return;
+  }
+  setBpm(raw);
+  bpmNumber.value = bpmInput.value;
+});
+
 const tapButton = document.createElement('button');
 tapButton.type = 'button';
 tapButton.className = 'tap-button';
@@ -168,11 +239,7 @@ const TAP_RESET_MS = 2000;
 const TAP_HISTORY = 5;
 
 function applyTempoFromTap(bpm: number): void {
-  const value = Math.round(clamp(bpm, MIN_BPM, MAX_BPM));
-  bpmInput.value = String(value);
-  bpmReadout.textContent = `${value} BPM`;
-  audio?.scheduler.setBpm(value);
-  persist();
+  setBpm(bpm);
 }
 
 tapButton.addEventListener('click', () => {
@@ -278,6 +345,19 @@ for (const preset of PRESETS) {
   presetRow.append(button);
 }
 
+const randomButton = document.createElement('button');
+randomButton.type = 'button';
+randomButton.className = 'preset random-button';
+randomButton.textContent = 'Random';
+randomButton.title = 'Fill drums and the selected synth line with a new groove (undoable)';
+randomButton.addEventListener('click', () => {
+  recordHistory();
+  randomizeGroove(pattern, activeLine);
+  syncAll();
+  persist();
+});
+presetRow.append(randomButton);
+
 const clearButton = document.createElement('button');
 clearButton.type = 'button';
 clearButton.className = 'preset clear-button';
@@ -290,6 +370,18 @@ clearButton.addEventListener('click', () => {
   persist();
 });
 presetRow.append(clearButton);
+
+const repeatsSelect = document.createElement('select');
+repeatsSelect.className = 'loop-repeat';
+repeatsSelect.setAttribute('aria-label', 'WAV loop repetitions');
+for (const count of [1, 2, 4]) {
+  const option = document.createElement('option');
+  option.value = String(count);
+  option.textContent = `${count}x`;
+  repeatsSelect.append(option);
+}
+repeatsSelect.value = '1';
+presetRow.append(repeatsSelect);
 
 const exportWavButton = document.createElement('button');
 exportWavButton.type = 'button';
@@ -311,6 +403,7 @@ async function exportWav(): Promise<void> {
       bpm: currentBpm(),
       swing: currentSwing(),
       volume,
+      repeats: Number(repeatsSelect.value) || 1,
       pattern: clonePattern(pattern),
     });
     const url = URL.createObjectURL(blob);
@@ -369,6 +462,84 @@ shareButton.addEventListener('click', () => {
   void shareSession();
 });
 presetRow.append(shareButton);
+
+const exportJsonButton = document.createElement('button');
+exportJsonButton.type = 'button';
+exportJsonButton.className = 'preset export-json';
+exportJsonButton.textContent = 'Export JSON';
+exportJsonButton.title = 'Download this session as a JSON file';
+exportJsonButton.addEventListener('click', () => {
+  const session: SavedSession = {
+    steps,
+    bpm: currentBpm(),
+    swing: currentSwing(),
+    volume,
+    activeLine,
+    pattern: clonePattern(pattern),
+  };
+  const blob = new Blob([serializeSession(session)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'drum-machine-session.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+presetRow.append(exportJsonButton);
+
+const importButton = document.createElement('button');
+importButton.type = 'button';
+importButton.className = 'preset import-json';
+importButton.textContent = 'Import';
+importButton.title = 'Load a session JSON file';
+let importResetTimer: number | undefined;
+
+const importInput = document.createElement('input');
+importInput.type = 'file';
+importInput.accept = 'application/json,.json';
+importInput.hidden = true;
+document.body.append(importInput);
+
+function setImportFeedback(text: string): void {
+  importButton.textContent = text;
+  if (importResetTimer !== undefined) {
+    window.clearTimeout(importResetTimer);
+  }
+  importResetTimer = window.setTimeout(() => {
+    importButton.textContent = 'Import';
+    importResetTimer = undefined;
+  }, 1500);
+}
+
+importButton.addEventListener('click', () => {
+  importInput.click();
+});
+
+importInput.addEventListener('change', () => {
+  const file = importInput.files?.[0];
+  if (!file) {
+    return;
+  }
+  void (async () => {
+    try {
+      const raw = await file.text();
+      const parsed = parseSession(JSON.parse(raw));
+      if (!parsed) {
+        setImportFeedback('Import failed');
+        return;
+      }
+      applySession(parsed);
+      setImportFeedback('Imported!');
+    } catch {
+      setImportFeedback('Import failed');
+    } finally {
+      importInput.value = '';
+    }
+  })();
+});
+presetRow.append(importButton);
 
 const body = document.createElement('main');
 shell.append(body);
@@ -544,6 +715,12 @@ function renderLineTabs(): void {
   addButton.textContent = '+ Add';
   addButton.addEventListener('click', addLine);
   lineTabs.append(addButton);
+  const duplicateButton = document.createElement('button');
+  duplicateButton.type = 'button';
+  duplicateButton.className = 'synth-tab synth-duplicate';
+  duplicateButton.textContent = 'Duplicate';
+  duplicateButton.addEventListener('click', duplicateLine);
+  lineTabs.append(duplicateButton);
   const muteButton = document.createElement('button');
   muteButton.type = 'button';
   muteButton.className = 'synth-tab synth-mute';
@@ -588,6 +765,13 @@ function addLine(): void {
   recordHistory();
   addSynthLine(pattern, steps);
   activeLine = pattern.lines.length - 1;
+  refreshSynthLineUi();
+}
+
+function duplicateLine(): void {
+  recordHistory();
+  duplicateSynthLine(pattern, activeLine);
+  activeLine = Math.min(activeLine + 1, pattern.lines.length - 1);
   refreshSynthLineUi();
 }
 
@@ -941,6 +1125,34 @@ function restoreSnapshot(target: Snapshot): void {
   updateHistoryButtons();
 }
 
+function applySession(session: SavedSession): void {
+  steps = session.steps;
+  pattern = clonePattern(session.pattern);
+  activeLine = Math.min(session.activeLine, pattern.lines.length - 1);
+  volume = session.volume;
+  bpmInput.value = String(session.bpm);
+  bpmNumber.value = String(session.bpm);
+  bpmReadout.textContent = `${session.bpm} BPM`;
+  swingInput.value = String(session.swing);
+  swingReadout.textContent = `${session.swing}%`;
+  volumeInput.value = String(Math.round(volume * 100));
+  volumeReadout.textContent = `${Math.round(volume * 100)}%`;
+  audio?.scheduler.setSteps(steps);
+  audio?.scheduler.setBpm(session.bpm);
+  audio?.scheduler.setSwing(session.swing);
+  if (audio) {
+    audio.master.gain.value = volume;
+  }
+  updateStepCountButtons();
+  renderLineTabs();
+  syncSynthControls();
+  buildGrids();
+  persist();
+  undoStack.length = 0;
+  redoStack = [];
+  updateHistoryButtons();
+}
+
 function undo(): void {
   const previous = undoStack.pop();
   if (!previous) {
@@ -990,6 +1202,9 @@ async function ensureAudio(): Promise<AudioState> {
     const scheduler = new Scheduler(
       ctx,
       (step, time) => {
+        if (metronomeOn && step % 4 === 0) {
+          triggerClick(ctx, master, time, step === 0);
+        }
         for (const voice of VOICES) {
           if (pattern.drums[voice][step]) {
             triggerVoice(ctx, master, voice, time);
@@ -1084,13 +1299,6 @@ window.addEventListener('keydown', (event) => {
   }
   event.preventDefault();
   void togglePlayback();
-});
-
-bpmInput.addEventListener('input', () => {
-  const value = currentBpm();
-  bpmReadout.textContent = `${value} BPM`;
-  audio?.scheduler.setBpm(value);
-  persist();
 });
 
 swingInput.addEventListener('input', () => {

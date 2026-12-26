@@ -58,6 +58,8 @@ export function encodeSession(session: SavedSession): string {
     closedHat: toBits(session.pattern.drums.closedHat),
     openHat: toBits(session.pattern.drums.openHat),
     tom: toBits(session.pattern.drums.tom),
+    rim: toBits(session.pattern.drums.rim),
+    cowbell: toBits(session.pattern.drums.cowbell),
   };
   const compact = {
     s: session.steps,
@@ -103,7 +105,12 @@ export function decodeSession(encoded: string): SavedSession | null {
   }
   const drums = {} as Record<Voice, boolean[]>;
   for (const voice of VOICES) {
-    const row = rowFromBits(data.d[voice], steps);
+    const value = data.d[voice];
+    if (value === undefined) {
+      drums[voice] = Array<boolean>(steps).fill(false);
+      continue;
+    }
+    const row = rowFromBits(value, steps);
     if (!row) {
       return null;
     }
@@ -145,7 +152,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     });
   }
   const raw = {
-    version: 4,
+    version: 5,
     steps,
     bpm: data.b,
     swing: data.w,
