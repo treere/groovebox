@@ -4,8 +4,9 @@ import { applyDrumKit, DRUM_KITS } from './drum-presets';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { createLineDelay, type LineDelay, updateLineDelay } from './line-delay';
 import { encodeMidi } from './midi';
-import { ccTarget, ccValueToUnit, DEFAULT_CC_MAP, type MidiCcTarget } from './midi-cc';
+import { ccTarget, ccValueToUnit, type MidiCcTarget, parseCcMap, serializeCcMap } from './midi-cc';
 import {
+  bpmFromClockIntervals,
   drumVoiceForKeyboardKey,
   drumVoiceForMidiNote,
   midiClockIntervalMs,
@@ -296,7 +297,11 @@ let recording = false;
 let midiEnabled = false;
 let midiAccess: MidiAccessLike | null = null;
 let midiClockTimer: number | null = null;
-let midiCcMap: Record<number, MidiCcTarget> = { ...DEFAULT_CC_MAP };
+let midiCcMap: Record<number, MidiCcTarget> = parseCcMap(localStorage.getItem('groovebox/midi-cc'));
+let midiClockSync = localStorage.getItem('groovebox/midi-sync') === '1';
+let midiClockLastTime = 0;
+let midiClockIntervals: number[] = [];
+let midiClockPulseCount = 0;
 let midiLearnArmed = false;
 let midiLearnTarget: MidiCcTarget | null = null;
 const undoStack: Snapshot[] = [];
@@ -404,6 +409,18 @@ midiLearnButton.title =
 midiLearnButton.setAttribute('aria-label', 'MIDI CC learn');
 midiLearnButton.setAttribute('aria-pressed', 'false');
 controls.append(midiLearnButton);
+
+const midiSyncButton = document.createElement('button');
+midiSyncButton.type = 'button';
+midiSyncButton.className = 'history-button midi-sync-button';
+midiSyncButton.textContent = 'Sync';
+midiSyncButton.title = 'Sync tempo and transport to incoming MIDI clock (24 PPQN)';
+midiSyncButton.setAttribute('aria-label', 'Toggle MIDI clock sync');
+midiSyncButton.setAttribute('aria-pressed', String(midiClockSync));
+if (midiClockSync) {
+  midiSyncButton.classList.add('active');
+}
+controls.append(midiSyncButton);
 
 const themeButton = document.createElement('button');
 themeButton.type = 'button';
@@ -1928,6 +1945,7 @@ transportGroup.append(
   recordButton,
   midiButton,
   midiLearnButton,
+  midiSyncButton,
   themeButton,
   shortcutsButton,
 );
@@ -3711,6 +3729,9 @@ function sendMidiOutput(bytes: number[]): void {
 }
 
 function stopMidiClock(): void {
+  if (midiClockSync) {
+    return;
+  }
   if (midiClockTimer !== null) {
     window.clearTimeout(midiClockTimer);
     midiClockTimer = null;
@@ -3719,7 +3740,7 @@ function stopMidiClock(): void {
 }
 
 function startMidiClock(): void {
-  if (!midiAccess || !midiEnabled) {
+  if (midiClockSync || !midiAccess || !midiEnabled) {
     return;
   }
   stopMidiClock();
@@ -3741,9 +3762,65 @@ function syncMidiInputs(): void {
   }
 }
 
+function handleMidiRealtime(status: number): void {
+  if (!midiClockSync) {
+    return;
+  }
+  if (status === 0xfa) {
+    midiClockLastTime = 0;
+    midiClockIntervals = [];
+    midiClockPulseCount = 0;
+    if (!playing) {
+      void togglePlayback();
+    }
+    return;
+  }
+  if (status === 0xfc) {
+    if (playing) {
+      stopPlayback();
+    }
+    return;
+  }
+  if (status !== 0xf8) {
+    return;
+  }
+  const now = performance.now();
+  if (midiClockLastTime > 0) {
+    const delta = now - midiClockLastTime;
+    if (delta > 5 && delta < 500) {
+      midiClockIntervals.push(delta);
+      if (midiClockIntervals.length > 24) {
+        midiClockIntervals.shift();
+      }
+      const bpm = bpmFromClockIntervals(midiClockIntervals);
+      if (bpm !== null) {
+        const rounded = Math.round(bpm);
+        bpmInput.value = String(rounded);
+        bpmNumber.value = String(rounded);
+        bpmReadout.textContent = `${rounded} BPM`;
+        slotBpm[activeSlot] = rounded;
+        audio?.scheduler.setBpm(rounded);
+        updateEchoAudio();
+        midiClockPulseCount += 1;
+        if (midiClockPulseCount % 24 === 0) {
+          persist();
+        }
+      }
+    }
+  }
+  midiClockLastTime = now;
+}
+
 function handleMidiMessage(event: { data?: Uint8Array | null }): void {
   const data = event.data;
-  if (!data || data.length < 3) {
+  if (!data || data.length === 0) {
+    return;
+  }
+  if ((data[0] ?? 0) >= 0xf8) {
+    handleMidiRealtime(data[0] ?? 0);
+    return;
+  }
+  if (data.length < 3) {
     return;
   }
   const status = (data[0] ?? 0) & 0xf0;
@@ -3818,6 +3895,7 @@ function handleMidiCc(cc: number, value: number): void {
   const unit = ccValueToUnit(value);
   if (midiLearnArmed && midiLearnTarget) {
     midiCcMap = { ...midiCcMap, [cc]: midiLearnTarget };
+    localStorage.setItem('groovebox/midi-cc', serializeCcMap(midiCcMap));
     midiLearnArmed = false;
     midiLearnTarget = null;
     updateMidiLearnButton();
@@ -3834,6 +3912,21 @@ midiLearnButton.addEventListener('click', () => {
   midiLearnArmed = !midiLearnArmed;
   midiLearnTarget = null;
   updateMidiLearnButton();
+});
+
+midiSyncButton.addEventListener('click', () => {
+  midiClockSync = !midiClockSync;
+  midiSyncButton.classList.toggle('active', midiClockSync);
+  midiSyncButton.setAttribute('aria-pressed', String(midiClockSync));
+  localStorage.setItem('groovebox/midi-sync', midiClockSync ? '1' : '0');
+  midiClockLastTime = 0;
+  midiClockIntervals = [];
+  midiClockPulseCount = 0;
+  if (midiClockSync) {
+    stopMidiClock();
+  } else if (playing) {
+    startMidiClock();
+  }
 });
 
 document.addEventListener(

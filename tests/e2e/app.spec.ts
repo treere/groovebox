@@ -454,3 +454,17 @@ test('synth LFO and chorus/phaser controls persist', async ({ page }) => {
   await expect(page.locator('input[aria-label="Chorus mix"]')).toHaveValue('30');
   await expect(page.locator('input[aria-label="Phaser mix"]')).toHaveValue('25');
 });
+
+test('MIDI clock sync button toggles and persists', async ({ page }) => {
+  await page.goto('/app.html');
+  const sync = page.locator('button[aria-label="Toggle MIDI clock sync"]');
+  await expect(sync).toBeVisible();
+  await expect(sync).toHaveAttribute('aria-pressed', 'false');
+  await sync.click();
+  await expect(sync).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('button[aria-label="Toggle MIDI clock sync"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});

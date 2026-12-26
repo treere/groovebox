@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextDrumFocus, nextSynthFocus } from '../../src/grid-nav';
 import {
+  bpmFromClockIntervals,
   drumVoiceForKeyboardKey,
   drumVoiceForMidiNote,
   midiClockIntervalMs,
@@ -23,6 +24,12 @@ describe('midi input mapping', () => {
     expect(synthPitchForMidiNote(62, 0, 2)).toBe(0);
     expect(synthPitchForMidiNote(72, 1, 0)).toBe(0);
     expect(synthPitchForMidiNote(30, 0, 0)).toBeNull();
+  });
+
+  it('derives BPM from clock intervals', () => {
+    expect(bpmFromClockIntervals([])).toBeNull();
+    expect(bpmFromClockIntervals([20.8333, 20.8333])).toBeCloseTo(120, 1);
+    expect(bpmFromClockIntervals([0])).toBeNull();
   });
 
   it('computes MIDI clock interval at 24 PPQN', () => {

@@ -47,3 +47,18 @@ export function drumVoiceForKeyboardKey(code: string): Voice | null {
 export function midiClockIntervalMs(bpm: number): number {
   return 60_000 / Math.max(1, bpm) / 24;
 }
+
+export function bpmFromClockIntervals(intervals: number[]): number | null {
+  if (intervals.length === 0) {
+    return null;
+  }
+  const average = intervals.reduce((sum, value) => sum + value, 0) / intervals.length;
+  if (average <= 0) {
+    return null;
+  }
+  const bpm = 60_000 / (average * 24);
+  if (!Number.isFinite(bpm)) {
+    return null;
+  }
+  return Math.min(240, Math.max(40, bpm));
+}
