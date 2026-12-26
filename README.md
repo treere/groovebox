@@ -159,12 +159,12 @@ direct link: `#song=<id>` (ids: `neon-drive`, `boom-bap-lounge`, `acid-warehouse
 | Acid Warehouse  | 132            | 16    | High-resonance acid bass and descending stabs    |
 | Trap Night      | 142            | 16    | Fast hi-hats, sub bass, descending bell arpeggio |
 
-The same sessions are bundled as JSON files in [`examples/`](examples):
+The same sessions are bundled as JSON files in [`public/examples/`](public/examples) and are served by the app at `./examples/<name>.json`:
 
-- `examples/neon-drive.json`
-- `examples/boom-bap-lounge.json`
-- `examples/acid-warehouse.json`
-- `examples/trap-night.json`
+- `public/examples/neon-drive.json` (live: `https://treere.github.io/groovebox/examples/neon-drive.json`)
+- `public/examples/boom-bap-lounge.json` (live: `https://treere.github.io/groovebox/examples/boom-bap-lounge.json`)
+- `public/examples/acid-warehouse.json` (live: `https://treere.github.io/groovebox/examples/acid-warehouse.json`)
+- `public/examples/trap-night.json` (live: `https://treere.github.io/groovebox/examples/trap-night.json`)
 
 Load them through **Session → Import** (or the Song dropdown). Import validates the
 file strictly; invalid files show `Import failed`.

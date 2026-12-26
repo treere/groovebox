@@ -258,3 +258,12 @@ test('drum sound shaping and synth filter type persist', async ({ page }) => {
   await expect(page.locator('input[aria-label="Kick tone"]')).toHaveValue('75');
   await expect(page.locator('select[aria-label="Synth filter type"]')).toHaveValue('highpass');
 });
+
+test('example session JSON files are served by the frontend', async ({ request }) => {
+  for (const name of ['neon-drive', 'boom-bap-lounge', 'acid-warehouse', 'trap-night']) {
+    const response = await request.get(`/examples/${name}.json`);
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(body.version).toBe(13);
+  }
+});
