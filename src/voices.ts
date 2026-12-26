@@ -18,6 +18,7 @@ export const SYNTH_DEFAULT_WAVEFORM: SynthWaveform = 'sawtooth';
 export const SYNTH_MIN_DECAY = 0.05;
 export const SYNTH_MAX_DECAY = 1.2;
 export const SYNTH_DEFAULT_DECAY = 0.25;
+export const MASTER_DEFAULT_VOLUME = 0.8;
 
 export function midiToFrequency(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);

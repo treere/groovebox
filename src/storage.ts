@@ -21,6 +21,7 @@ import {
   MIN_SWING,
 } from './scheduler';
 import {
+  MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_DECAY,
   SYNTH_MAX_CUTOFF,
   SYNTH_MAX_DECAY,
@@ -30,14 +31,15 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-const STORAGE_VERSION = 3;
-const SUPPORTED_VERSIONS = [1, 2, 3];
+const STORAGE_VERSION = 4;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
   steps: StepCount;
   bpm: number;
   swing: number;
+  volume: number;
   activeLine: number;
   pattern: Pattern;
 }
@@ -47,6 +49,7 @@ export function defaultSession(): SavedSession {
     steps: DEFAULT_STEPS,
     bpm: DEFAULT_BPM,
     swing: DEFAULT_SWING,
+    volume: MASTER_DEFAULT_VOLUME,
     activeLine: 0,
     pattern: emptyPattern(DEFAULT_STEPS),
   };
@@ -89,6 +92,13 @@ export function parseSession(data: unknown): SavedSession | null {
   }
   if (typeof data.swing !== 'number' || !Number.isFinite(data.swing)) {
     return null;
+  }
+  let volume = MASTER_DEFAULT_VOLUME;
+  if (data.volume !== undefined) {
+    if (typeof data.volume !== 'number' || !Number.isFinite(data.volume)) {
+      return null;
+    }
+    volume = clamp(data.volume, 0, 1);
   }
   if (!isRecord(data.pattern) || !isRecord(data.pattern.drums)) {
     return null;
@@ -144,12 +154,20 @@ export function parseSession(data: unknown): SavedSession | null {
       }
       muted = lineRaw.muted;
     }
+    let solo = false;
+    if (lineRaw.solo !== undefined) {
+      if (typeof lineRaw.solo !== 'boolean') {
+        return null;
+      }
+      solo = lineRaw.solo;
+    }
     lines.push({
       waveform: lineRaw.waveform,
       cutoff: clamp(lineRaw.cutoff, SYNTH_MIN_CUTOFF, SYNTH_MAX_CUTOFF),
       octave,
       decay,
       muted,
+      solo,
       notes,
     });
   }
@@ -166,6 +184,7 @@ export function parseSession(data: unknown): SavedSession | null {
     steps,
     bpm: clamp(data.bpm, MIN_BPM, MAX_BPM),
     swing: clamp(data.swing, MIN_SWING, MAX_SWING),
+    volume,
     activeLine,
     pattern: { drums, lines },
   };

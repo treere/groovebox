@@ -5,6 +5,7 @@ import {
   clonePattern,
   DEFAULT_STEPS,
   emptyPattern,
+  isLineAudible,
   MAX_SYNTH_OCTAVE,
   MIN_SYNTH_OCTAVE,
   type Pattern,
@@ -34,6 +35,7 @@ import {
 } from './scheduler';
 import { loadSession, saveSession } from './storage';
 import {
+  MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_CUTOFF,
   SYNTH_DEFAULT_DECAY,
   SYNTH_MAX_CUTOFF,
@@ -63,6 +65,7 @@ const saved = loadSession();
 let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
 let pattern = saved?.pattern ?? emptyPattern(steps);
 let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 0;
+let volume = saved?.volume ?? MASTER_DEFAULT_VOLUME;
 let audio: AudioState | null = null;
 let playing = false;
 const undoStack: Snapshot[] = [];
@@ -199,6 +202,27 @@ const swingReadout = document.createElement('output');
 swingReadout.textContent = `${saved?.swing ?? DEFAULT_SWING}%`;
 makeControl('Swing', swingInput, swingReadout);
 
+const volumeInput = document.createElement('input');
+volumeInput.type = 'range';
+volumeInput.min = '0';
+volumeInput.max = '100';
+volumeInput.step = '1';
+volumeInput.value = String(Math.round(volume * 100));
+volumeInput.setAttribute('aria-label', 'Volume');
+const volumeReadout = document.createElement('output');
+volumeReadout.textContent = `${Math.round(volume * 100)}%`;
+makeControl('Volume', volumeInput, volumeReadout);
+
+volumeInput.addEventListener('input', () => {
+  const percent = clamp(Number(volumeInput.value), 0, 100);
+  volume = percent / 100;
+  volumeReadout.textContent = `${Math.round(percent)}%`;
+  if (audio) {
+    audio.master.gain.value = volume;
+  }
+  persist();
+});
+
 const stepsGroup = document.createElement('div');
 stepsGroup.className = 'control';
 const stepsLabel = document.createElement('span');
@@ -280,6 +304,7 @@ async function exportWav(): Promise<void> {
       steps,
       bpm: currentBpm(),
       swing: currentSwing(),
+      volume,
       pattern: clonePattern(pattern),
     });
     const url = URL.createObjectURL(blob);
@@ -466,6 +491,7 @@ function renderLineTabs(): void {
     button.setAttribute('aria-pressed', String(index === activeLine));
     button.classList.toggle('active', index === activeLine);
     button.classList.toggle('muted', pattern.lines[index]?.muted ?? false);
+    button.classList.toggle('soloed', pattern.lines[index]?.solo ?? false);
     button.addEventListener('click', () => selectLine(index));
     lineTabs.append(button);
   });
@@ -483,6 +509,14 @@ function renderLineTabs(): void {
   muteButton.classList.toggle('active', currentLine().muted);
   muteButton.addEventListener('click', toggleMute);
   lineTabs.append(muteButton);
+  const soloButton = document.createElement('button');
+  soloButton.type = 'button';
+  soloButton.className = 'synth-tab synth-solo';
+  soloButton.textContent = 'Solo';
+  soloButton.setAttribute('aria-pressed', String(currentLine().solo));
+  soloButton.classList.toggle('active', currentLine().solo);
+  soloButton.addEventListener('click', toggleSolo);
+  lineTabs.append(soloButton);
   const removeButton = document.createElement('button');
   removeButton.type = 'button';
   removeButton.className = 'synth-tab synth-remove';
@@ -518,6 +552,13 @@ function toggleMute(): void {
   recordHistory();
   const line = currentLine();
   line.muted = !line.muted;
+  refreshSynthLineUi();
+}
+
+function toggleSolo(): void {
+  recordHistory();
+  const line = currentLine();
+  line.solo = !line.solo;
   refreshSynthLineUi();
 }
 
@@ -823,7 +864,7 @@ function currentSwing(): number {
 }
 
 function persist(): void {
-  saveSession({ steps, bpm: currentBpm(), swing: currentSwing(), activeLine, pattern });
+  saveSession({ steps, bpm: currentBpm(), swing: currentSwing(), volume, activeLine, pattern });
 }
 
 function snapshot(): Snapshot {
@@ -901,7 +942,7 @@ async function ensureAudio(): Promise<AudioState> {
   if (!audio) {
     const ctx = new AudioContext();
     const master = ctx.createGain();
-    master.gain.value = 0.8;
+    master.gain.value = volume;
     master.connect(ctx.destination);
     const scheduler = new Scheduler(
       ctx,
@@ -912,7 +953,7 @@ async function ensureAudio(): Promise<AudioState> {
           }
         }
         for (const line of pattern.lines) {
-          if (line.muted) {
+          if (!isLineAudible(pattern.lines, line)) {
             continue;
           }
           for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {

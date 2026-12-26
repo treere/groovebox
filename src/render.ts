@@ -1,5 +1,5 @@
-import { type Pattern, type StepCount, SYNTH_PITCHES, VOICES } from './pattern';
-import { stepDuration, swingOffset } from './scheduler';
+import { isLineAudible, type Pattern, type StepCount, SYNTH_PITCHES, VOICES } from './pattern';
+import { clamp, stepDuration, swingOffset } from './scheduler';
 import { triggerSynth, triggerVoice } from './voices';
 
 const SAMPLE_RATE = 44100;
@@ -10,6 +10,7 @@ export interface RenderOptions {
   steps: StepCount;
   bpm: number;
   swing: number;
+  volume: number;
   pattern: Pattern;
 }
 
@@ -58,7 +59,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const length = Math.ceil(duration * SAMPLE_RATE);
   const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE);
   const master = ctx.createGain();
-  master.gain.value = 0.8;
+  master.gain.value = clamp(options.volume, 0, 1);
   master.connect(ctx.destination);
 
   for (let step = 0; step < options.steps; step++) {
@@ -72,7 +73,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
       }
     }
     for (const line of options.pattern.lines) {
-      if (line.muted) {
+      if (!isLineAudible(options.pattern.lines, line)) {
         continue;
       }
       for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {

@@ -50,7 +50,13 @@ export interface SynthLine {
   octave: number;
   decay: number;
   muted: boolean;
+  solo: boolean;
   notes: boolean[][];
+}
+
+export function isLineAudible(lines: SynthLine[], line: SynthLine): boolean {
+  const anySolo = lines.some((entry) => entry.solo);
+  return anySolo ? line.solo : !line.muted;
 }
 
 export interface Pattern {
@@ -88,6 +94,7 @@ export function createSynthLine(
     octave,
     decay,
     muted: false,
+    solo: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
   };
 }
@@ -156,6 +163,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     octave: line.octave,
     decay: line.decay,
     muted: line.muted,
+    solo: line.solo,
     notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
   }));
   return { drums, lines };
@@ -177,6 +185,7 @@ export function clonePattern(source: Pattern): Pattern {
       octave: line.octave,
       decay: line.decay,
       muted: line.muted,
+      solo: line.solo,
       notes: line.notes.map((row) => [...row]),
     })),
   };

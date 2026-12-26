@@ -272,6 +272,11 @@ button {
   text-decoration: line-through;
 }
 
+.synth-tab.soloed {
+  border-color: #ffd166;
+  color: #ffe8a3;
+}
+
 .synth-tab.synth-add {
   border-style: dashed;
 }
@@ -280,6 +285,12 @@ button {
   border-color: var(--accent);
   background: rgba(255, 92, 122, 0.16);
   color: #ffd7e0;
+}
+
+.synth-tab.synth-solo.active {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffe8a3;
 }
 
 .synth-controls {
@@ -431,6 +442,11 @@ button {
 
   .control input[type="range"] {
     width: 118px;
+  }
+
+  .synth-tools,
+  .synth-tabs {
+    width: 100%;
   }
 
   .grid {
