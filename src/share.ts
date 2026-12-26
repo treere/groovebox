@@ -1,4 +1,4 @@
-import { SYNTH_PITCHES, type StepCount, type Voice, VOICES } from './pattern';
+import { type StepCount, SYNTH_PITCHES, VOICES, type Voice } from './pattern';
 import { parseSession, type SavedSession } from './storage';
 
 export const SHARE_HASH_PREFIX = '#p=';

@@ -23,7 +23,6 @@ import {
   type Voice,
 } from './pattern';
 import { renderSessionWav } from './render';
-import { buildShareUrl, sessionFromHash } from './share';
 import {
   clamp,
   DEFAULT_BPM,
@@ -34,7 +33,8 @@ import {
   MIN_SWING,
   Scheduler,
 } from './scheduler';
-import { loadSession, saveSession, type SavedSession } from './storage';
+import { buildShareUrl, sessionFromHash } from './share';
+import { loadSession, type SavedSession, saveSession } from './storage';
 import {
   MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_CUTOFF,
@@ -66,11 +66,7 @@ const sharedSession = sessionFromHash(window.location.hash);
 const saved = sharedSession ?? loadSession();
 if (sharedSession) {
   saveSession(sharedSession);
-  window.history.replaceState(
-    null,
-    '',
-    `${window.location.pathname}${window.location.search}`,
-  );
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
 }
 let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
 let pattern = saved?.pattern ?? emptyPattern(steps);
