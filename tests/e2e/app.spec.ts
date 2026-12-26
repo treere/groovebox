@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test('loads the app and plays Trap Night from a direct link', async ({ page }) => {
@@ -178,7 +180,7 @@ test('four slots keep independent steps and bpm and chain accepts C/D', async ({
 
 test('record and MIDI buttons are present and record toggles playback', async ({ page }) => {
   await page.goto('/app.html');
-  const record = page.locator('button[aria-label="Record MIDI input"]');
+  const record = page.locator('button[aria-label="Rec — record MIDI input"]');
   const midi = page.locator('button[aria-label="Toggle MIDI input"]');
   await expect(record).toBeVisible();
   await expect(midi).toBeVisible();
@@ -235,11 +237,11 @@ test('mobile layout: sticky compact transport, 40px steps and scroll hint', asyn
   expect(metrics.topHeight).toBeLessThanOrEqual(70);
   expect(metrics.stepWidth).toBeGreaterThanOrEqual(36);
   expect(metrics.hintVisible).toBe('none');
-  await expect(page.locator('button[aria-label="Toggle 8x2 grid"]')).toHaveAttribute(
+  await expect(page.locator('button[aria-label="8×2 toggle compact grid"]')).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await page.locator('button[aria-label="Toggle 8x2 grid"]').click();
+  await page.locator('button[aria-label="8×2 toggle compact grid"]').click();
   const wide = await page.evaluate(() => {
     const step = document.querySelector('.step')?.getBoundingClientRect();
     const hint = document.querySelector('.scroll-hint') as HTMLElement;
@@ -247,7 +249,7 @@ test('mobile layout: sticky compact transport, 40px steps and scroll hint', asyn
   });
   expect(wide.stepWidth).toBeGreaterThanOrEqual(40);
   expect(wide.hintHidden).toBe(false);
-  await page.locator('button[aria-label="Toggle 8x2 grid"]').click();
+  await page.locator('button[aria-label="8×2 toggle compact grid"]').click();
   await page.evaluate(() => window.scrollTo(0, 700));
   await page.waitForTimeout(100);
   const stickyTop = await page.evaluate(() =>
@@ -513,4 +515,56 @@ test('share QR modal renders a QR code for the current session', async ({ page }
   await expect(page.locator('.qr-note')).toContainText('characters');
   await page.locator('.qr-close').click();
   await expect(page.locator('.qr-overlay')).toBeHidden();
+});
+
+test('accessibility: landing and app have no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  const landing = await new AxeBuilder({ page }).analyze();
+  const landingSerious = landing.violations.filter(
+    (v) => v.impact === 'serious' || v.impact === 'critical',
+  );
+  expect(landingSerious).toEqual([]);
+  await page.goto('/app.html');
+  const app = await new AxeBuilder({ page }).analyze();
+  const appSerious = app.violations.filter(
+    (v) => v.impact === 'serious' || v.impact === 'critical',
+  );
+  expect(appSerious).toEqual([]);
+});
+
+test('exported WAV is non-silent stereo and respects drum pan', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('details.drum-mix-menu summary').click();
+  await page.locator('input[aria-label="Kick pan"]').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = '-100';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('details.session-menu summary').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.export-wav').click(),
+  ]);
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  const buffer = readFileSync(path as string);
+  expect(buffer.toString('ascii', 0, 4)).toBe('RIFF');
+  const channels = buffer.readUInt16LE(22);
+  expect(channels).toBe(2);
+  const dataSize = buffer.readUInt32LE(40);
+  let left = 0;
+  let right = 0;
+  let count = 0;
+  for (let offset = 44; offset + 4 <= 44 + dataSize; offset += 4) {
+    const l = buffer.readInt16LE(offset) / 32768;
+    const r = buffer.readInt16LE(offset + 2) / 32768;
+    left += l * l;
+    right += r * r;
+    count += 1;
+  }
+  const leftRms = Math.sqrt(left / count);
+  const rightRms = Math.sqrt(right / count);
+  expect(leftRms).toBeGreaterThan(0.001);
+  expect(leftRms).toBeGreaterThan(rightRms * 3);
 });

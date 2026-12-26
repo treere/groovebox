@@ -14,4 +14,4 @@ Remaining improvements, to be delivered one OpenSpec change at a time
 - [x] Collapsible panels and mobile 8x2 grid
 - [x] QR code for share links
 - [x] Public PR preview URL (optional Cloudflare Pages) and custom domain docs
-- [ ] Deeper audio/accessibility tests and coverage on main/audio
+- [x] Deeper audio/accessibility tests and coverage on main/audio

@@ -416,7 +416,7 @@ recordButton.type = 'button';
 recordButton.className = 'history-button record-button';
 recordButton.textContent = 'Rec';
 recordButton.title = 'Record MIDI notes into the active pattern while playing';
-recordButton.setAttribute('aria-label', 'Record MIDI input');
+recordButton.setAttribute('aria-label', 'Rec — record MIDI input');
 recordButton.setAttribute('aria-pressed', 'false');
 controls.append(recordButton);
 recordButton.addEventListener('click', () => {
@@ -919,6 +919,7 @@ songClearButton.addEventListener('click', () => {
 
 const chainChips = document.createElement('div');
 chainChips.className = 'chain-chips';
+chainChips.setAttribute('role', 'group');
 chainChips.setAttribute('aria-label', 'Song chain steps');
 chainGroup.append(chainChips);
 
@@ -1086,7 +1087,7 @@ compactGridButton.type = 'button';
 compactGridButton.className = 'preset compact-grid-button';
 compactGridButton.textContent = '8×2';
 compactGridButton.title = 'Toggle compact 8-column drum grid (mobile)';
-compactGridButton.setAttribute('aria-label', 'Toggle 8x2 grid');
+compactGridButton.setAttribute('aria-label', '8×2 toggle compact grid');
 compactGridButton.setAttribute('aria-pressed', String(compactGrid));
 compactGridButton.addEventListener('click', () => {
   compactGrid = !compactGrid;
