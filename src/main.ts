@@ -89,6 +89,14 @@ import {
   velocityGain,
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
+import {
+  METRONOME_ACCENT_OPTIONS,
+  type MetronomeAccent,
+  metronomeAccent,
+  quantizeStep,
+  RECORD_QUANTIZE_OPTIONS,
+  type RecordQuantize,
+} from './recording';
 import { renderSessionWav, renderStems } from './render';
 import { deleteSample, loadSample, playSample, saveSample } from './samples';
 import {
@@ -293,6 +301,25 @@ interface MidiAccessLike {
 
 let playing = false;
 let metronomeOn = false;
+let recordQuantize: RecordQuantize = 1;
+let metronomeAccentMode: MetronomeAccent = 'bar';
+try {
+  const savedQuantize = Number(localStorage.getItem('groovebox/record-quantize'));
+  if (savedQuantize === 1 || savedQuantize === 2 || savedQuantize === 4 || savedQuantize === 8) {
+    recordQuantize = savedQuantize;
+  }
+  const savedAccent = localStorage.getItem('groovebox/metronome-accent');
+  if (
+    savedAccent === 'bar' ||
+    savedAccent === 'half' ||
+    savedAccent === 'beat' ||
+    savedAccent === 'off'
+  ) {
+    metronomeAccentMode = savedAccent;
+  }
+} catch {
+  // Ignore storage errors.
+}
 let recording = false;
 let midiEnabled = false;
 let midiAccess: MidiAccessLike | null = null;
@@ -931,6 +958,50 @@ const velocityLabel = document.createElement('span');
 velocityLabel.className = 'control-label';
 velocityLabel.textContent = 'Velocity';
 velocityGroup.append(velocityLabel, velocitySelect);
+
+const quantizeSelect = document.createElement('select');
+quantizeSelect.setAttribute('aria-label', 'Record quantize');
+for (const option of RECORD_QUANTIZE_OPTIONS) {
+  const element = document.createElement('option');
+  element.value = String(option.value);
+  element.textContent = option.label;
+  quantizeSelect.append(element);
+}
+quantizeSelect.value = String(recordQuantize);
+quantizeSelect.addEventListener('change', () => {
+  recordQuantize = Number(quantizeSelect.value) as RecordQuantize;
+  localStorage.setItem('groovebox/record-quantize', String(recordQuantize));
+});
+const quantizeGroup = document.createElement('label');
+quantizeGroup.className = 'control';
+const quantizeLabel = document.createElement('span');
+quantizeLabel.className = 'control-label';
+quantizeLabel.textContent = 'Quantize';
+quantizeGroup.append(quantizeLabel, quantizeSelect);
+
+const accentSelect = document.createElement('select');
+accentSelect.setAttribute('aria-label', 'Metronome accent');
+for (const option of METRONOME_ACCENT_OPTIONS) {
+  const element = document.createElement('option');
+  element.value = option.value;
+  element.textContent = option.label;
+  accentSelect.append(element);
+}
+accentSelect.value = metronomeAccentMode;
+accentSelect.addEventListener('change', () => {
+  metronomeAccentMode = accentSelect.value as MetronomeAccent;
+  localStorage.setItem('groovebox/metronome-accent', metronomeAccentMode);
+});
+const accentGroup = document.createElement('label');
+accentGroup.className = 'control';
+const accentLabel = document.createElement('span');
+accentLabel.className = 'control-label';
+accentLabel.textContent = 'Accent';
+accentGroup.append(accentLabel, accentSelect);
+
+const recordingGroup = document.createElement('div');
+recordingGroup.className = 'toolbar-group';
+recordingGroup.append(quantizeGroup, accentGroup);
 
 const drumTools = document.createElement('div');
 drumTools.className = 'section-tools';
@@ -1958,7 +2029,15 @@ timingGroup.className = 'toolbar-group';
 timingGroup.append(tempoGroup, swingGroup, volumeGroup);
 const structureGroup = document.createElement('div');
 structureGroup.className = 'toolbar-group';
-structureGroup.append(stepsGroup, slotGroup, chainGroup, songMenu, velocityGroup, songGroup);
+structureGroup.append(
+  stepsGroup,
+  slotGroup,
+  chainGroup,
+  songMenu,
+  velocityGroup,
+  recordingGroup,
+  songGroup,
+);
 toolbar.append(timingGroup, structureGroup);
 
 header.innerHTML = '';
@@ -3838,7 +3917,7 @@ function handleMidiMessage(event: { data?: Uint8Array | null }): void {
   const step = audio?.scheduler.playheadStep(audio.ctx.currentTime) ?? 0;
   if (voice) {
     if (recording && playing) {
-      recordDrumHit(voice, step % steps, level);
+      recordDrumHit(voice, quantizeStep(step, steps, recordQuantize), level);
     } else {
       previewDrum(voice, level);
     }
@@ -3854,7 +3933,7 @@ function handleMidiMessage(event: { data?: Uint8Array | null }): void {
     return;
   }
   if (recording && playing) {
-    recordSynthHit(pitch, step % steps, level);
+    recordSynthHit(pitch, quantizeStep(step, steps, recordQuantize), level);
   } else {
     previewSynth(midi, level);
   }
@@ -4160,7 +4239,7 @@ async function ensureAudio(): Promise<AudioState> {
           switchSlotForChain(targetSlot);
         }
         if (metronomeOn && step % 4 === 0) {
-          triggerClick(ctx, master, time, step === 0);
+          triggerClick(ctx, master, time, metronomeAccent(step, metronomeAccentMode));
         }
         for (const voice of VOICES) {
           if (pattern.drums[voice][step] && isVoiceAudible(pattern, voice)) {
@@ -4352,7 +4431,7 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     const step = audio?.scheduler.playheadStep(audio.ctx.currentTime) ?? 0;
     if (recording && playing) {
-      recordDrumHit(padVoice, step % steps, velocityBrush);
+      recordDrumHit(padVoice, quantizeStep(step, steps, recordQuantize), velocityBrush);
     } else {
       previewDrum(padVoice, velocityBrush);
     }

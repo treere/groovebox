@@ -468,3 +468,12 @@ test('MIDI clock sync button toggles and persists', async ({ page }) => {
     'true',
   );
 });
+
+test('record quantize and metronome accent persist', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.selectOption('select[aria-label="Record quantize"]', '4');
+  await page.selectOption('select[aria-label="Metronome accent"]', 'half');
+  await page.reload();
+  await expect(page.locator('select[aria-label="Record quantize"]')).toHaveValue('4');
+  await expect(page.locator('select[aria-label="Metronome accent"]')).toHaveValue('half');
+});

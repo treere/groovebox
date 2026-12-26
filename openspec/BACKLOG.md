@@ -10,7 +10,7 @@ Remaining improvements, to be delivered one OpenSpec change at a time
 - [x] Sample import for drum voices
 - [x] Modulation (LFO/automation) and chorus/phaser
 - [x] MIDI clock input/sync and persisted CC map
-- [ ] Configurable record quantize and metronome accents
+- [x] Configurable record quantize and metronome accents
 - [ ] Collapsible panels and mobile 8x2 grid
 - [ ] QR code for share links
 - [ ] Public PR preview URL and custom domain
