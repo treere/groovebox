@@ -1,0 +1,318 @@
+import {
+  createSynthLine,
+  type StepCount,
+  type SynthArp,
+  type SynthLine,
+  VOICES,
+  type Voice,
+} from './pattern';
+import type { SavedSession } from './storage';
+import type { SynthWaveform } from './voices';
+
+interface LineSpec {
+  waveform: SynthWaveform;
+  cutoff: number;
+  octave: number;
+  decay: number;
+  attack?: number;
+  resonance?: number;
+  level?: number;
+  transpose?: number;
+  arp?: SynthArp;
+  hits: Record<number, number[]>;
+}
+
+export interface DemoSong {
+  id: string;
+  name: string;
+  description: string;
+  build: () => SavedSession;
+}
+
+function makeDrums(steps: number, map: Partial<Record<Voice, number[]>>): Record<Voice, boolean[]> {
+  const drums = {} as Record<Voice, boolean[]>;
+  for (const voice of VOICES) {
+    const row = Array<boolean>(steps).fill(false);
+    for (const step of map[voice] ?? []) {
+      if (step >= 0 && step < steps) {
+        row[step] = true;
+      }
+    }
+    drums[voice] = row;
+  }
+  return drums;
+}
+
+function makeLine(steps: number, spec: LineSpec): SynthLine {
+  const line = createSynthLine(
+    steps,
+    spec.waveform,
+    spec.cutoff,
+    spec.octave,
+    spec.decay,
+    spec.attack ?? 0.005,
+    spec.resonance ?? 0.7,
+    spec.level ?? 1,
+    spec.transpose ?? 0,
+    spec.arp ?? 'off',
+  );
+  for (const [pitchKey, stepList] of Object.entries(spec.hits)) {
+    const row = line.notes[Number(pitchKey)];
+    if (!row) {
+      continue;
+    }
+    for (const step of stepList) {
+      if (step >= 0 && step < steps) {
+        row[step] = true;
+      }
+    }
+  }
+  return line;
+}
+
+function makeSession(
+  steps: StepCount,
+  bpm: number,
+  swing: number,
+  volume: number,
+  activeLine: number,
+  drumSteps: Partial<Record<Voice, number[]>>,
+  lineSpecs: LineSpec[],
+): SavedSession {
+  return {
+    steps,
+    bpm,
+    swing,
+    volume,
+    activeLine,
+    pattern: {
+      drums: makeDrums(steps, drumSteps),
+      lines: lineSpecs.map((spec) => makeLine(steps, spec)),
+    },
+  };
+}
+
+export const DEMO_SONGS: DemoSong[] = [
+  {
+    id: 'neon-drive',
+    name: 'Neon Drive',
+    description: '32-step synthwave groove with bass, arpeggiated lead and pad',
+    build: () =>
+      makeSession(
+        32,
+        112,
+        0,
+        0.8,
+        0,
+        {
+          kick: [0, 4, 8, 12, 14, 16, 20, 24, 28, 30],
+          snare: [4, 12, 20, 28],
+          clap: [4, 12, 20, 28],
+          closedHat: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30],
+          openHat: [6, 14, 22, 30],
+          tom: [19, 27],
+          rim: [10, 26],
+          cowbell: [16, 24],
+        },
+        [
+          {
+            waveform: 'sawtooth',
+            cutoff: 650,
+            octave: -2,
+            decay: 0.28,
+            attack: 0.005,
+            resonance: 2.2,
+            level: 1,
+            arp: 'off',
+            hits: {
+              9: [0, 2, 6, 8, 10, 14, 16, 18, 22, 24, 26, 30],
+              0: [4, 20],
+              7: [12, 28],
+            },
+          },
+          {
+            waveform: 'sawtooth',
+            cutoff: 2600,
+            octave: 0,
+            decay: 0.18,
+            attack: 0.01,
+            resonance: 1.6,
+            level: 0.8,
+            arp: 'up',
+            hits: {
+              0: [0, 8, 16],
+              4: [0, 8],
+              7: [0, 24],
+              9: [8, 16],
+              5: [16],
+              11: [24],
+              2: [24],
+            },
+          },
+          {
+            waveform: 'triangle',
+            cutoff: 1500,
+            octave: -1,
+            decay: 1.1,
+            attack: 0.25,
+            resonance: 0.8,
+            level: 0.5,
+            arp: 'off',
+            hits: { 0: [0, 16], 4: [0], 7: [0], 9: [16] },
+          },
+        ],
+      ),
+  },
+  {
+    id: 'boom-bap-lounge',
+    name: 'Boom Bap Lounge',
+    description: 'Swung boom bap drums with upright-style bass and arpeggiated keys',
+    build: () =>
+      makeSession(
+        16,
+        88,
+        54,
+        0.8,
+        0,
+        {
+          kick: [0, 3, 8, 10],
+          snare: [4, 12],
+          clap: [12],
+          closedHat: [0, 2, 4, 6, 8, 10, 12, 14, 15],
+          openHat: [7],
+          tom: [11],
+          rim: [7, 15],
+        },
+        [
+          {
+            waveform: 'square',
+            cutoff: 520,
+            octave: -2,
+            decay: 0.35,
+            attack: 0.005,
+            resonance: 1.6,
+            level: 1,
+            arp: 'off',
+            hits: { 9: [0, 6, 10, 14], 2: [4], 7: [12] },
+          },
+          {
+            waveform: 'triangle',
+            cutoff: 1900,
+            octave: 0,
+            decay: 0.55,
+            attack: 0.01,
+            resonance: 1.1,
+            level: 0.7,
+            arp: 'up',
+            hits: {
+              0: [0, 8],
+              4: [0],
+              7: [0, 12],
+              5: [8],
+              9: [8],
+              11: [12],
+              2: [12],
+            },
+          },
+        ],
+      ),
+  },
+  {
+    id: 'acid-warehouse',
+    name: 'Acid Warehouse',
+    description: 'Driving warehouse groove with resonant acid bass and descending stabs',
+    build: () =>
+      makeSession(
+        16,
+        132,
+        0,
+        0.8,
+        0,
+        {
+          kick: [0, 4, 8, 12],
+          snare: [4],
+          clap: [12],
+          closedHat: [0, 2, 4, 6, 8, 10, 12, 14],
+          openHat: [2, 6, 10, 14],
+          tom: [11],
+          rim: [7, 15],
+          cowbell: [13],
+        },
+        [
+          {
+            waveform: 'sawtooth',
+            cutoff: 720,
+            octave: -1,
+            decay: 0.17,
+            attack: 0.003,
+            resonance: 9.2,
+            level: 0.95,
+            arp: 'off',
+            hits: { 9: [0, 2, 6, 8, 14], 0: [3, 10], 2: [11], 11: [15] },
+          },
+          {
+            waveform: 'square',
+            cutoff: 2400,
+            octave: 0,
+            decay: 0.14,
+            attack: 0.004,
+            resonance: 4.5,
+            level: 0.75,
+            arp: 'down',
+            hits: { 9: [4], 0: [4], 4: [4], 7: [12], 11: [12], 2: [12] },
+          },
+        ],
+      ),
+  },
+  {
+    id: 'trap-night',
+    name: 'Trap Night',
+    description: 'Fast hi-hats with sub bass and descending bell arpeggios',
+    build: () =>
+      makeSession(
+        16,
+        142,
+        0,
+        0.8,
+        0,
+        {
+          kick: [0, 3, 6, 8, 11, 14],
+          snare: [4, 12],
+          clap: [4, 12],
+          closedHat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+          openHat: [7, 15],
+          tom: [9],
+          rim: [2, 10],
+          cowbell: [5, 13],
+        },
+        [
+          {
+            waveform: 'square',
+            cutoff: 480,
+            octave: -2,
+            decay: 0.3,
+            attack: 0.005,
+            resonance: 1.3,
+            level: 1,
+            arp: 'off',
+            hits: { 5: [0, 6, 8, 14], 0: [3, 10], 7: [11] },
+          },
+          {
+            waveform: 'sine',
+            cutoff: 4200,
+            octave: 1,
+            decay: 0.4,
+            attack: 0.002,
+            resonance: 1,
+            level: 0.7,
+            arp: 'down',
+            hits: { 0: [0, 8], 4: [0, 8], 7: [0], 9: [8] },
+          },
+        ],
+      ),
+  },
+];
+
+export function buildDemoSession(song: DemoSong): SavedSession {
+  return song.build();
+}

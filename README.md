@@ -1,0 +1,156 @@
+# Drum Machine
+
+A complete browser drum machine and synth sequencer built with the Web Audio API.
+Everything you hear is synthesized in code — no samples, no audio files, no runtime
+dependencies, no backend.
+
+- 8 synthesized drum voices with a configurable step grid (8 / 16 / 32 steps)
+- Multi-line melodic synth (up to any number of lines) with arpeggiator, sound presets,
+  transpose, resonance, attack/decay and per-line level, mute and solo
+- Built-in demo songs and importable example sessions
+- WAV export (1×/2×/4× loops), shareable links, JSON session import/export
+- Undo/redo (including tempo, swing, volume and step count), autosave in `localStorage`
+- Responsive, sectioned UI designed for desktop and phone
+
+## Quick start
+
+```bash
+npm install
+npm run dev      # local dev server (Vite)
+npm run check    # typecheck + Biome lint/format + production build
+npm run preview  # serve the production build on http://127.0.0.1:4173
+```
+
+The app is static: `npm run build` emits `dist/` that can be hosted on any static host.
+
+## Interface guide
+
+The workspace is organized in sections so controls are easy to find:
+
+### Header
+
+- **Top row** — title, transport (**Play/Stop**, **Undo**, **Redo**, **Click** metronome)
+  and the **Session** menu on the right.
+- **Toolbar** — grouped controls:
+  - **Tempo** (40–240 BPM: slider, readout, numeric input, **Tap** tempo button)
+  - **Swing** (0–100%)
+  - **Volume** (master 0–100%)
+  - **Steps** (8, 16, 32)
+  - **Song** dropdown with the built-in demo songs
+
+### Drums
+
+The Drums section header has:
+
+- **Preset…** dropdown — loads a drum preset (`Four on the Floor`, `Boom Bap`, `Trap`,
+  `Techno`), adapted to the current step count
+- **Random** — fills drums and the selected synth line with a new groove
+- **Clear** — clears all notes
+
+The grid has one row per voice: Kick, Snare, Clap, Closed Hat, Open Hat, Tom, Rim,
+Cowbell. Click/tap a cell to toggle it; drag across cells to paint a run of steps. Click
+a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
+
+### Synth
+
+- **Line tabs** — select a synth line; **+ Add** creates a new line; **Mute** and **Solo**
+  control audibility; the **Line** menu holds **Duplicate** and **Remove**.
+- **Tone** panel — **Sound** preset (`Bass`, `Lead`, `Pluck`, `Pad`, `Acid`, `Bell`),
+  **Waveform** (sine/triangle/sawtooth/square), **Cutoff** (200–8000 Hz), **Resonance**
+  (0.1–12), **Level** (0–100%).
+- **Shape** panel — **Octave** (−2…+2), **Transpose** (−12…+12 semitones), **Decay**
+  (0.05–1.2 s), **Attack** (1–500 ms), **Arp** (`off` / `up` / `down`).
+- The 12-row synth grid covers one chromatic octave (labels follow octave/transpose).
+  Click a row label to preview that pitch. With **Arp** set to `up` or `down`, notes
+  sharing a step are played sequentially, evenly spaced within the step.
+
+### Session menu
+
+- **WAV loops** — 1×, 2× or 4× repetitions for export
+- **Export WAV** — renders the current loop (tempo, swing, volume, mute/solo, synth
+  settings and arps included) to `drum-machine-loop.wav` (16-bit stereo, 44.1 kHz)
+- **Share** — copies a link with the whole session encoded in the URL hash
+- **Export JSON** / **Import** — download or load a `drum-machine-session.json` file
+
+## Keyboard shortcuts
+
+| Key                                      | Action                                   |
+| ---------------------------------------- | ---------------------------------------- |
+| `Space`                                  | Play / Stop (ignored inside form fields) |
+| `Ctrl/Cmd + Z`                           | Undo                                     |
+| `Ctrl/Cmd + Shift + Z` or `Ctrl/Cmd + Y` | Redo                                     |
+
+## Demo songs
+
+Pick a song in the **Song** dropdown; it loads drums, synth lines, tempo, swing, volume
+and step count as a single undoable edit.
+
+| Song            | BPM            | Steps | Notes                                            |
+| --------------- | -------------- | ----- | ------------------------------------------------ |
+| Neon Drive      | 112            | 32    | Synthwave: bass, arpeggiated lead chords, pad    |
+| Boom Bap Lounge | 88 (swing 54%) | 16    | Boom bap drums, bass and arpeggiated keys        |
+| Acid Warehouse  | 132            | 16    | High-resonance acid bass and descending stabs    |
+| Trap Night      | 142            | 16    | Fast hi-hats, sub bass, descending bell arpeggio |
+
+The same sessions are bundled as JSON files in [`examples/`](examples):
+
+- `examples/neon-drive.json`
+- `examples/boom-bap-lounge.json`
+- `examples/acid-warehouse.json`
+- `examples/trap-night.json`
+
+Load them through **Session → Import** (or the Song dropdown). Import validates the
+file strictly; invalid files show `Import failed`.
+
+## Session data and storage
+
+- **Autosave**: every edit is stored under `localStorage["drum-machine/session"]`
+  (version 7) and restored on reload. Older versions (1–6) are migrated with defaults for
+  new fields.
+- **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern }` where
+  `pattern` has `drums` (boolean rows per voice) and `lines` (synth lines with waveform,
+  cutoff, octave, transpose, decay, attack, resonance, level, arp, muted, solo, notes).
+- **Share links**: compact encoding of the session in the URL hash (`#p=…`); opening a
+  link loads the session and saves it locally.
+
+## Architecture
+
+Zero runtime dependencies; Vite + TypeScript (strict) + plain DOM/CSS + Web Audio.
+
+| File                    | Role                                                                 |
+| ----------------------- | -------------------------------------------------------------------- |
+| `index.html`            | App shell                                                            |
+| `src/main.ts`           | UI construction, events, history, persistence, export/share/import   |
+| `src/pattern.ts`        | Pattern model (`Pattern`, `SynthLine`), presets, toggles, randomizer |
+| `src/voices.ts`         | Synthesized drum voices, synth voice, metronome click                |
+| `src/scheduler.ts`      | Lookahead scheduler, step duration and swing math                    |
+| `src/synth-playback.ts` | Shared step trigger (including arpeggiator) for live and render      |
+| `src/synth-presets.ts`  | Synth sound preset table and applier                                 |
+| `src/demo-songs.ts`     | Built-in demo song definitions                                       |
+| `src/render.ts`         | Offline render and WAV encoder                                       |
+| `src/storage.ts`        | Versioned `localStorage` validation and migration                    |
+| `src/share.ts`          | Share link encode/decode                                             |
+| `src/style.css`         | Layout, sections, responsive styles                                  |
+
+Playback uses a lookahead scheduler; WAV export reuses the same voice/synth/arp routines
+inside an `OfflineAudioContext`, so the exported file matches live playback (metronome
+click is excluded).
+
+## Development workflow (OpenSpec)
+
+Features are tracked as OpenSpec changes in `openspec/`:
+
+```bash
+openspec list
+openspec validate --all --strict
+```
+
+Each change has `proposal.md`, `design.md`, `tasks.md` and spec deltas; after
+implementation the delta is synced into `openspec/specs/<capability>/spec.md`, the change
+is moved to `openspec/changes/archive/<date>-<name>/` and committed. Current capabilities:
+`audio-export`, `demo-songs`, `drum-sequencer`, `groove-generator`, `keyboard-shortcuts`,
+`melodic-synth`, `session-files`, `session-persistence`, `share-link`, `sound-preview`,
+`undo-redo`, `workspace-layout`.
+
+The quality gate before every commit is `npm run check` (strict typecheck, Biome lint and
+format, production build). Browser flows are verified headlessly with Playwright/Chromium.

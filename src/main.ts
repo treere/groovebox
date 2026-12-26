@@ -1,4 +1,5 @@
 import './style.css';
+import { buildDemoSession, DEMO_SONGS } from './demo-songs';
 import {
   addSynthLine,
   clearNotes,
@@ -81,6 +82,9 @@ interface Snapshot {
   steps: StepCount;
   pattern: Pattern;
   activeLine: number;
+  bpm: number;
+  swing: number;
+  volume: number;
 }
 
 const HISTORY_LIMIT = 50;
@@ -331,6 +335,36 @@ for (const count of STEP_COUNTS) {
   stepsRow.append(button);
   stepCountButtons.set(count, button);
 }
+
+const songSelect = document.createElement('select');
+songSelect.setAttribute('aria-label', 'Demo song');
+const songPlaceholder = document.createElement('option');
+songPlaceholder.value = '';
+songPlaceholder.textContent = 'Song…';
+songPlaceholder.disabled = true;
+songPlaceholder.selected = true;
+songSelect.append(songPlaceholder);
+for (const song of DEMO_SONGS) {
+  const option = document.createElement('option');
+  option.value = song.id;
+  option.textContent = song.name;
+  option.title = song.description;
+  songSelect.append(option);
+}
+songSelect.addEventListener('change', () => {
+  const song = DEMO_SONGS.find((entry) => entry.id === songSelect.value);
+  if (song) {
+    recordHistory();
+    applySession(buildDemoSession(song), false);
+  }
+  songSelect.value = '';
+});
+const songGroup = document.createElement('label');
+songGroup.className = 'control';
+const songLabel = document.createElement('span');
+songLabel.className = 'control-label';
+songLabel.textContent = 'Song';
+songGroup.append(songLabel, songSelect);
 
 const drumTools = document.createElement('div');
 drumTools.className = 'section-tools';
@@ -591,7 +625,7 @@ timingGroup.className = 'toolbar-group';
 timingGroup.append(tempoGroup, swingGroup, volumeGroup);
 const structureGroup = document.createElement('div');
 structureGroup.className = 'toolbar-group';
-structureGroup.append(stepsGroup);
+structureGroup.append(stepsGroup, songGroup);
 toolbar.append(timingGroup, structureGroup);
 
 header.innerHTML = '';
@@ -1386,7 +1420,14 @@ function persist(): void {
 }
 
 function snapshot(): Snapshot {
-  return { steps, pattern: clonePattern(pattern), activeLine };
+  return {
+    steps,
+    pattern: clonePattern(pattern),
+    activeLine,
+    bpm: currentBpm(),
+    swing: currentSwing(),
+    volume,
+  };
 }
 
 function updateHistoryButtons(): void {
@@ -1407,7 +1448,20 @@ function restoreSnapshot(target: Snapshot): void {
   steps = target.steps;
   pattern = clonePattern(target.pattern);
   activeLine = Math.min(target.activeLine, pattern.lines.length - 1);
+  bpmInput.value = String(target.bpm);
+  bpmNumber.value = String(target.bpm);
+  bpmReadout.textContent = `${target.bpm} BPM`;
+  swingInput.value = String(target.swing);
+  swingReadout.textContent = `${target.swing}%`;
+  volume = target.volume;
+  volumeInput.value = String(Math.round(volume * 100));
+  volumeReadout.textContent = `${Math.round(volume * 100)}%`;
   audio?.scheduler.setSteps(steps);
+  audio?.scheduler.setBpm(target.bpm);
+  audio?.scheduler.setSwing(target.swing);
+  if (audio) {
+    audio.master.gain.value = volume;
+  }
   updateStepCountButtons();
   renderLineTabs();
   syncSynthControls();
@@ -1416,7 +1470,7 @@ function restoreSnapshot(target: Snapshot): void {
   updateHistoryButtons();
 }
 
-function applySession(session: SavedSession): void {
+function applySession(session: SavedSession, resetHistory = true): void {
   steps = session.steps;
   pattern = clonePattern(session.pattern);
   activeLine = Math.min(session.activeLine, pattern.lines.length - 1);
@@ -1439,8 +1493,10 @@ function applySession(session: SavedSession): void {
   syncSynthControls();
   buildGrids();
   persist();
-  undoStack.length = 0;
-  redoStack = [];
+  if (resetHistory) {
+    undoStack.length = 0;
+    redoStack = [];
+  }
   updateHistoryButtons();
 }
 
