@@ -1,5 +1,6 @@
 import './style.css';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
+import { applyDrumKit, DRUM_KITS } from './drum-presets';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { encodeMidi } from './midi';
 import { ccTarget, ccValueToUnit, DEFAULT_CC_MAP, type MidiCcTarget } from './midi-cc';
@@ -27,10 +28,14 @@ import {
   emptyPattern,
   isLineAudible,
   isVoiceAudible,
+  MAX_DRUM_DECAY,
+  MAX_DRUM_TUNE,
   MAX_REVERB_SIZE,
   MAX_SYNTH_OCTAVE,
   MAX_SYNTH_TRANSPOSE,
   MAX_VIBRATO_RATE,
+  MIN_DRUM_DECAY,
+  MIN_DRUM_TUNE,
   MIN_REVERB_SIZE,
   MIN_SYNTH_OCTAVE,
   MIN_SYNTH_TRANSPOSE,
@@ -47,8 +52,10 @@ import {
   STEP_COUNTS,
   type StepCount,
   SYNTH_ARP_MODES,
+  SYNTH_FILTER_TYPES,
   SYNTH_PITCHES,
   type SynthArp,
+  type SynthFilterType,
   type SynthLine,
   setDrumStep,
   setSynthStep,
@@ -654,10 +661,12 @@ drumPresetSelect.addEventListener('change', () => {
       drums: presetDrums(preset, steps),
       drumVelocity: emptyDrumVelocity(steps),
       drumMix: pattern.drumMix,
+      drumSound: pattern.drumSound,
       lines: pattern.lines,
     };
     syncAll();
     syncDrumMixControls();
+    syncDrumSoundControls();
     persist();
   }
   drumPresetSelect.value = '';
@@ -749,6 +758,7 @@ for (const voice of VOICES) {
     const mix = pattern.drumMix[voice];
     mix.muted = !mix.muted;
     syncDrumMixControls();
+    syncDrumSoundControls();
     persist();
   });
   solo.addEventListener('click', () => {
@@ -756,6 +766,7 @@ for (const voice of VOICES) {
     const mix = pattern.drumMix[voice];
     mix.solo = !mix.solo;
     syncDrumMixControls();
+    syncDrumSoundControls();
     persist();
   });
   volume.addEventListener('input', () => {
@@ -788,6 +799,139 @@ for (const voice of VOICES) {
   drumMixControls.set(voice, { mute, solo, volume, readout, pan });
 }
 drumTools.append(drumMixMenu);
+
+const drumSoundMenu = document.createElement('details');
+drumSoundMenu.className = 'menu drum-sound-menu';
+const drumSoundSummary = document.createElement('summary');
+drumSoundSummary.className = 'menu-toggle';
+drumSoundSummary.textContent = 'Sound';
+const drumSoundPanel = document.createElement('div');
+drumSoundPanel.className = 'menu-panel drum-sound-panel';
+const drumSoundKitRow = document.createElement('div');
+drumSoundKitRow.className = 'drum-sound-kit-row';
+const drumSoundKitLabel = document.createElement('span');
+drumSoundKitLabel.className = 'mix-name';
+drumSoundKitLabel.textContent = 'Kit';
+const drumSoundKitSelect = document.createElement('select');
+drumSoundKitSelect.setAttribute('aria-label', 'Drum kit preset');
+const kitDefault = document.createElement('option');
+kitDefault.value = '';
+kitDefault.textContent = 'Kit…';
+drumSoundKitSelect.append(kitDefault);
+for (const kit of DRUM_KITS) {
+  const option = document.createElement('option');
+  option.value = kit.id;
+  option.textContent = kit.name;
+  drumSoundKitSelect.append(option);
+}
+drumSoundKitRow.append(drumSoundKitLabel, drumSoundKitSelect);
+drumSoundPanel.append(drumSoundKitRow);
+const drumSoundHead = document.createElement('div');
+drumSoundHead.className = 'drum-sound-row drum-sound-head';
+for (const text of ['', 'Tune', 'Decay', 'Tone']) {
+  const label = document.createElement('span');
+  label.textContent = text;
+  drumSoundHead.append(label);
+}
+drumSoundPanel.append(drumSoundHead);
+const drumSoundControls = new Map<
+  Voice,
+  {
+    tune: HTMLInputElement;
+    decay: HTMLInputElement;
+    tone: HTMLInputElement;
+    tuneOut: HTMLOutputElement;
+    decayOut: HTMLOutputElement;
+    toneOut: HTMLOutputElement;
+  }
+>();
+for (const voice of VOICES) {
+  const row = document.createElement('div');
+  row.className = 'drum-sound-row';
+  const name = document.createElement('span');
+  name.className = 'mix-name';
+  name.textContent = VOICE_LABELS[voice];
+  const tune = document.createElement('input');
+  tune.type = 'range';
+  tune.min = String(MIN_DRUM_TUNE);
+  tune.max = String(MAX_DRUM_TUNE);
+  tune.step = '1';
+  tune.setAttribute('aria-label', `${VOICE_LABELS[voice]} tune`);
+  const tuneOut = document.createElement('output');
+  const decay = document.createElement('input');
+  decay.type = 'range';
+  decay.min = String(Math.round(MIN_DRUM_DECAY * 100));
+  decay.max = String(Math.round(MAX_DRUM_DECAY * 100));
+  decay.step = '5';
+  decay.setAttribute('aria-label', `${VOICE_LABELS[voice]} decay`);
+  const decayOut = document.createElement('output');
+  const tone = document.createElement('input');
+  tone.type = 'range';
+  tone.min = '0';
+  tone.max = '100';
+  tone.step = '1';
+  tone.setAttribute('aria-label', `${VOICE_LABELS[voice]} tone`);
+  const toneOut = document.createElement('output');
+  let tuneRecorded = false;
+  let decayRecorded = false;
+  let toneRecorded = false;
+  tune.addEventListener('input', () => {
+    if (!tuneRecorded) {
+      recordHistory();
+      tuneRecorded = true;
+    }
+    const value = clamp(Number(tune.value), MIN_DRUM_TUNE, MAX_DRUM_TUNE);
+    pattern.drumSound[voice].tune = value;
+    tuneOut.textContent = `${value > 0 ? '+' : ''}${value}`;
+    persist();
+  });
+  tune.addEventListener('change', () => {
+    tuneRecorded = false;
+  });
+  decay.addEventListener('input', () => {
+    if (!decayRecorded) {
+      recordHistory();
+      decayRecorded = true;
+    }
+    const value = Number(decay.value);
+    pattern.drumSound[voice].decay = value / 100;
+    decayOut.textContent = `${(value / 100).toFixed(2)}×`;
+    persist();
+  });
+  decay.addEventListener('change', () => {
+    decayRecorded = false;
+  });
+  tone.addEventListener('input', () => {
+    if (!toneRecorded) {
+      recordHistory();
+      toneRecorded = true;
+    }
+    const value = clamp(Number(tone.value), 0, 100);
+    pattern.drumSound[voice].tone = value / 100;
+    toneOut.textContent = `${Math.round(value)}%`;
+    persist();
+  });
+  tone.addEventListener('change', () => {
+    toneRecorded = false;
+  });
+  row.append(name, tune, tuneOut, decay, decayOut, tone, toneOut);
+  drumSoundPanel.append(row);
+  drumSoundControls.set(voice, { tune, decay, tone, tuneOut, decayOut, toneOut });
+}
+drumSoundKitSelect.addEventListener('change', () => {
+  const kit = drumSoundKitSelect.value;
+  if (!kit) {
+    return;
+  }
+  recordHistory();
+  applyDrumKit(pattern, kit);
+  syncDrumSoundControls();
+  drumSoundKitSelect.value = '';
+  persist();
+  updateHistoryButtons();
+});
+drumSoundMenu.append(drumSoundSummary, drumSoundPanel);
+drumTools.append(drumSoundMenu);
 
 const sessionMenu = document.createElement('details');
 sessionMenu.className = 'menu session-menu';
@@ -1212,6 +1356,27 @@ waveformLabel.textContent = 'Waveform';
 waveformGroup.append(waveformLabel, waveformSelect);
 toneGrid.append(waveformGroup);
 
+const filterSelect = document.createElement('select');
+filterSelect.setAttribute('aria-label', 'Synth filter type');
+for (const filterType of SYNTH_FILTER_TYPES) {
+  const option = document.createElement('option');
+  option.value = filterType;
+  option.textContent =
+    filterType === 'lowpass' ? 'Lowpass' : filterType === 'bandpass' ? 'Bandpass' : 'Highpass';
+  filterSelect.append(option);
+}
+const filterGroup = document.createElement('label');
+filterGroup.className = 'control';
+const filterLabel = document.createElement('span');
+filterLabel.className = 'control-label';
+filterLabel.textContent = 'Filter';
+filterGroup.append(filterLabel, filterSelect);
+toneGrid.append(filterGroup);
+filterSelect.addEventListener('change', () => {
+  currentLine().filterType = filterSelect.value as SynthFilterType;
+  persist();
+});
+
 const cutoffInput = document.createElement('input');
 cutoffInput.type = 'range';
 cutoffInput.min = String(SYNTH_MIN_CUTOFF);
@@ -1619,6 +1784,7 @@ function syncSynthControls(): void {
   const line = currentLine();
   soundSelect.value = '';
   waveformSelect.value = line.waveform;
+  filterSelect.value = line.filterType ?? 'lowpass';
   cutoffInput.value = String(line.cutoff);
   cutoffReadout.textContent = `${Math.round(line.cutoff)} Hz`;
   octaveSelect.value = String(line.octave);
@@ -2283,6 +2449,22 @@ function syncDrumMixControls(): void {
   }
 }
 
+function syncDrumSoundControls(): void {
+  for (const voice of VOICES) {
+    const controls = drumSoundControls.get(voice);
+    const sound = pattern.drumSound[voice];
+    if (!controls || !sound) {
+      continue;
+    }
+    controls.tune.value = String(Math.round(sound.tune));
+    controls.tuneOut.textContent = `${sound.tune > 0 ? '+' : ''}${Math.round(sound.tune)}`;
+    controls.decay.value = String(Math.round(sound.decay * 100));
+    controls.decayOut.textContent = `${sound.decay.toFixed(2)}×`;
+    controls.tone.value = String(Math.round(sound.tone * 100));
+    controls.toneOut.textContent = `${Math.round(sound.tone * 100)}%`;
+  }
+}
+
 function updateSlotButtons(): void {
   for (const [slot, button] of slotButtons) {
     const active = slot === activeSlot;
@@ -2296,6 +2478,7 @@ function applySlotChanges(): void {
   updateStepCountButtons();
   updateSlotButtons();
   syncDrumMixControls();
+  syncDrumSoundControls();
   renderLineTabs();
   syncSynthControls();
   buildGrids();
@@ -2440,6 +2623,7 @@ function restoreSnapshot(target: Snapshot): void {
   updateStepCountButtons();
   updateSlotButtons();
   syncDrumMixControls();
+  syncDrumSoundControls();
   syncEchoControls();
   renderLineTabs();
   syncSynthControls();
@@ -2484,6 +2668,7 @@ function applySession(session: SavedSession, resetHistory = true): void {
   updateStepCountButtons();
   updateSlotButtons();
   syncDrumMixControls();
+  syncDrumSoundControls();
   syncEchoControls();
   renderLineTabs();
   syncSynthControls();
@@ -2750,6 +2935,7 @@ function previewDrum(voice: Voice, level = 0): void {
       time,
       velocityGain(level) * mixVolume,
       pattern.drumMix[voice]?.pan ?? 0,
+      pattern.drumSound[voice],
     ),
   );
 }
@@ -2819,6 +3005,7 @@ async function ensureAudio(): Promise<AudioState> {
               time,
               velocityGain(level) * mixVolume,
               pattern.drumMix[voice]?.pan ?? 0,
+              pattern.drumSound[voice],
             );
           }
         }
@@ -2964,6 +3151,7 @@ syncSynthControls();
 syncEchoControls();
 updateSlotButtons();
 syncDrumMixControls();
+syncDrumSoundControls();
 chainInput.value = chain;
 updateStepCountButtons();
 buildGrids();

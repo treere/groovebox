@@ -236,3 +236,25 @@ test('mobile layout: sticky compact transport, 40px steps and scroll hint', asyn
   );
   expect(stickyTop).toBe(0);
 });
+
+test('drum sound shaping and synth filter type persist', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('details.drum-sound-menu summary').click();
+  const setRange = async (label: string, value: string) => {
+    await page.locator(`input[aria-label="${label}"]`).evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  };
+  await setRange('Kick tune', '-4');
+  await setRange('Kick decay', '160');
+  await setRange('Kick tone', '75');
+  await page.selectOption('select[aria-label="Synth filter type"]', 'highpass');
+  await page.reload();
+  await page.locator('details.drum-sound-menu summary').click();
+  await expect(page.locator('input[aria-label="Kick tune"]')).toHaveValue('-4');
+  await expect(page.locator('input[aria-label="Kick decay"]')).toHaveValue('160');
+  await expect(page.locator('input[aria-label="Kick tone"]')).toHaveValue('75');
+  await expect(page.locator('select[aria-label="Synth filter type"]')).toHaveValue('highpass');
+});

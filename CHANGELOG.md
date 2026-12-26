@@ -16,9 +16,10 @@
 - Coverage thresholds in CI, MIDI clock output (start/clock/stop), release workflow on tags, README demo GIF.
 - MIDI CC learn (volume/cutoff/resonance), visual regression baseline, Dependabot updates merged.
 - Mobile polish: sticky compact transport, larger touch targets, grid swipe hints, compact toolbar.
+- Drum sound shaping (tune/decay/tone per voice, 808/909/Lo-fi kits) and per-line synth filter type (storage v13).
 - Demo songs with direct `#song=<id>` links and importable JSON examples.
 - WAV export (1x/2x/4x), MIDI export, stems ZIP, share links, JSON import/export,
-  autosave (storage v12).
+  autosave (storage v13).
 - Sectioned responsive UI, keyboard grid navigation, touch long-press painting.
 - Installable PWA with offline service worker.
 - Vitest unit tests and Playwright e2e tests wired into GitHub Actions Pages deploy.

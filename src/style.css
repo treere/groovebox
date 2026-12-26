@@ -1014,3 +1014,48 @@ input::placeholder {
     width: 150px;
   }
 }
+
+.drum-sound-panel {
+  min-width: 470px;
+  max-width: min(470px, calc(100vw - 40px));
+  max-height: 70vh;
+  overflow: auto;
+  gap: 5px;
+}
+
+.drum-sound-kit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.drum-sound-kit-row select {
+  flex: 1;
+}
+
+.drum-sound-row {
+  display: grid;
+  grid-template-columns: 74px 1fr 28px 1fr 34px 1fr 34px;
+  gap: 5px;
+  align-items: center;
+}
+
+.drum-sound-head {
+  color: var(--muted);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.drum-sound-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.drum-sound-row output {
+  color: var(--text);
+  font-size: 0.64rem;
+  text-align: right;
+}

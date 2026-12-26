@@ -131,6 +131,7 @@ export interface SynthLine {
   resonance: number;
   level: number;
   arp: SynthArp;
+  filterType: SynthFilterType;
   delaySend: number;
   vibratoDepth: number;
   vibratoRate: number;
@@ -153,10 +154,41 @@ export interface DrumMix {
   pan: number;
 }
 
+export interface DrumSound {
+  tune: number;
+  decay: number;
+  tone: number;
+}
+
+export const MIN_DRUM_TUNE = -12;
+export const MAX_DRUM_TUNE = 12;
+export const MIN_DRUM_DECAY = 0.25;
+export const MAX_DRUM_DECAY = 2.5;
+export const DEFAULT_DRUM_DECAY = 1;
+export const DEFAULT_DRUM_TONE = 0.5;
+
+export type SynthFilterType = 'lowpass' | 'bandpass' | 'highpass';
+export const SYNTH_FILTER_TYPES: SynthFilterType[] = ['lowpass', 'bandpass', 'highpass'];
+export const DEFAULT_FILTER_TYPE: SynthFilterType = 'lowpass';
+
+export function emptyDrumSound(): Record<Voice, DrumSound> {
+  return {
+    kick: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    snare: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    clap: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    closedHat: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    openHat: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    tom: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    rim: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    cowbell: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+  };
+}
+
 export interface Pattern {
   drums: Record<Voice, boolean[]>;
   drumVelocity: Record<Voice, number[]>;
   drumMix: Record<Voice, DrumMix>;
+  drumSound: Record<Voice, DrumSound>;
   lines: SynthLine[];
 }
 
@@ -229,6 +261,7 @@ export function createSynthLine(
   vibratoRate: number = DEFAULT_VIBRATO_RATE,
   filterEnv: number = DEFAULT_FILTER_ENV,
   delaySend: number = DEFAULT_DELAY_SEND,
+  filterType: SynthFilterType = DEFAULT_FILTER_TYPE,
 ): SynthLine {
   return {
     waveform,
@@ -240,6 +273,7 @@ export function createSynthLine(
     resonance,
     level,
     arp,
+    filterType,
     delaySend,
     vibratoDepth,
     vibratoRate,
@@ -256,6 +290,7 @@ export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
     drums: emptyDrums(steps),
     drumVelocity: emptyDrumVelocity(steps),
     drumMix: emptyDrumMix(),
+    drumSound: emptyDrumSound(),
     lines: [createSynthLine(steps)],
   };
 }
@@ -364,6 +399,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     resonance: line.resonance,
     level: line.level,
     arp: line.arp,
+    filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
     vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
@@ -387,7 +423,18 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
       };
     }
   }
-  return { drums, drumVelocity, drumMix, lines };
+  const drumSound = emptyDrumSound();
+  for (const voice of VOICES) {
+    const sound = pattern.drumSound?.[voice];
+    if (sound) {
+      drumSound[voice] = {
+        tune: Math.min(MAX_DRUM_TUNE, Math.max(MIN_DRUM_TUNE, sound.tune)),
+        decay: Math.min(MAX_DRUM_DECAY, Math.max(MIN_DRUM_DECAY, sound.decay)),
+        tone: Math.min(1, Math.max(0, sound.tone)),
+      };
+    }
+  }
+  return { drums, drumVelocity, drumMix, drumSound, lines };
 }
 
 export function clonePattern(source: Pattern): Pattern {
@@ -414,6 +461,16 @@ export function clonePattern(source: Pattern): Pattern {
       rim: { ...(source.drumMix?.rim ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
       cowbell: { ...(source.drumMix?.cowbell ?? { muted: false, solo: false, volume: 1, pan: 0 }) },
     },
+    drumSound: {
+      kick: { ...(source.drumSound?.kick ?? emptyDrumSound().kick) },
+      snare: { ...(source.drumSound?.snare ?? emptyDrumSound().snare) },
+      clap: { ...(source.drumSound?.clap ?? emptyDrumSound().clap) },
+      closedHat: { ...(source.drumSound?.closedHat ?? emptyDrumSound().closedHat) },
+      openHat: { ...(source.drumSound?.openHat ?? emptyDrumSound().openHat) },
+      tom: { ...(source.drumSound?.tom ?? emptyDrumSound().tom) },
+      rim: { ...(source.drumSound?.rim ?? emptyDrumSound().rim) },
+      cowbell: { ...(source.drumSound?.cowbell ?? emptyDrumSound().cowbell) },
+    },
     drumVelocity: {
       kick: [...(source.drumVelocity?.kick ?? [])],
       snare: [...(source.drumVelocity?.snare ?? [])],
@@ -434,6 +491,7 @@ export function clonePattern(source: Pattern): Pattern {
       resonance: line.resonance,
       level: line.level,
       arp: line.arp,
+      filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
       delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
       vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
       vibratoRate: line.vibratoRate ?? DEFAULT_VIBRATO_RATE,
@@ -476,6 +534,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     resonance: source.resonance,
     level: source.level,
     arp: source.arp,
+    filterType: source.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: source.delaySend ?? DEFAULT_DELAY_SEND,
     vibratoDepth: source.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     vibratoRate: source.vibratoRate ?? DEFAULT_VIBRATO_RATE,

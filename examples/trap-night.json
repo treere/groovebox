@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "steps": 16,
   "bpm": 142,
   "swing": 0,
@@ -202,6 +202,48 @@
         "pan": 0
       }
     },
+    "drumSound": {
+      "kick": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "snare": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "clap": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "closedHat": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "openHat": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "tom": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "rim": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "cowbell": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      }
+    },
     "drumVelocity": {
       "kick": [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
       "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -223,6 +265,7 @@
         "resonance": 1.3,
         "level": 1,
         "arp": "off",
+        "filterType": "lowpass",
         "delaySend": 1,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
@@ -472,6 +515,7 @@
         "resonance": 1,
         "level": 0.7,
         "arp": "down",
+        "filterType": "lowpass",
         "delaySend": 1,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
@@ -910,6 +954,48 @@
         "pan": 0
       }
     },
+    "drumSound": {
+      "kick": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "snare": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "clap": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "closedHat": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "openHat": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "tom": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "rim": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      },
+      "cowbell": {
+        "tune": 0,
+        "decay": 1,
+        "tone": 0.5
+      }
+    },
     "drumVelocity": {
       "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -931,6 +1017,7 @@
         "resonance": 0.7,
         "level": 1,
         "arp": "off",
+        "filterType": "lowpass",
         "delaySend": 1,
         "vibratoDepth": 0,
         "vibratoRate": 5.5,
@@ -1377,6 +1464,48 @@
           "pan": 0
         }
       },
+      "drumSound": {
+        "kick": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "snare": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "clap": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "closedHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "openHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "tom": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "rim": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "cowbell": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        }
+      },
       "drumVelocity": {
         "kick": [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
         "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -1398,6 +1527,7 @@
           "resonance": 1.3,
           "level": 1,
           "arp": "off",
+          "filterType": "lowpass",
           "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
@@ -1647,6 +1777,7 @@
           "resonance": 1,
           "level": 0.7,
           "arp": "down",
+          "filterType": "lowpass",
           "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
@@ -2085,6 +2216,48 @@
           "pan": 0
         }
       },
+      "drumSound": {
+        "kick": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "snare": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "clap": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "closedHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "openHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "tom": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "rim": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "cowbell": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        }
+      },
       "drumVelocity": {
         "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -2106,6 +2279,7 @@
           "resonance": 0.7,
           "level": 1,
           "arp": "off",
+          "filterType": "lowpass",
           "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
@@ -2544,6 +2718,48 @@
           "pan": 0
         }
       },
+      "drumSound": {
+        "kick": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "snare": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "clap": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "closedHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "openHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "tom": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "rim": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "cowbell": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        }
+      },
       "drumVelocity": {
         "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -2565,6 +2781,7 @@
           "resonance": 0.7,
           "level": 1,
           "arp": "off",
+          "filterType": "lowpass",
           "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,
@@ -3003,6 +3220,48 @@
           "pan": 0
         }
       },
+      "drumSound": {
+        "kick": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "snare": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "clap": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "closedHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "openHat": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "tom": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "rim": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        },
+        "cowbell": {
+          "tune": 0,
+          "decay": 1,
+          "tone": 0.5
+        }
+      },
       "drumVelocity": {
         "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -3024,6 +3283,7 @@
           "resonance": 0.7,
           "level": 1,
           "arp": "off",
+          "filterType": "lowpass",
           "delaySend": 1,
           "vibratoDepth": 0,
           "vibratoRate": 5.5,

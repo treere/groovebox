@@ -152,6 +152,12 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
     d: drums,
     dv: drumVelocity,
     dm: drumMix,
+    dso: Object.fromEntries(
+      VOICES.map((voice) => {
+        const sound = pattern.drumSound?.[voice] ?? { tune: 0, decay: 1, tone: 0.5 };
+        return [voice, [sound.tune, sound.decay, Math.round(sound.tone * 100)]];
+      }),
+    ),
     l: pattern.lines.map((line) => ({
       w: line.waveform,
       c: line.cutoff,
@@ -162,6 +168,7 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       r: line.resonance,
       v: line.level,
       p: line.arp,
+      ft: line.filterType,
       ds: line.delaySend,
       vd: line.vibratoDepth,
       vr: line.vibratoRate,
@@ -251,6 +258,46 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       };
     }
   }
+  const drumSound: Record<Voice, { tune: number; decay: number; tone: number }> = {
+    kick: { tune: 0, decay: 1, tone: 0.5 },
+    snare: { tune: 0, decay: 1, tone: 0.5 },
+    clap: { tune: 0, decay: 1, tone: 0.5 },
+    closedHat: { tune: 0, decay: 1, tone: 0.5 },
+    openHat: { tune: 0, decay: 1, tone: 0.5 },
+    tom: { tune: 0, decay: 1, tone: 0.5 },
+    rim: { tune: 0, decay: 1, tone: 0.5 },
+    cowbell: { tune: 0, decay: 1, tone: 0.5 },
+  };
+  if (data.dso !== undefined) {
+    if (!isRecord(data.dso)) {
+      return null;
+    }
+    for (const voice of VOICES) {
+      const rawSound = data.dso[voice];
+      if (rawSound === undefined) {
+        continue;
+      }
+      if (!Array.isArray(rawSound) || rawSound.length < 3) {
+        return null;
+      }
+      const [tune, decay, tone] = rawSound;
+      if (
+        typeof tune !== 'number' ||
+        typeof decay !== 'number' ||
+        typeof tone !== 'number' ||
+        !Number.isFinite(tune) ||
+        !Number.isFinite(decay) ||
+        !Number.isFinite(tone)
+      ) {
+        return null;
+      }
+      drumSound[voice] = {
+        tune: Math.min(12, Math.max(-12, tune)),
+        decay: Math.min(2.5, Math.max(0.25, decay)),
+        tone: Math.min(1, Math.max(0, tone / 100)),
+      };
+    }
+  }
   if (!Array.isArray(data.l) || data.l.length === 0) {
     return null;
   }
@@ -300,6 +347,7 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       resonance: lineRaw.r,
       level: lineRaw.v,
       arp: lineRaw.p,
+      ...(lineRaw.ft !== undefined ? { filterType: lineRaw.ft } : {}),
       ...(lineRaw.ds !== undefined ? { delaySend: lineRaw.ds } : {}),
       ...(lineRaw.vd !== undefined ? { vibratoDepth: lineRaw.vd } : {}),
       ...(lineRaw.vr !== undefined ? { vibratoRate: lineRaw.vr } : {}),
@@ -310,7 +358,7 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       ...(velocity ? { velocity } : {}),
     });
   }
-  return { drums, drumVelocity, drumMix, lines };
+  return { drums, drumVelocity, drumMix, drumSound, lines };
 }
 
 export function encodeSession(session: SavedSession): string {
@@ -373,7 +421,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 12,
+    version: 13,
     steps,
     bpm: data.b,
     swing: data.w,

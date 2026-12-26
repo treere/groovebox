@@ -10,6 +10,7 @@ import {
   DEFAULT_VIBRATO_RATE,
   type EchoSteps,
   emptyDrumMix,
+  emptyDrumSound,
   emptyDrumVelocity,
   emptyPattern,
   type StepCount,
@@ -134,6 +135,7 @@ function makeSession(
     drums: makeDrums(steps, drumSteps),
     drumVelocity: drumVelocityRows,
     drumMix: emptyDrumMix(),
+    drumSound: emptyDrumSound(),
     lines: lineSpecs.map((spec) => makeLine(steps, spec)),
   };
   const otherPattern = emptyPattern(steps);

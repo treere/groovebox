@@ -73,6 +73,7 @@ The Drums section header has:
 - **Random** — fills drums and the selected synth line with a new groove
 - **Clear** — clears all notes
 - **Mix** menu — per-voice Mute, Solo, volume (0–100%) and pan (L/R) for the drum rows
+- **Sound** menu — per-voice Tune (−12…+12 st), Decay (0.25×–2.5×), Tone (0–100%) and Kit presets (808, 909, Lo-fi) for the drum rows
 
 The grid has one row per voice: Kick, Snare, Clap, Closed Hat, Open Hat, Tom, Rim,
 Cowbell. Click/tap a cell to toggle it; drag across cells to paint a run of steps. Click
@@ -85,6 +86,7 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **Tone** panel — **Sound** preset (`Bass`, `Lead`, `Pluck`, `Pad`, `Acid`, `Bell`),
   **Waveform** (sine/triangle/sawtooth/square), **Cutoff** (200–8000 Hz), **Resonance**
   (0.1–12), **Level** (0–100%).
+- **Tone** panel also has **Filter** type (lowpass, bandpass, highpass) per synth line.
 - **Shape** panel — **Octave** (−2…+2), **Transpose** (−12…+12 semitones), **Decay**
   (0.05–1.2 s), **Attack** (1–500 ms), **Arp** (`off` / `up` / `down`).
 - **Mod** panel — **Vibrato** depth (0–100%), **Rate** (0.5–12 Hz), **Delay send**
@@ -170,7 +172,7 @@ file strictly; invalid files show `Import failed`.
 ## Session data and storage
 
 - **Autosave**: every edit is stored under `localStorage["drum-machine/session"]`
-  (version 12) and restored on reload. Older versions (1–11) are migrated with defaults for
+  (version 13) and restored on reload. Older versions (1–12) are migrated with defaults for
   new fields.
 - **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern,
   otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps, reverbMix, reverbSize,

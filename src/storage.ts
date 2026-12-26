@@ -1,9 +1,12 @@
 import {
   DEFAULT_DELAY_SEND,
+  DEFAULT_DRUM_DECAY,
+  DEFAULT_DRUM_TONE,
   DEFAULT_ECHO_FEEDBACK,
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
   DEFAULT_FILTER_ENV,
+  DEFAULT_FILTER_TYPE,
   DEFAULT_REVERB_MIX,
   DEFAULT_REVERB_SIZE,
   DEFAULT_STEPS,
@@ -12,13 +15,18 @@ import {
   DEFAULT_VIBRATO_DEPTH,
   DEFAULT_VIBRATO_RATE,
   type DrumMix,
+  type DrumSound,
   type EchoSteps,
   emptyDrumMix,
   emptyPattern,
+  MAX_DRUM_DECAY,
+  MAX_DRUM_TUNE,
   MAX_ECHO_FEEDBACK,
   MAX_REVERB_SIZE,
   MAX_SYNTH_OCTAVE,
   MAX_VIBRATO_RATE,
+  MIN_DRUM_DECAY,
+  MIN_DRUM_TUNE,
   MIN_ECHO_FEEDBACK,
   MIN_REVERB_SIZE,
   MIN_SYNTH_OCTAVE,
@@ -31,8 +39,10 @@ import {
   STEP_COUNTS,
   type StepCount,
   SYNTH_ARP_MODES,
+  SYNTH_FILTER_TYPES,
   SYNTH_PITCHES,
   type SynthArp,
+  type SynthFilterType,
   VOICES,
   type Voice,
 } from './pattern';
@@ -62,8 +72,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 12;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const STORAGE_VERSION = 13;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -222,6 +232,51 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
     const mix: DrumMix = { muted, solo, volume, pan };
     drumMix[voice] = mix;
   }
+  const drumSound: Record<Voice, DrumSound> = {
+    kick: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    snare: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    clap: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    closedHat: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    openHat: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    tom: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    rim: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+    cowbell: { tune: 0, decay: DEFAULT_DRUM_DECAY, tone: DEFAULT_DRUM_TONE },
+  };
+  const drumSoundRaw = raw.drumSound;
+  if (drumSoundRaw !== undefined && !isRecord(drumSoundRaw)) {
+    return null;
+  }
+  for (const voice of VOICES) {
+    const soundRaw = drumSoundRaw && isRecord(drumSoundRaw) ? drumSoundRaw[voice] : undefined;
+    if (soundRaw === undefined) {
+      continue;
+    }
+    if (!isRecord(soundRaw)) {
+      return null;
+    }
+    let tune = 0;
+    if (soundRaw.tune !== undefined) {
+      if (typeof soundRaw.tune !== 'number' || !Number.isFinite(soundRaw.tune)) {
+        return null;
+      }
+      tune = clamp(soundRaw.tune, MIN_DRUM_TUNE, MAX_DRUM_TUNE);
+    }
+    let decay = DEFAULT_DRUM_DECAY;
+    if (soundRaw.decay !== undefined) {
+      if (typeof soundRaw.decay !== 'number' || !Number.isFinite(soundRaw.decay)) {
+        return null;
+      }
+      decay = clamp(soundRaw.decay, MIN_DRUM_DECAY, MAX_DRUM_DECAY);
+    }
+    let tone = DEFAULT_DRUM_TONE;
+    if (soundRaw.tone !== undefined) {
+      if (typeof soundRaw.tone !== 'number' || !Number.isFinite(soundRaw.tone)) {
+        return null;
+      }
+      tone = clamp(soundRaw.tone, 0, 1);
+    }
+    drumSound[voice] = { tune, decay, tone };
+  }
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
     return null;
   }
@@ -313,6 +368,16 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       arp = lineRaw.arp as SynthArp;
     }
+    let filterType: SynthFilterType = DEFAULT_FILTER_TYPE;
+    if (lineRaw.filterType !== undefined) {
+      if (
+        typeof lineRaw.filterType !== 'string' ||
+        !(SYNTH_FILTER_TYPES as string[]).includes(lineRaw.filterType)
+      ) {
+        return null;
+      }
+      filterType = lineRaw.filterType as SynthFilterType;
+    }
     let delaySend = DEFAULT_DELAY_SEND;
     if (lineRaw.delaySend !== undefined) {
       if (typeof lineRaw.delaySend !== 'number' || !Number.isFinite(lineRaw.delaySend)) {
@@ -365,6 +430,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       resonance,
       level,
       arp,
+      filterType,
       delaySend,
       vibratoDepth,
       vibratoRate,
@@ -375,7 +441,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       velocity,
     });
   }
-  return { drums, drumVelocity, drumMix, lines };
+  return { drums, drumVelocity, drumMix, drumSound, lines };
 }
 
 export function parseSession(data: unknown): SavedSession | null {
