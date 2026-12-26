@@ -1,7 +1,8 @@
-const CACHE = 'groovebox-v2';
+const CACHE = 'groovebox-v3';
 const ASSETS = [
   './',
   './index.html',
+  './app.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -10,19 +11,27 @@ const ASSETS = [
 async function precache() {
   const cache = await caches.open(CACHE);
   await cache.addAll(ASSETS);
-  try {
-    const response = await fetch('./index.html', { cache: 'reload' });
-    if (response.ok) {
-      const html = await response.text();
-      const assets = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)]
-        .map((match) => `./${match[1]}`)
-        .filter((url) => !ASSETS.includes(url));
-      if (assets.length > 0) {
-        await cache.addAll(assets);
+  for (const page of ['./index.html', './app.html']) {
+    try {
+      const response = await fetch(page, { cache: 'reload' });
+      if (response.ok) {
+        const html = await response.text();
+        const assets = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)]
+          .map((match) => `./${match[1]}`)
+          .filter((url) => !ASSETS.includes(url));
+        const missing = [];
+        for (const asset of assets) {
+          if (!(await cache.match(asset))) {
+            missing.push(asset);
+          }
+        }
+        if (missing.length > 0) {
+          await cache.addAll(missing);
+        }
       }
+    } catch {
+      // Offline install is best-effort; the runtime cache still fills on fetch.
     }
-  } catch {
-    // Offline install is best-effort; the runtime cache still fills on fetch.
   }
 }
 
@@ -53,7 +62,9 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       if (event.request.mode === 'navigate') {
-        const page = await cache.match('./index.html', { ignoreVary: true });
+        const path = url.pathname.endsWith('/') ? 'index.html' : url.pathname.split('/').pop();
+        const target = path === 'app.html' ? './app.html' : './index.html';
+        const page = await cache.match(target, { ignoreVary: true });
         if (page) {
           return page;
         }

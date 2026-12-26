@@ -2,7 +2,7 @@
   "name": "Groovebox",
   "short_name": "Groovebox",
   "description": "Browser groovebox: drum machine, synth and step sequencer built with the Web Audio API",
-  "start_url": "./",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0d0d12",

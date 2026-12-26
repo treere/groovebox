@@ -150,7 +150,7 @@ registered only in production builds.
 Pick a song in the **Examples** dropdown; it loads drums, synth lines, tempo, swing, volume
 and step count as a single undoable edit. You can also open an example directly with a
 direct link: `#song=<id>` (ids: `neon-drive`, `boom-bap-lounge`, `acid-warehouse`,
-`trap-night`), e.g. `#song=trap-night`. Unknown ids fall back to the saved session.
+`trap-night`), e.g. `app.html#song=trap-night`. Unknown ids fall back to the saved session.
 
 | Song            | BPM            | Steps | Notes                                                        |
 | --------------- | -------------- | ----- | ------------------------------------------------------------ |

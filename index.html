@@ -2,18 +2,163 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316161f'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ff5c7a'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2316161f'/%3E%3C/svg%3E"
     />
     <meta name="theme-color" content="#16161f" />
+    <meta
+      name="description"
+      content="Groovebox — a browser drum machine, multi-line synth and step sequencer built with the Web Audio API."
+    />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
-    <title>Groovebox</title>
+    <title>Groovebox — browser drum machine &amp; synth</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <div class="landing-shell">
+      <header class="landing-header">
+        <a class="landing-brand" href="./">Groovebox</a>
+        <nav class="landing-nav" aria-label="Site">
+          <a href="#about">About</a>
+          <a href="#examples">Examples</a>
+          <a href="https://github.com/treere/groovebox">GitHub</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Web Audio groovebox</p>
+            <h1>Make beats in the browser.</h1>
+            <p>
+              Groovebox is a complete drum machine, multi-line synth and step sequencer:
+              four pattern slots with per-slot tempo, velocity brushes, drum kits, arps,
+              echo, reverb and MIDI. Everything is synthesized live — no samples, no backend,
+              no install.
+            </p>
+            <div class="cta-row">
+              <a class="cta" href="./app.html">Open Groovebox →</a>
+              <a class="cta secondary" href="#examples">Try an example</a>
+            </div>
+          </div>
+          <div class="hero-preview">
+            <img src="./demo.gif" alt="Groovebox interface demo" loading="lazy" />
+          </div>
+        </section>
+
+        <section class="section" id="about">
+          <h2>About</h2>
+          <p class="section-intro">
+            Built with Vite, TypeScript and the Web Audio API. UI state lives in localStorage,
+            sessions can be shared by URL, exported as JSON/WAV/MIDI/stems and the app works
+            offline as a PWA.
+          </p>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <h3>Drums &amp; kits</h3>
+              <p>8 synthesized voices with per-voice tune, decay, tone, pan, mute, solo and volume; 808, 909 and Lo-fi kits.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Multi-line synth</h3>
+              <p>Any number of lines with waveforms, filter types, envelopes, vibrato, per-line delay send, echo and convolution reverb.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Arrangement</h3>
+              <p>Four slots A–D, each with its own steps and BPM, chained with editable chips and per-slot duplicate.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Play &amp; record</h3>
+              <p>Velocity brushes, keyboard pads, Web MIDI input with quantized recording, MIDI clock out and CC learn.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Export &amp; share</h3>
+              <p>WAV loops, stems ZIP, Standard MIDI File, session JSON and compact share links.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Offline PWA</h3>
+              <p>Installable with manifest, icons and a cache-first service worker for offline sessions.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="examples">
+          <h2>Examples</h2>
+          <p class="section-intro">
+            Four complete sessions showcasing the engine. Open one directly in Groovebox or
+            inspect its JSON.
+          </p>
+          <div class="examples-grid">
+            <article class="example-card">
+              <h3>Neon Drive</h3>
+              <div class="example-meta">
+                <span class="tag">112 BPM</span>
+                <span class="tag">32 steps</span>
+                <span class="tag">909</span>
+                <span class="tag">A minor</span>
+              </div>
+              <p>Synthwave groove with bass, warm pad and sparse bandpass lead.</p>
+              <div class="example-actions">
+                <a class="primary" href="./app.html#song=neon-drive">Open in Groovebox</a>
+                <a href="./examples/neon-drive.json">JSON</a>
+              </div>
+            </article>
+            <article class="example-card">
+              <h3>Boom Bap Lounge</h3>
+              <div class="example-meta">
+                <span class="tag">88 BPM</span>
+                <span class="tag">swing 54%</span>
+                <span class="tag">Lo-fi</span>
+                <span class="tag">D minor</span>
+              </div>
+              <p>Swung boom bap with upright-style bass and soft keys.</p>
+              <div class="example-actions">
+                <a class="primary" href="./app.html#song=boom-bap-lounge">Open in Groovebox</a>
+                <a href="./examples/boom-bap-lounge.json">JSON</a>
+              </div>
+            </article>
+            <article class="example-card">
+              <h3>Acid Warehouse</h3>
+              <div class="example-meta">
+                <span class="tag">132 BPM</span>
+                <span class="tag">16 steps</span>
+                <span class="tag">909</span>
+                <span class="tag">C minor</span>
+              </div>
+              <p>Four-on-the-floor warehouse track with resonant acid line and sparse highpass stabs.</p>
+              <div class="example-actions">
+                <a class="primary" href="./app.html#song=acid-warehouse">Open in Groovebox</a>
+                <a href="./examples/acid-warehouse.json">JSON</a>
+              </div>
+            </article>
+            <article class="example-card">
+              <h3>Trap Night</h3>
+              <div class="example-meta">
+                <span class="tag">142 BPM</span>
+                <span class="tag">16 steps</span>
+                <span class="tag">808</span>
+                <span class="tag">F# minor</span>
+              </div>
+              <p>808 sub bass, crisp hats and a sparse bell melody.</p>
+              <div class="example-actions">
+                <a class="primary" href="./app.html#song=trap-night">Open in Groovebox</a>
+                <a href="./examples/trap-night.json">JSON</a>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="landing-footer">
+        <span>Groovebox — Web Audio drum machine &amp; synth.</span>
+        <span>
+          <a href="https://github.com/treere/groovebox">GitHub</a>
+          <a href="https://github.com/treere/groovebox/blob/main/README.md">README</a>
+          <a href="https://github.com/treere/groovebox/blob/main/LICENSE">MIT License</a>
+        </span>
+      </footer>
+    </div>
+    <script type="module" src="/src/landing.ts"></script>
   </body>
 </html>

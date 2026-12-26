@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('loads the app and plays Trap Night from a direct link', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto('/#song=trap-night');
+  await page.goto('/app.html#song=trap-night');
   await expect(page).toHaveTitle('Groovebox');
   await expect(page.locator('h1')).toHaveText('Groovebox');
   await expect(page.locator('.step-count.active')).toHaveText('16');
@@ -16,7 +16,7 @@ test('loads the app and plays Trap Night from a direct link', async ({ page }) =
 });
 
 test('pattern slots, chain, velocity and echo persist across reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.locator('.step[data-voice="kick"][data-step="0"]').click();
   await page.locator('.slot-button[data-slot="b"]').click();
   await page.locator('.step[data-voice="snare"][data-step="4"]').click();
@@ -43,7 +43,7 @@ test('pattern slots, chain, velocity and echo persist across reload', async ({ p
 });
 
 test('keyboard navigation moves focus across the drum grid', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   const kick0 = page.locator('.step[data-voice="kick"][data-step="0"]');
   await kick0.focus();
   await page.keyboard.press('ArrowRight');
@@ -53,7 +53,7 @@ test('keyboard navigation moves focus across the drum grid', async ({ page }) =>
 });
 
 test('exports MIDI and WAV from the Session menu', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.locator('.step[data-voice="kick"][data-step="0"]').click();
   await page.locator('details.session-menu summary').click();
   const [midi] = await Promise.all([
@@ -70,7 +70,7 @@ test('exports MIDI and WAV from the Session menu', async ({ page }) => {
 });
 
 test('serves a web manifest and service worker in production', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
   expect(manifest).toBe('./manifest.webmanifest');
   const response = await page.request.get('/manifest.webmanifest');
@@ -80,7 +80,7 @@ test('serves a web manifest and service worker in production', async ({ page }) 
 });
 
 test('works offline after the service worker installs', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
@@ -90,7 +90,7 @@ test('works offline after the service worker installs', async ({ page, context }
 });
 
 test('drum mix mute/volume persist and stems export downloads a zip', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.locator('.step[data-voice="kick"][data-step="0"]').click();
   await page.locator('details.drum-mix-menu summary').click();
   await page.locator('button[aria-label="Mute Kick"]').click();
@@ -118,7 +118,7 @@ test('drum mix mute/volume persist and stems export downloads a zip', async ({ p
 });
 
 test('synth modulation and reverb controls persist across reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   const setRange = async (label: string, value: string) => {
     await page.locator(`input[aria-label="${label}"]`).evaluate((el, v) => {
       const input = el as HTMLInputElement;
@@ -140,7 +140,7 @@ test('synth modulation and reverb controls persist across reload', async ({ page
 });
 
 test('four slots keep independent steps and bpm and chain accepts C/D', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.locator('.step[data-voice="kick"][data-step="0"]').click();
   await page.locator('.slot-button[data-slot="c"]').click();
   await page.locator('.step-count[data-steps="8"]').click();
@@ -171,7 +171,7 @@ test('four slots keep independent steps and bpm and chain accepts C/D', async ({
 });
 
 test('record and MIDI buttons are present and record toggles playback', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   const record = page.locator('button[aria-label="Record MIDI input"]');
   const midi = page.locator('button[aria-label="Toggle MIDI input"]');
   await expect(record).toBeVisible();
@@ -185,7 +185,7 @@ test('record and MIDI buttons are present and record toggles playback', async ({
 });
 
 test('chain chips remove steps and duplicate slot copies the pattern', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.locator('.step[data-voice="kick"][data-step="0"]').click();
   const chain = page.locator('input[aria-label="Song chain"]');
   await chain.fill('AC');
@@ -204,7 +204,7 @@ test('chain chips remove steps and duplicate slot copies the pattern', async ({ 
 });
 
 test('visual regression: slot bar layout is stable', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.addStyleTag({ content: '.slot-button { color: transparent !important; }' });
   await expect(page.locator('.slot-row')).toHaveScreenshot('slot-row.png', {
     animations: 'disabled',
@@ -214,7 +214,7 @@ test('visual regression: slot bar layout is stable', async ({ page }) => {
 
 test('mobile layout: sticky compact transport, 40px steps and scroll hint', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/app.html');
   const metrics = await page.evaluate(() => {
     const top = document.querySelector('.top-row')?.getBoundingClientRect();
     const step = document.querySelector('.step')?.getBoundingClientRect();
@@ -238,7 +238,7 @@ test('mobile layout: sticky compact transport, 40px steps and scroll hint', asyn
 });
 
 test('drum sound shaping and synth filter type persist', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app.html');
   await page.locator('details.drum-sound-menu summary').click();
   const setRange = async (label: string, value: string) => {
     await page.locator(`input[aria-label="${label}"]`).evaluate((el, v) => {
@@ -266,4 +266,23 @@ test('example session JSON files are served by the frontend', async ({ request }
     const body = await response.json();
     expect(body.version).toBe(13);
   }
+});
+
+test('landing page links to examples and opens the groovebox', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toContainText('Make beats');
+  await expect(page.locator('.example-card')).toHaveCount(4);
+  await expect(page.locator('a.cta[href="./app.html"]')).toBeVisible();
+  await expect(page.locator('.example-actions a[href="./examples/trap-night.json"]')).toBeVisible();
+  const html = await request.get('/app.html');
+  expect(html.status()).toBe(200);
+  await page.locator('a[href="./app.html#song=acid-warehouse"]').click();
+  await expect(page).toHaveURL(/app\.html#song=acid-warehouse/);
+  await expect(page.locator('h1')).toHaveText('Groovebox');
+});
+
+test('old #song links redirect from the landing page to the app', async ({ page }) => {
+  await page.goto('/#song=trap-night');
+  await expect(page).toHaveURL(/app\.html#song=trap-night/);
+  await expect(page.locator('h1')).toHaveText('Groovebox');
 });
