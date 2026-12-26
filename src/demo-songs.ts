@@ -18,6 +18,7 @@ import {
   emptyDrumMix,
   emptyDrumProbability,
   emptyDrumRatchet,
+  emptyDrumSamples,
   emptyDrumSound,
   emptyDrumVelocity,
   emptyPattern,
@@ -177,6 +178,7 @@ function makeSession(
     drumProbability: emptyDrumProbability(steps),
     drumRatchet: emptyDrumRatchet(steps),
     drumHumanize: emptyDrumHumanize(steps),
+    drumSamples: emptyDrumSamples(),
     lines: lineSpecs.map((spec) => makeLine(steps, spec)),
   };
   const otherPattern = emptyPattern(steps);

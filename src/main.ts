@@ -75,6 +75,7 @@ import {
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { renderSessionWav, renderStems } from './render';
+import { deleteSample, loadSample, playSample, saveSample } from './samples';
 import {
   clamp,
   DEFAULT_BPM,
@@ -236,6 +237,8 @@ const perfBrush = {
   ratchet: DEFAULT_RATCHET,
   humanize: DEFAULT_HUMANIZE,
 };
+const sampleBuffers = new Map<string, AudioBuffer>();
+let sampleVoice: Voice = 'kick';
 let chainPosition = 0;
 let chainStarted = false;
 let audio: AudioState | null = null;
@@ -908,6 +911,7 @@ drumPresetSelect.addEventListener('change', () => {
       drumProbability: pattern.drumProbability,
       drumRatchet: pattern.drumRatchet,
       drumHumanize: pattern.drumHumanize,
+      drumSamples: pattern.drumSamples,
       lines: pattern.lines,
     };
     syncAll();
@@ -1266,6 +1270,158 @@ perfHumanize.addEventListener('input', () => {
 perfMenu.append(perfSummary, perfPanel);
 drumTools.append(perfMenu);
 
+const samplesMenu = document.createElement('details');
+samplesMenu.className = 'menu samples-menu';
+const samplesSummary = document.createElement('summary');
+samplesSummary.className = 'menu-toggle';
+samplesSummary.textContent = 'Samples';
+const samplesPanel = document.createElement('div');
+samplesPanel.className = 'menu-panel samples-panel';
+const samplesHint = document.createElement('p');
+samplesHint.className = 'song-hint';
+samplesHint.textContent = 'Replace a drum voice with an audio file (stored locally in IndexedDB).';
+const sampleVoiceSelect = document.createElement('select');
+sampleVoiceSelect.setAttribute('aria-label', 'Sample voice');
+for (const voice of VOICES) {
+  const option = document.createElement('option');
+  option.value = voice;
+  option.textContent = VOICE_LABELS[voice];
+  sampleVoiceSelect.append(option);
+}
+const sampleFileInput = document.createElement('input');
+sampleFileInput.type = 'file';
+sampleFileInput.accept = 'audio/*';
+sampleFileInput.setAttribute('aria-label', 'Sample file');
+const sampleName = document.createElement('span');
+sampleName.className = 'sample-name';
+const sampleStart = document.createElement('input');
+sampleStart.type = 'range';
+sampleStart.min = '0';
+sampleStart.max = '100';
+sampleStart.step = '1';
+sampleStart.value = '0';
+sampleStart.setAttribute('aria-label', 'Sample start');
+const sampleStartOut = document.createElement('output');
+const sampleEnd = document.createElement('input');
+sampleEnd.type = 'range';
+sampleEnd.min = '0';
+sampleEnd.max = '100';
+sampleEnd.step = '1';
+sampleEnd.value = '100';
+sampleEnd.setAttribute('aria-label', 'Sample end');
+const sampleEndOut = document.createElement('output');
+const sampleClear = document.createElement('button');
+sampleClear.type = 'button';
+sampleClear.className = 'preset sample-clear';
+sampleClear.textContent = 'Clear sample';
+const sampleTrimRow = document.createElement('div');
+sampleTrimRow.className = 'sample-trim-row';
+sampleTrimRow.append(sampleStart, sampleStartOut, sampleEnd, sampleEndOut);
+samplesPanel.append(
+  samplesHint,
+  sampleVoiceSelect,
+  sampleFileInput,
+  sampleName,
+  sampleTrimRow,
+  sampleClear,
+);
+samplesMenu.append(samplesSummary, samplesPanel);
+drumTools.append(samplesMenu);
+
+function syncSamplesControls(): void {
+  const sample = pattern.drumSamples?.[sampleVoice] ?? null;
+  sampleName.textContent = sample ? sample.name : 'Synthesized voice';
+  sampleStart.value = String(Math.round((sample?.start ?? 0) * 100));
+  sampleEnd.value = String(Math.round((sample?.end ?? 1) * 100));
+  sampleStartOut.textContent = `${Math.round((sample?.start ?? 0) * 100)}%`;
+  sampleEndOut.textContent = `${Math.round((sample?.end ?? 1) * 100)}%`;
+  sampleStart.disabled = !sample;
+  sampleEnd.disabled = !sample;
+  sampleClear.disabled = !sample;
+}
+
+sampleVoiceSelect.addEventListener('change', () => {
+  sampleVoice = sampleVoiceSelect.value as Voice;
+  syncSamplesControls();
+});
+
+sampleFileInput.addEventListener('change', () => {
+  const file = sampleFileInput.files?.[0];
+  if (!file) {
+    return;
+  }
+  void (async () => {
+    try {
+      const data = await file.arrayBuffer();
+      const decodeCtx = new AudioContext();
+      const buffer = await decodeCtx.decodeAudioData(data.slice(0));
+      await decodeCtx.close();
+      const id = `${sampleVoice}-${Date.now()}`;
+      await saveSample(id, data);
+      recordHistory();
+      pattern.drumSamples[sampleVoice] = { id, name: file.name, start: 0, end: 1 };
+      sampleBuffers.set(id, buffer);
+      syncSamplesControls();
+      persist();
+      updateHistoryButtons();
+    } catch {
+      sampleName.textContent = 'Could not decode audio file';
+    } finally {
+      sampleFileInput.value = '';
+    }
+  })();
+});
+
+let sampleStartRecorded = false;
+let sampleEndRecorded = false;
+sampleStart.addEventListener('input', () => {
+  const sample = pattern.drumSamples?.[sampleVoice];
+  if (!sample) {
+    return;
+  }
+  if (!sampleStartRecorded) {
+    recordHistory();
+    sampleStartRecorded = true;
+  }
+  const value = clamp(Number(sampleStart.value), 0, 99) / 100;
+  sample.start = Math.min(value, sample.end - 0.01);
+  sampleStartOut.textContent = `${Math.round(sample.start * 100)}%`;
+  persist();
+});
+sampleStart.addEventListener('change', () => {
+  sampleStartRecorded = false;
+});
+sampleEnd.addEventListener('input', () => {
+  const sample = pattern.drumSamples?.[sampleVoice];
+  if (!sample) {
+    return;
+  }
+  if (!sampleEndRecorded) {
+    recordHistory();
+    sampleEndRecorded = true;
+  }
+  const value = clamp(Number(sampleEnd.value), 1, 100) / 100;
+  sample.end = Math.max(value, sample.start + 0.01);
+  sampleEndOut.textContent = `${Math.round(sample.end * 100)}%`;
+  persist();
+});
+sampleEnd.addEventListener('change', () => {
+  sampleEndRecorded = false;
+});
+sampleClear.addEventListener('click', () => {
+  const sample = pattern.drumSamples?.[sampleVoice];
+  if (!sample) {
+    return;
+  }
+  recordHistory();
+  void deleteSample(sample.id);
+  sampleBuffers.delete(sample.id);
+  pattern.drumSamples[sampleVoice] = null;
+  syncSamplesControls();
+  persist();
+  updateHistoryButtons();
+});
+
 const sessionMenu = document.createElement('details');
 sessionMenu.className = 'menu session-menu';
 const sessionSummary = document.createElement('summary');
@@ -1325,6 +1481,7 @@ async function exportWav(): Promise<void> {
       echoSteps,
       reverbMix,
       reverbSize,
+      sampleData: await collectSampleData(),
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -1409,6 +1566,7 @@ exportStemsButton.addEventListener('click', () => {
         echoSteps,
         reverbMix,
         reverbSize,
+        sampleData: await collectSampleData(),
       });
       const files = await Promise.all(
         stems.map(async (stem) => ({
@@ -3042,6 +3200,7 @@ function applySlotChanges(): void {
   updateSlotButtons();
   syncDrumMixControls();
   syncDrumSoundControls();
+  syncSamplesControls();
   renderSongSections();
   renderLineTabs();
   syncSynthControls();
@@ -3523,6 +3682,53 @@ function previewSynth(midi: number, level = 0): void {
   );
 }
 
+async function collectSampleData(): Promise<Record<string, ArrayBuffer>> {
+  const ids = new Set<string>();
+  for (const slotPattern of Object.values(slotPatterns)) {
+    for (const sample of Object.values(slotPattern.drumSamples ?? {})) {
+      if (sample) {
+        ids.add(sample.id);
+      }
+    }
+  }
+  const data: Record<string, ArrayBuffer> = {};
+  for (const id of ids) {
+    try {
+      const buffer = await loadSample(id);
+      if (buffer) {
+        data[id] = buffer;
+      }
+    } catch {
+      // Missing sample: fall back to synthesis.
+    }
+  }
+  return data;
+}
+
+async function ensureSampleBuffers(ctx: BaseAudioContext): Promise<void> {
+  const ids = new Set<string>();
+  for (const slotPattern of Object.values(slotPatterns)) {
+    for (const sample of Object.values(slotPattern.drumSamples ?? {})) {
+      if (sample) {
+        ids.add(sample.id);
+      }
+    }
+  }
+  for (const id of ids) {
+    if (sampleBuffers.has(id)) {
+      continue;
+    }
+    try {
+      const data = await loadSample(id);
+      if (data) {
+        sampleBuffers.set(id, await ctx.decodeAudioData(data.slice(0)));
+      }
+    } catch {
+      // Missing sample: fall back to synthesis.
+    }
+  }
+}
+
 async function ensureAudio(): Promise<AudioState> {
   if (!audio) {
     const ctx = new AudioContext();
@@ -3592,20 +3798,39 @@ async function ensureAudio(): Promise<AudioState> {
             const mixVolume = pattern.drumMix[voice]?.volume ?? 1;
             const ratchet = pattern.drumRatchet?.[voice]?.[step] ?? 1;
             const humanize = pattern.drumHumanize?.[voice]?.[step] ?? 0;
+            const sample = pattern.drumSamples?.[voice];
+            const sampleBuffer = sample ? sampleBuffers.get(sample.id) : undefined;
             for (const offset of ratchetOffsets(ratchet, stepDuration(currentBpm()))) {
-              triggerVoice(
-                ctx,
-                master,
-                voice,
-                time + offset + humanizeOffset(humanize),
-                velocityGain(level) * mixVolume,
-                pattern.drumMix[voice]?.pan ?? 0,
-                pattern.drumSound[voice],
-                {
-                  node: reverbInput,
-                  gain: pattern.drumMix[voice]?.reverbSend ?? 0,
-                },
-              );
+              const hitTime = time + offset + humanizeOffset(humanize);
+              const pan = pattern.drumMix[voice]?.pan ?? 0;
+              const send = {
+                node: reverbInput,
+                gain: pattern.drumMix[voice]?.reverbSend ?? 0,
+              };
+              if (sample && sampleBuffer) {
+                playSample(
+                  ctx,
+                  master,
+                  sampleBuffer,
+                  hitTime,
+                  velocityGain(level) * mixVolume,
+                  pan,
+                  sample.start,
+                  sample.end,
+                  send,
+                );
+              } else {
+                triggerVoice(
+                  ctx,
+                  master,
+                  voice,
+                  hitTime,
+                  velocityGain(level) * mixVolume,
+                  pan,
+                  pattern.drumSound[voice],
+                  send,
+                );
+              }
             }
           }
         }
@@ -3668,6 +3893,7 @@ async function ensureAudio(): Promise<AudioState> {
   audio.scheduler.setSwing(currentSwing());
   audio.scheduler.setSteps(steps);
   updateEchoAudio();
+  await ensureSampleBuffers(audio.ctx);
   return audio;
 }
 
@@ -3792,6 +4018,7 @@ syncEchoControls();
 updateSlotButtons();
 syncDrumMixControls();
 syncDrumSoundControls();
+syncSamplesControls();
 chainInput.value = chain;
 renderChainChips();
 renderSongSections();

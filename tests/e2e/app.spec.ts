@@ -270,7 +270,7 @@ test('example session JSON files are served by the frontend', async ({ request }
     const response = await request.get(`/examples/${name}.json`);
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.version).toBe(17);
+    expect(body.version).toBe(18);
   }
 });
 
@@ -389,4 +389,46 @@ test('per-line delay time persists', async ({ page }) => {
   await page.selectOption('select[aria-label="Synth delay time"]', '2');
   await page.reload();
   await expect(page.locator('select[aria-label="Synth delay time"]')).toHaveValue('2');
+});
+
+test('drum sample upload stores metadata and trim persists', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('details.samples-menu summary').click();
+  const sampleRate = 8000;
+  const samples = 800;
+  const buffer = Buffer.alloc(44 + samples * 2);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + samples * 2, 4);
+  buffer.write('WAVE', 8);
+  buffer.write('fmt ', 12);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(samples * 2, 40);
+  for (let i = 0; i < samples; i++) {
+    buffer.writeInt16LE(
+      Math.round(Math.sin((i / sampleRate) * 440 * Math.PI * 2) * 8000),
+      44 + i * 2,
+    );
+  }
+  await page.locator('input[aria-label="Sample file"]').setInputFiles({
+    name: 'test-kick.wav',
+    mimeType: 'audio/wav',
+    buffer,
+  });
+  await expect(page.locator('.sample-name')).toHaveText('test-kick.wav');
+  await page.locator('input[aria-label="Sample start"]').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = '20';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.reload();
+  await page.locator('details.samples-menu summary').click();
+  await expect(page.locator('.sample-name')).toHaveText('test-kick.wav');
+  await expect(page.locator('input[aria-label="Sample start"]')).toHaveValue('20');
 });

@@ -1269,3 +1269,32 @@ input::placeholder {
   font-size: 0.68rem;
   text-align: right;
 }
+
+.samples-panel {
+  min-width: 300px;
+  gap: 6px;
+}
+
+.sample-name {
+  color: var(--muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.sample-trim-row {
+  display: grid;
+  grid-template-columns: 1fr 38px 1fr 38px;
+  gap: 5px;
+  align-items: center;
+}
+
+.sample-trim-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.sample-trim-row output {
+  font-size: 0.66rem;
+  text-align: right;
+}

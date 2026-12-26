@@ -59,6 +59,26 @@ export const DEFAULT_HUMANIZE = 0;
 export type DelaySteps = 0 | EchoSteps;
 export const DEFAULT_DELAY_STEPS: DelaySteps = 0;
 
+export interface DrumSample {
+  id: string;
+  name: string;
+  start: number;
+  end: number;
+}
+
+export function emptyDrumSamples(): Record<Voice, DrumSample | null> {
+  return {
+    kick: null,
+    snare: null,
+    clap: null,
+    closedHat: null,
+    openHat: null,
+    tom: null,
+    rim: null,
+    cowbell: null,
+  };
+}
+
 export const VELOCITY_LEVELS = [1, 1.4, 0.45] as const;
 export type VelocityLevel = 0 | 1 | 2;
 
@@ -213,6 +233,7 @@ export interface Pattern {
   drumProbability: Record<Voice, number[]>;
   drumRatchet: Record<Voice, number[]>;
   drumHumanize: Record<Voice, number[]>;
+  drumSamples: Record<Voice, DrumSample | null>;
   lines: SynthLine[];
 }
 
@@ -359,6 +380,7 @@ export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
     drumProbability: emptyDrumProbability(steps),
     drumRatchet: emptyDrumRatchet(steps),
     drumHumanize: emptyDrumHumanize(steps),
+    drumSamples: emptyDrumSamples(),
     lines: [createSynthLine(steps)],
   };
 }
@@ -562,6 +584,13 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
       100,
     );
   }
+  const drumSamples = emptyDrumSamples();
+  for (const voice of VOICES) {
+    const sample = pattern.drumSamples?.[voice];
+    if (sample) {
+      drumSamples[voice] = { ...sample };
+    }
+  }
   return {
     drums,
     drumVelocity,
@@ -570,6 +599,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     drumProbability,
     drumRatchet,
     drumHumanize,
+    drumSamples,
     lines,
   };
 }
@@ -696,6 +726,16 @@ export function clonePattern(source: Pattern): Pattern {
       tom: [...(source.drumHumanize?.tom ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
       rim: [...(source.drumHumanize?.rim ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
       cowbell: [...(source.drumHumanize?.cowbell ?? Array<number>(steps).fill(DEFAULT_HUMANIZE))],
+    },
+    drumSamples: {
+      kick: source.drumSamples?.kick ? { ...source.drumSamples.kick } : null,
+      snare: source.drumSamples?.snare ? { ...source.drumSamples.snare } : null,
+      clap: source.drumSamples?.clap ? { ...source.drumSamples.clap } : null,
+      closedHat: source.drumSamples?.closedHat ? { ...source.drumSamples.closedHat } : null,
+      openHat: source.drumSamples?.openHat ? { ...source.drumSamples.openHat } : null,
+      tom: source.drumSamples?.tom ? { ...source.drumSamples.tom } : null,
+      rim: source.drumSamples?.rim ? { ...source.drumSamples.rim } : null,
+      cowbell: source.drumSamples?.cowbell ? { ...source.drumSamples.cowbell } : null,
     },
     drumVelocity: {
       kick: [...(source.drumVelocity?.kick ?? [])],

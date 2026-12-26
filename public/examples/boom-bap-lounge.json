@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "steps": 16,
   "bpm": 88,
   "swing": 54,
@@ -281,6 +281,16 @@
       "tom": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       "rim": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       "cowbell": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    "drumSamples": {
+      "kick": null,
+      "snare": null,
+      "clap": null,
+      "closedHat": null,
+      "openHat": null,
+      "tom": null,
+      "rim": null,
+      "cowbell": null
     },
     "drumVelocity": {
       "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -1158,6 +1168,16 @@
       "rim": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       "cowbell": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
+    "drumSamples": {
+      "kick": null,
+      "snare": null,
+      "clap": null,
+      "closedHat": null,
+      "openHat": null,
+      "tom": null,
+      "rim": null,
+      "cowbell": null
+    },
     "drumVelocity": {
       "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -1750,6 +1770,16 @@
         "tom": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "rim": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "cowbell": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
       },
       "drumVelocity": {
         "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -2629,6 +2659,16 @@
         "rim": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "cowbell": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
+      },
       "drumVelocity": {
         "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -3214,6 +3254,16 @@
         "rim": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "cowbell": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
+      },
       "drumVelocity": {
         "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "snare": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -3798,6 +3848,16 @@
         "tom": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "rim": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "cowbell": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
       },
       "drumVelocity": {
         "kick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],

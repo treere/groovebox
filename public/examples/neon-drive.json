@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "steps": 32,
   "bpm": 112,
   "swing": 0,
@@ -481,6 +481,16 @@
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0
       ]
+    },
+    "drumSamples": {
+      "kick": null,
+      "snare": null,
+      "clap": null,
+      "closedHat": null,
+      "openHat": null,
+      "tom": null,
+      "rim": null,
+      "cowbell": null
     },
     "drumVelocity": {
       "kick": [
@@ -2883,6 +2893,16 @@
         0
       ]
     },
+    "drumSamples": {
+      "kick": null,
+      "snare": null,
+      "clap": null,
+      "closedHat": null,
+      "openHat": null,
+      "tom": null,
+      "rim": null,
+      "cowbell": null
+    },
     "drumVelocity": {
       "kick": [
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -4033,6 +4053,16 @@
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
           0, 0
         ]
+      },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
       },
       "drumVelocity": {
         "kick": [
@@ -6435,6 +6465,16 @@
           0, 0
         ]
       },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
+      },
       "drumVelocity": {
         "kick": [
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -7578,6 +7618,16 @@
           0, 0
         ]
       },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
+      },
       "drumVelocity": {
         "kick": [
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -8720,6 +8770,16 @@
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
           0, 0
         ]
+      },
+      "drumSamples": {
+        "kick": null,
+        "snare": null,
+        "clap": null,
+        "closedHat": null,
+        "openHat": null,
+        "tom": null,
+        "rim": null,
+        "cowbell": null
       },
       "drumVelocity": {
         "kick": [

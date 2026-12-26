@@ -11,6 +11,7 @@ import {
   velocityGain,
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
+import { playSample } from './samples';
 import { clamp, stepDuration, swingOffset } from './scheduler';
 import { connectMasterLimiter, createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
@@ -38,6 +39,7 @@ export interface RenderOptions {
   echoSteps?: EchoSteps;
   reverbMix?: number;
   reverbSize?: number;
+  sampleData?: Record<string, ArrayBuffer>;
 }
 
 export function encodeWav(buffer: AudioBuffer): Blob {
@@ -115,6 +117,16 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const duration = START_DELAY + totalDuration + TAIL;
   const length = Math.ceil(duration * SAMPLE_RATE);
   const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE);
+  const sampleBuffers = new Map<string, AudioBuffer>();
+  if (options.sampleData) {
+    for (const [id, data] of Object.entries(options.sampleData)) {
+      try {
+        sampleBuffers.set(id, await ctx.decodeAudioData(data.slice(0)));
+      } catch {
+        // Ignore undecodable samples; fall back to synthesis.
+      }
+    }
+  }
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
   connectMasterLimiter(ctx, master);
@@ -150,20 +162,39 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
             const mixVolume = slotPattern.drumMix?.[voice]?.volume ?? 1;
             const ratchet = slotPattern.drumRatchet?.[voice]?.[step] ?? 1;
             const humanize = slotPattern.drumHumanize?.[voice]?.[step] ?? 0;
+            const sample = slotPattern.drumSamples?.[voice];
+            const sampleBuffer = sample ? sampleBuffers.get(sample.id) : undefined;
             for (const offset of ratchetOffsets(ratchet, stepDuration(config.bpm))) {
-              triggerVoice(
-                ctx,
-                master,
-                voice,
-                time + offset + humanizeOffset(humanize),
-                velocityGain(level) * mixVolume,
-                slotPattern.drumMix?.[voice]?.pan ?? 0,
-                slotPattern.drumSound?.[voice],
-                {
-                  node: reverbInput,
-                  gain: slotPattern.drumMix?.[voice]?.reverbSend ?? 0,
-                },
-              );
+              const hitTime = time + offset + humanizeOffset(humanize);
+              const pan = slotPattern.drumMix?.[voice]?.pan ?? 0;
+              const send = {
+                node: reverbInput,
+                gain: slotPattern.drumMix?.[voice]?.reverbSend ?? 0,
+              };
+              if (sample && sampleBuffer) {
+                playSample(
+                  ctx,
+                  master,
+                  sampleBuffer,
+                  hitTime,
+                  velocityGain(level) * mixVolume,
+                  pan,
+                  sample.start,
+                  sample.end,
+                  send,
+                );
+              } else {
+                triggerVoice(
+                  ctx,
+                  master,
+                  voice,
+                  hitTime,
+                  velocityGain(level) * mixVolume,
+                  pan,
+                  slotPattern.drumSound?.[voice],
+                  send,
+                );
+              }
             }
           }
         }

@@ -20,12 +20,14 @@ import {
   DEFAULT_VIBRATO_RATE,
   type DelaySteps,
   type DrumMix,
+  type DrumSample,
   type DrumSound,
   type EchoSteps,
   emptyDrumHumanize,
   emptyDrumMix,
   emptyDrumProbability,
   emptyDrumRatchet,
+  emptyDrumSamples,
   emptyLineHumanize,
   emptyLineProbability,
   emptyLineRatchet,
@@ -88,8 +90,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 17;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+export const STORAGE_VERSION = 18;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -364,6 +366,38 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
     drumRatchet[voice] = rat;
     drumHumanize[voice] = hum;
   }
+  const drumSamples = emptyDrumSamples();
+  if (raw.drumSamples !== undefined) {
+    if (!isRecord(raw.drumSamples)) {
+      return null;
+    }
+    for (const voice of VOICES) {
+      const sampleRaw = raw.drumSamples[voice];
+      if (sampleRaw === undefined || sampleRaw === null) {
+        continue;
+      }
+      if (!isRecord(sampleRaw)) {
+        return null;
+      }
+      if (
+        typeof sampleRaw.id !== 'string' ||
+        typeof sampleRaw.name !== 'string' ||
+        typeof sampleRaw.start !== 'number' ||
+        typeof sampleRaw.end !== 'number' ||
+        !Number.isFinite(sampleRaw.start) ||
+        !Number.isFinite(sampleRaw.end)
+      ) {
+        return null;
+      }
+      const start = clamp(sampleRaw.start, 0, 1);
+      const end = clamp(sampleRaw.end, 0, 1);
+      if (end <= start) {
+        return null;
+      }
+      const sample: DrumSample = { id: sampleRaw.id, name: sampleRaw.name, start, end };
+      drumSamples[voice] = sample;
+    }
+  }
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
     return null;
   }
@@ -585,6 +619,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
     drumProbability,
     drumRatchet,
     drumHumanize,
+    drumSamples,
     lines,
   };
 }

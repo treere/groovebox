@@ -464,6 +464,16 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
     drumProbability,
     drumRatchet,
     drumHumanize,
+    drumSamples: {
+      kick: null,
+      snare: null,
+      clap: null,
+      closedHat: null,
+      openHat: null,
+      tom: null,
+      rim: null,
+      cowbell: null,
+    },
     lines,
   };
 }
@@ -529,7 +539,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 17,
+    version: 18,
     steps,
     bpm: data.b,
     swing: data.w,

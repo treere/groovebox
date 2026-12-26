@@ -73,6 +73,7 @@ The Drums section header has:
 - **Random** — fills drums and the selected synth line with a new groove
 - **Clear** — clears all notes
 - **Mix** menu — per-voice Mute, Solo, volume (0–100%), pan (L/R) and reverb send (0–100%) for the drum rows
+- **Samples** menu — import an audio file (WAV/MP3/OGG) for any drum voice, trim start/end 0–100%, clear to return to synthesis; audio is stored locally in IndexedDB and used in playback/WAV/stems (not in share links).
 - **Sound** menu — per-voice Tune (−12…+12 st), Decay (0.25×–2.5×), Tone (0–100%) and Kit presets (808, 909, Lo-fi) for the drum rows
 
 The grid has one row per voice: Kick, Snare, Clap, Closed Hat, Open Hat, Tom, Rim,

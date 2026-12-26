@@ -35,6 +35,12 @@ function validSession() {
   session.pattern.lines[0]!.probability[0]![0] = 40;
   session.pattern.lines[0]!.ratchet[0]![0] = 2;
   session.pattern.lines[0]!.humanize[0]![0] = 15;
+  session.pattern.drumSamples.kick = {
+    id: 'kick-1',
+    name: 'kick.wav',
+    start: 0.1,
+    end: 0.8,
+  };
   return session;
 }
 
@@ -69,6 +75,12 @@ describe('session storage', () => {
     expect(parsed?.pattern.lines[0]?.probability[0]?.[0]).toBe(40);
     expect(parsed?.pattern.lines[0]?.ratchet[0]?.[0]).toBe(2);
     expect(parsed?.pattern.lines[0]?.humanize[0]?.[0]).toBe(15);
+    expect(parsed?.pattern.drumSamples.kick).toEqual({
+      id: 'kick-1',
+      name: 'kick.wav',
+      start: 0.1,
+      end: 0.8,
+    });
     expect(parsed?.pattern.drumVelocity.kick[0]).toBe(1);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.[0]).toBe(2);
     expect(parsed?.otherPattern.drums.snare[4]).toBe(true);
@@ -133,6 +145,7 @@ describe('session storage', () => {
     expect(parsed?.pattern.drumProbability.kick[0]).toBe(100);
     expect(parsed?.pattern.drumRatchet.kick[0]).toBe(1);
     expect(parsed?.pattern.drumHumanize.kick[0]).toBe(0);
+    expect(parsed?.pattern.drumSamples.kick).toBeNull();
     expect(parsed?.pattern.drumVelocity.kick.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.lines[0]?.velocity[0]?.every((v) => v === 0)).toBe(true);
     expect(parsed?.pattern.drumMix.kick.muted).toBe(false);

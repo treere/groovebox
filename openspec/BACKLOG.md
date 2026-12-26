@@ -7,7 +7,7 @@ Remaining improvements, to be delivered one OpenSpec change at a time
 - [x] Song mode (named arrangements with repeats)
 - [x] Probability, ratchet and humanize per step
 - [x] Per-line delay time
-- [ ] Sample import for drum voices
+- [x] Sample import for drum voices
 - [ ] Modulation (LFO/automation) and chorus/phaser
 - [ ] MIDI clock input/sync and persisted CC map
 - [ ] Configurable record quantize and metronome accents
