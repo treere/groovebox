@@ -4,30 +4,42 @@ import {
   addSynthLine,
   clearNotes,
   clonePattern,
+  DEFAULT_ECHO_FEEDBACK,
+  DEFAULT_ECHO_MIX,
+  DEFAULT_ECHO_STEPS,
   DEFAULT_STEPS,
   duplicateSynthLine,
+  ECHO_STEP_OPTIONS,
+  type EchoSteps,
+  emptyDrumVelocity,
   emptyPattern,
   isLineAudible,
   MAX_SYNTH_OCTAVE,
   MAX_SYNTH_TRANSPOSE,
   MIN_SYNTH_OCTAVE,
   MIN_SYNTH_TRANSPOSE,
+  normalizeChain,
   type Pattern,
   PRESETS,
   presetDrums,
   randomizeGroove,
   removeSynthLine,
   resizePattern,
+  type SlotId,
   STEP_COUNTS,
   type StepCount,
   SYNTH_ARP_MODES,
   SYNTH_PITCHES,
   type SynthArp,
   type SynthLine,
+  setDrumStep,
+  setSynthStep,
   synthPitchLabel,
+  type VelocityLevel,
   VOICE_LABELS,
   VOICES,
   type Voice,
+  velocityGain,
 } from './pattern';
 import { renderSessionWav } from './render';
 import {
@@ -75,16 +87,26 @@ import {
 interface AudioState {
   ctx: AudioContext;
   master: GainNode;
+  synthBus: GainNode;
+  echoDelay: DelayNode;
+  echoWet: GainNode;
+  echoFeedback: GainNode;
   scheduler: Scheduler;
 }
 
 interface Snapshot {
   steps: StepCount;
   pattern: Pattern;
+  otherPattern: Pattern;
+  activeSlot: SlotId;
+  chain: string;
   activeLine: number;
   bpm: number;
   swing: number;
   volume: number;
+  echoMix: number;
+  echoFeedback: number;
+  echoSteps: EchoSteps;
 }
 
 const HISTORY_LIMIT = 50;
@@ -104,8 +126,17 @@ if (demoSaved) {
 }
 let steps: StepCount = saved?.steps ?? DEFAULT_STEPS;
 let pattern = saved?.pattern ?? emptyPattern(steps);
+let otherPattern = saved?.otherPattern ?? emptyPattern(steps);
+let activeSlot: SlotId = saved?.activeSlot ?? 'a';
+let chain = saved?.chain ?? '';
 let activeLine = saved ? Math.min(saved.activeLine, pattern.lines.length - 1) : 0;
 let volume = saved?.volume ?? MASTER_DEFAULT_VOLUME;
+let echoMix = saved?.echoMix ?? DEFAULT_ECHO_MIX;
+let echoFeedback = saved?.echoFeedback ?? DEFAULT_ECHO_FEEDBACK;
+let echoSteps: EchoSteps = saved?.echoSteps ?? DEFAULT_ECHO_STEPS;
+let velocityBrush: VelocityLevel = 0;
+let chainPosition = 0;
+let chainStarted = false;
 let audio: AudioState | null = null;
 let playing = false;
 let metronomeOn = false;
@@ -219,6 +250,7 @@ function setBpm(value: number): void {
   bpmNumber.value = String(clamped);
   bpmReadout.textContent = `${clamped} BPM`;
   audio?.scheduler.setBpm(clamped);
+  updateEchoAudio();
   persist();
 }
 
@@ -373,6 +405,76 @@ songLabel.className = 'control-label';
 songLabel.textContent = 'Examples';
 songGroup.append(songLabel, songSelect);
 
+const slotGroup = document.createElement('div');
+slotGroup.className = 'control';
+const slotLabel = document.createElement('span');
+slotLabel.className = 'control-label';
+slotLabel.textContent = 'Pattern';
+const slotRow = document.createElement('div');
+slotRow.className = 'preset-row slot-row';
+const slotButtons = new Map<SlotId, HTMLButtonElement>();
+for (const slot of ['a', 'b'] as const) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'preset slot-button';
+  button.textContent = slot.toUpperCase();
+  button.dataset.slot = slot;
+  button.setAttribute('aria-label', `Pattern slot ${slot.toUpperCase()}`);
+  button.addEventListener('click', () => chooseSlot(slot));
+  slotRow.append(button);
+  slotButtons.set(slot, button);
+}
+slotGroup.append(slotLabel, slotRow);
+
+const chainInput = document.createElement('input');
+chainInput.type = 'text';
+chainInput.className = 'chain-input';
+chainInput.maxLength = 8;
+chainInput.placeholder = 'A B A';
+chainInput.value = chain;
+chainInput.setAttribute('aria-label', 'Song chain');
+chainInput.addEventListener('input', () => {
+  chain = normalizeChain(chainInput.value);
+  chainPosition = 0;
+  chainStarted = false;
+});
+chainInput.addEventListener('change', () => {
+  chain = normalizeChain(chainInput.value);
+  chainInput.value = chain;
+  chainPosition = 0;
+  chainStarted = false;
+  persist();
+});
+const chainGroup = document.createElement('label');
+chainGroup.className = 'control';
+const chainLabel = document.createElement('span');
+chainLabel.className = 'control-label';
+chainLabel.textContent = 'Chain';
+chainGroup.append(chainLabel, chainInput);
+
+const velocitySelect = document.createElement('select');
+velocitySelect.setAttribute('aria-label', 'Velocity brush');
+for (const option of [
+  { value: 'normal', label: 'Normal' },
+  { value: 'accent', label: 'Accent' },
+  { value: 'ghost', label: 'Ghost' },
+]) {
+  const element = document.createElement('option');
+  element.value = option.value;
+  element.textContent = option.label;
+  velocitySelect.append(element);
+}
+velocitySelect.value = 'normal';
+velocitySelect.addEventListener('change', () => {
+  velocityBrush = velocitySelect.value === 'accent' ? 1 : velocitySelect.value === 'ghost' ? 2 : 0;
+});
+const velocityGroup = document.createElement('label');
+velocityGroup.className = 'control';
+const velocityLabel = document.createElement('span');
+velocityLabel.className = 'control-label';
+velocityLabel.textContent = 'Velocity';
+velocityGroup.append(velocityLabel, velocitySelect);
+
 const drumTools = document.createElement('div');
 drumTools.className = 'section-tools';
 
@@ -395,7 +497,11 @@ drumPresetSelect.addEventListener('change', () => {
   const preset = PRESETS.find((entry) => entry.id === drumPresetSelect.value);
   if (preset) {
     recordHistory();
-    pattern = { drums: presetDrums(preset, steps), lines: pattern.lines };
+    pattern = {
+      drums: presetDrums(preset, steps),
+      drumVelocity: emptyDrumVelocity(steps),
+      lines: pattern.lines,
+    };
     syncAll();
     persist();
   }
@@ -478,6 +584,12 @@ async function exportWav(): Promise<void> {
       volume,
       repeats: Number(repeatsSelect.value) || 1,
       pattern: clonePattern(pattern),
+      otherPattern: clonePattern(otherPattern),
+      activeSlot,
+      chain,
+      echoMix,
+      echoFeedback,
+      echoSteps,
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -515,6 +627,12 @@ async function shareSession(): Promise<void> {
     volume,
     activeLine,
     pattern: clonePattern(pattern),
+    otherPattern: clonePattern(otherPattern),
+    activeSlot,
+    chain,
+    echoMix,
+    echoFeedback,
+    echoSteps,
   };
   const url = buildShareUrl(window.location.href, session);
   try {
@@ -552,6 +670,12 @@ exportJsonButton.addEventListener('click', () => {
     volume,
     activeLine,
     pattern: clonePattern(pattern),
+    otherPattern: clonePattern(otherPattern),
+    activeSlot,
+    chain,
+    echoMix,
+    echoFeedback,
+    echoSteps,
   };
   const blob = new Blob([serializeSession(session)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -632,7 +756,7 @@ timingGroup.className = 'toolbar-group';
 timingGroup.append(tempoGroup, swingGroup, volumeGroup);
 const structureGroup = document.createElement('div');
 structureGroup.className = 'toolbar-group';
-structureGroup.append(stepsGroup, songGroup);
+structureGroup.append(stepsGroup, slotGroup, chainGroup, velocityGroup, songGroup);
 toolbar.append(timingGroup, structureGroup);
 
 header.innerHTML = '';
@@ -685,9 +809,11 @@ function makeParamPanel(titleText: string): { panel: HTMLDivElement; grid: HTMLD
 
 const tonePanel = makeParamPanel('Tone');
 const shapePanel = makeParamPanel('Shape');
+const fxPanel = makeParamPanel('FX');
 const toneGrid = tonePanel.grid;
 const shapeGrid = shapePanel.grid;
-synthSettings.append(tonePanel.panel, shapePanel.panel);
+const fxGrid = fxPanel.grid;
+synthSettings.append(tonePanel.panel, shapePanel.panel, fxPanel.panel);
 synthSection.section.append(synthSettings);
 
 const soundSelect = document.createElement('select');
@@ -966,6 +1092,62 @@ arpSelect.addEventListener('change', () => {
   persist();
 });
 
+const echoMixInput = addSynthRange({
+  label: 'Echo',
+  aria: 'Echo mix',
+  className: 'out-echo-mix',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(echoMix * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    echoMix = value / 100;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const echoFeedbackInput = addSynthRange({
+  label: 'Feedback',
+  aria: 'Echo feedback',
+  className: 'out-echo-feedback',
+  min: 0,
+  max: 80,
+  step: 1,
+  value: Math.round(echoFeedback * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    echoFeedback = value / 100;
+    updateEchoAudio();
+  },
+  container: fxGrid,
+});
+
+const echoTimeSelect = document.createElement('select');
+echoTimeSelect.setAttribute('aria-label', 'Echo time');
+for (const option of ECHO_STEP_OPTIONS) {
+  const element = document.createElement('option');
+  element.value = String(option);
+  element.textContent =
+    option === 1 ? '1/16' : option === 2 ? '1/8' : option === 3 ? '3/16' : '1/4';
+  echoTimeSelect.append(element);
+}
+echoTimeSelect.value = String(echoSteps);
+echoTimeSelect.addEventListener('change', () => {
+  const raw = Number(echoTimeSelect.value);
+  echoSteps = clamp(Math.round(raw), 1, 4) as EchoSteps;
+  updateEchoAudio();
+  persist();
+});
+const echoTimeGroup = document.createElement('label');
+echoTimeGroup.className = 'control';
+const echoTimeLabel = document.createElement('span');
+echoTimeLabel.className = 'control-label';
+echoTimeLabel.textContent = 'Time';
+echoTimeGroup.append(echoTimeLabel, echoTimeSelect);
+fxGrid.append(echoTimeGroup);
+
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll';
 synthSection.section.append(synthScroll);
@@ -1159,7 +1341,11 @@ function syncDrumCell(voice: Voice, step: number): void {
     return;
   }
   const active = pattern.drums[voice][step] ?? false;
+  const level = pattern.drumVelocity[voice]?.[step] ?? 0;
   cell.classList.toggle('active', active);
+  cell.classList.toggle('accent', active && level === 1);
+  cell.classList.toggle('ghost', active && level === 2);
+  cell.dataset.velocity = String(active ? level : 0);
   cell.setAttribute('aria-pressed', String(active));
 }
 
@@ -1168,8 +1354,13 @@ function syncSynthCell(pitchIndex: number, step: number): void {
   if (!cell) {
     return;
   }
-  const active = currentLine().notes[pitchIndex]?.[step] ?? false;
+  const line = currentLine();
+  const active = line.notes[pitchIndex]?.[step] ?? false;
+  const level = line.velocity[pitchIndex]?.[step] ?? 0;
   cell.classList.toggle('active', active);
+  cell.classList.toggle('accent', active && level === 1);
+  cell.classList.toggle('ghost', active && level === 2);
+  cell.dataset.velocity = String(active ? level : 0);
   cell.setAttribute('aria-pressed', String(active));
 }
 
@@ -1218,29 +1409,40 @@ function continuePaint(key: string, apply: (mode: boolean) => void): void {
   apply(paintSession.mode);
 }
 
-function setDrumCell(voice: Voice, step: number, active: boolean): void {
-  if ((pattern.drums[voice][step] ?? false) === active) {
+function setDrumCell(voice: Voice, step: number, active: boolean, level = 0): void {
+  const currentActive = pattern.drums[voice][step] ?? false;
+  const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
+  const nextLevel = active ? level : 0;
+  if (currentActive === active && (!active || currentLevel === nextLevel)) {
     return;
   }
-  pattern.drums[voice][step] = active;
+  setDrumStep(pattern, voice, step, active, nextLevel);
   syncDrumCell(voice, step);
   if (active) {
-    previewDrum(voice);
+    previewDrum(voice, nextLevel);
   }
   persist();
 }
 
-function setSynthCell(pitch: number, step: number, active: boolean): void {
-  const row = currentLine().notes[pitch];
-  if (!row || row[step] === active) {
+function setSynthCell(pitch: number, step: number, active: boolean, level = 0): void {
+  const line = currentLine();
+  const row = line.notes[pitch];
+  const velocityRow = line.velocity[pitch];
+  if (!row || !velocityRow) {
     return;
   }
-  row[step] = active;
+  const currentActive = row[step] ?? false;
+  const currentLevel = velocityRow[step] ?? 0;
+  const nextLevel = active ? level : 0;
+  if (currentActive === active && (!active || currentLevel === nextLevel)) {
+    return;
+  }
+  setSynthStep(pattern, activeLine, pitch, step, active, nextLevel);
   syncSynthCell(pitch, step);
   if (active) {
     const midi = SYNTH_PITCHES[pitch];
     if (midi !== undefined) {
-      previewSynth(midi);
+      previewSynth(midi, nextLevel);
     }
   }
   persist();
@@ -1286,13 +1488,17 @@ function buildGrids(): void {
         }
         suppressNextClick = true;
         const current = pattern.drums[voice][step] ?? false;
-        beginPaint(key, !current, (mode) => setDrumCell(voice, step, mode));
+        const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
+        const targetActive = !(current && currentLevel === velocityBrush);
+        beginPaint(key, targetActive, (mode) =>
+          setDrumCell(voice, step, mode, mode ? velocityBrush : 0),
+        );
       });
       cell.addEventListener('pointerenter', (event) => {
         if (event.pointerType === 'touch' || (event.buttons & 1) === 0) {
           return;
         }
-        continuePaint(key, (mode) => setDrumCell(voice, step, mode));
+        continuePaint(key, (mode) => setDrumCell(voice, step, mode, mode ? velocityBrush : 0));
       });
       cell.addEventListener('click', (event) => {
         if (suppressNextClick && event.detail > 0) {
@@ -1300,7 +1506,12 @@ function buildGrids(): void {
         }
         recordHistory();
         const current = pattern.drums[voice][step] ?? false;
-        setDrumCell(voice, step, !current);
+        const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
+        if (current && currentLevel === velocityBrush) {
+          setDrumCell(voice, step, false, 0);
+        } else {
+          setDrumCell(voice, step, true, velocityBrush);
+        }
       });
       drumGrid.append(cell);
       rowCells.push(cell);
@@ -1350,22 +1561,33 @@ function buildGrids(): void {
           return;
         }
         suppressNextClick = true;
-        const current = currentLine().notes[pitch]?.[step] ?? false;
-        beginPaint(key, !current, (mode) => setSynthCell(pitch, step, mode));
+        const line = currentLine();
+        const current = line.notes[pitch]?.[step] ?? false;
+        const currentLevel = line.velocity[pitch]?.[step] ?? 0;
+        const targetActive = !(current && currentLevel === velocityBrush);
+        beginPaint(key, targetActive, (mode) =>
+          setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
+        );
       });
       cell.addEventListener('pointerenter', (event) => {
         if (event.pointerType === 'touch' || (event.buttons & 1) === 0) {
           return;
         }
-        continuePaint(key, (mode) => setSynthCell(pitch, step, mode));
+        continuePaint(key, (mode) => setSynthCell(pitch, step, mode, mode ? velocityBrush : 0));
       });
       cell.addEventListener('click', (event) => {
         if (suppressNextClick && event.detail > 0) {
           return;
         }
         recordHistory();
-        const current = currentLine().notes[pitch]?.[step] ?? false;
-        setSynthCell(pitch, step, !current);
+        const line = currentLine();
+        const current = line.notes[pitch]?.[step] ?? false;
+        const currentLevel = line.velocity[pitch]?.[step] ?? 0;
+        if (current && currentLevel === velocityBrush) {
+          setSynthCell(pitch, step, false, 0);
+        } else {
+          setSynthCell(pitch, step, true, velocityBrush);
+        }
       });
       synthGrid.append(cell);
       rowCells.push(cell);
@@ -1391,6 +1613,7 @@ function changeSteps(next: StepCount): void {
   recordHistory();
   steps = next;
   pattern = resizePattern(pattern, steps);
+  otherPattern = resizePattern(otherPattern, steps);
   audio?.scheduler.setSteps(steps);
   updateStepCountButtons();
   buildGrids();
@@ -1423,17 +1646,105 @@ function currentSwing(): number {
 }
 
 function persist(): void {
-  saveSession({ steps, bpm: currentBpm(), swing: currentSwing(), volume, activeLine, pattern });
+  saveSession({
+    steps,
+    bpm: currentBpm(),
+    swing: currentSwing(),
+    volume,
+    activeLine,
+    pattern,
+    otherPattern,
+    activeSlot,
+    chain,
+    echoMix,
+    echoFeedback,
+    echoSteps,
+  });
+}
+
+function updateEchoAudio(): void {
+  if (!audio) {
+    return;
+  }
+  const now = audio.ctx.currentTime;
+  const delayTime = echoSteps * stepDuration(currentBpm());
+  audio.echoDelay.delayTime.cancelScheduledValues(now);
+  audio.echoDelay.delayTime.setValueAtTime(delayTime, now);
+  audio.echoWet.gain.setValueAtTime(echoMix, now);
+  audio.echoFeedback.gain.setValueAtTime(echoFeedback, now);
+}
+
+function updateSlotButtons(): void {
+  for (const [slot, button] of slotButtons) {
+    const active = slot === activeSlot;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+
+function applySlotChanges(): void {
+  activeLine = Math.min(activeLine, pattern.lines.length - 1);
+  updateSlotButtons();
+  renderLineTabs();
+  syncSynthControls();
+  buildGrids();
+  persist();
+}
+
+function chooseSlot(slot: SlotId): void {
+  if (slot === activeSlot) {
+    return;
+  }
+  recordHistory();
+  const previous = pattern;
+  pattern = otherPattern;
+  otherPattern = previous;
+  activeSlot = slot;
+  applySlotChanges();
+  updateHistoryButtons();
+}
+
+function switchSlotForChain(slot: SlotId): void {
+  if (slot === activeSlot) {
+    return;
+  }
+  const previous = pattern;
+  pattern = otherPattern;
+  otherPattern = previous;
+  activeSlot = slot;
+  applySlotChanges();
+}
+
+function syncEchoControls(): void {
+  echoMixInput.value = String(Math.round(echoMix * 100));
+  const mixOut = echoMixInput.parentElement?.querySelector<HTMLOutputElement>('.out-echo-mix');
+  if (mixOut) {
+    mixOut.textContent = `${Math.round(echoMix * 100)}%`;
+  }
+  echoFeedbackInput.value = String(Math.round(echoFeedback * 100));
+  const feedbackOut =
+    echoFeedbackInput.parentElement?.querySelector<HTMLOutputElement>('.out-echo-feedback');
+  if (feedbackOut) {
+    feedbackOut.textContent = `${Math.round(echoFeedback * 100)}%`;
+  }
+  echoTimeSelect.value = String(echoSteps);
+  updateEchoAudio();
 }
 
 function snapshot(): Snapshot {
   return {
     steps,
     pattern: clonePattern(pattern),
+    otherPattern: clonePattern(otherPattern),
+    activeSlot,
+    chain,
     activeLine,
     bpm: currentBpm(),
     swing: currentSwing(),
     volume,
+    echoMix,
+    echoFeedback,
+    echoSteps,
   };
 }
 
@@ -1454,7 +1765,13 @@ function recordHistory(): void {
 function restoreSnapshot(target: Snapshot): void {
   steps = target.steps;
   pattern = clonePattern(target.pattern);
+  otherPattern = clonePattern(target.otherPattern);
+  activeSlot = target.activeSlot;
+  chain = target.chain;
   activeLine = Math.min(target.activeLine, pattern.lines.length - 1);
+  echoMix = target.echoMix;
+  echoFeedback = target.echoFeedback;
+  echoSteps = target.echoSteps;
   bpmInput.value = String(target.bpm);
   bpmNumber.value = String(target.bpm);
   bpmReadout.textContent = `${target.bpm} BPM`;
@@ -1463,6 +1780,7 @@ function restoreSnapshot(target: Snapshot): void {
   volume = target.volume;
   volumeInput.value = String(Math.round(volume * 100));
   volumeReadout.textContent = `${Math.round(volume * 100)}%`;
+  chainInput.value = chain;
   audio?.scheduler.setSteps(steps);
   audio?.scheduler.setBpm(target.bpm);
   audio?.scheduler.setSwing(target.swing);
@@ -1470,6 +1788,8 @@ function restoreSnapshot(target: Snapshot): void {
     audio.master.gain.value = volume;
   }
   updateStepCountButtons();
+  updateSlotButtons();
+  syncEchoControls();
   renderLineTabs();
   syncSynthControls();
   buildGrids();
@@ -1480,6 +1800,12 @@ function restoreSnapshot(target: Snapshot): void {
 function applySession(session: SavedSession, resetHistory = true): void {
   steps = session.steps;
   pattern = clonePattern(session.pattern);
+  otherPattern = clonePattern(session.otherPattern);
+  activeSlot = session.activeSlot;
+  chain = session.chain;
+  echoMix = session.echoMix;
+  echoFeedback = session.echoFeedback;
+  echoSteps = session.echoSteps;
   activeLine = Math.min(session.activeLine, pattern.lines.length - 1);
   volume = session.volume;
   bpmInput.value = String(session.bpm);
@@ -1489,6 +1815,9 @@ function applySession(session: SavedSession, resetHistory = true): void {
   swingReadout.textContent = `${session.swing}%`;
   volumeInput.value = String(Math.round(volume * 100));
   volumeReadout.textContent = `${Math.round(volume * 100)}%`;
+  chainInput.value = chain;
+  chainPosition = 0;
+  chainStarted = false;
   audio?.scheduler.setSteps(steps);
   audio?.scheduler.setBpm(session.bpm);
   audio?.scheduler.setSwing(session.swing);
@@ -1496,6 +1825,8 @@ function applySession(session: SavedSession, resetHistory = true): void {
     audio.master.gain.value = volume;
   }
   updateStepCountButtons();
+  updateSlotButtons();
+  syncEchoControls();
   renderLineTabs();
   syncSynthControls();
   buildGrids();
@@ -1526,25 +1857,28 @@ function redo(): void {
 }
 
 async function previewSound(
-  play: (ctx: AudioContext, master: GainNode, time: number) => void,
+  play: (ctx: AudioContext, master: GainNode, synthBus: GainNode, time: number) => void,
 ): Promise<void> {
   const state = await ensureAudio();
-  play(state.ctx, state.master, state.ctx.currentTime + 0.01);
+  play(state.ctx, state.master, state.synthBus, state.ctx.currentTime + 0.01);
 }
 
-function previewDrum(voice: Voice): void {
-  void previewSound((ctx, master, time) => triggerVoice(ctx, master, voice, time));
+function previewDrum(voice: Voice, level = 0): void {
+  void previewSound((ctx, master, _synthBus, time) =>
+    triggerVoice(ctx, master, voice, time, velocityGain(level)),
+  );
 }
 
-function previewSynth(midi: number): void {
+function previewSynth(midi: number, level = 0): void {
   const line = currentLine();
-  void previewSound((ctx, master, time) =>
+  void previewSound((ctx, _master, synthBus, time) =>
     triggerSynth(
       ctx,
-      master,
+      synthBus,
       midi + 12 * line.octave + line.transpose,
       time,
       synthParamsForLine(line),
+      velocityGain(level),
     ),
   );
 }
@@ -1555,29 +1889,57 @@ async function ensureAudio(): Promise<AudioState> {
     const master = ctx.createGain();
     master.gain.value = volume;
     master.connect(ctx.destination);
+    const synthBus = ctx.createGain();
+    const echoDelay = ctx.createDelay(2);
+    const echoWet = ctx.createGain();
+    const echoFeedbackNode = ctx.createGain();
+    synthBus.connect(master);
+    synthBus.connect(echoDelay);
+    echoDelay.connect(echoWet).connect(master);
+    echoDelay.connect(echoFeedbackNode).connect(echoDelay);
     const scheduler = new Scheduler(
       ctx,
       (step, time) => {
+        if (chain && step === 0) {
+          if (!chainStarted) {
+            chainStarted = true;
+            chainPosition = 0;
+          } else {
+            chainPosition = (chainPosition + 1) % chain.length;
+          }
+          const letter = chain[chainPosition];
+          const targetSlot: SlotId = letter === 'B' ? 'b' : 'a';
+          switchSlotForChain(targetSlot);
+        }
         if (metronomeOn && step % 4 === 0) {
           triggerClick(ctx, master, time, step === 0);
         }
         for (const voice of VOICES) {
           if (pattern.drums[voice][step]) {
-            triggerVoice(ctx, master, voice, time);
+            const level = pattern.drumVelocity[voice]?.[step] ?? 0;
+            triggerVoice(ctx, master, voice, time, velocityGain(level));
           }
         }
         for (const line of pattern.lines) {
           if (!isLineAudible(pattern.lines, line)) {
             continue;
           }
-          triggerLineStep(ctx, master, line, step, time, stepDuration(currentBpm()));
+          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(currentBpm()));
         }
       },
       DEFAULT_BPM,
       DEFAULT_SWING,
       steps,
     );
-    audio = { ctx, master, scheduler };
+    audio = {
+      ctx,
+      master,
+      synthBus,
+      echoDelay,
+      echoWet,
+      echoFeedback: echoFeedbackNode,
+      scheduler,
+    };
   }
   if (audio.ctx.state === 'suspended') {
     await audio.ctx.resume();
@@ -1585,12 +1947,14 @@ async function ensureAudio(): Promise<AudioState> {
   audio.scheduler.setBpm(currentBpm());
   audio.scheduler.setSwing(currentSwing());
   audio.scheduler.setSteps(steps);
+  updateEchoAudio();
   return audio;
 }
 
 function stopPlayback(): void {
   audio?.scheduler.stop();
   playing = false;
+  chainStarted = false;
   setPlayhead(-1);
   playButton.textContent = 'Play';
   playButton.classList.remove('is-playing');
@@ -1601,6 +1965,8 @@ async function togglePlayback(): Promise<void> {
     stopPlayback();
     return;
   }
+  chainPosition = 0;
+  chainStarted = false;
   const state = await ensureAudio();
   state.scheduler.start();
   playing = true;
@@ -1673,6 +2039,9 @@ window.addEventListener('hashchange', () => {
 
 renderLineTabs();
 syncSynthControls();
+syncEchoControls();
+updateSlotButtons();
+chainInput.value = chain;
 updateStepCountButtons();
 buildGrids();
 requestAnimationFrame(frame);

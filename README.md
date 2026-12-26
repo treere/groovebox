@@ -6,7 +6,9 @@ dependencies, no backend.
 
 - 8 synthesized drum voices with a configurable step grid (8 / 16 / 32 steps)
 - Multi-line melodic synth (up to any number of lines) with arpeggiator, sound presets,
-  transpose, resonance, attack/decay and per-line level, mute and solo
+  transpose, resonance, attack/decay, per-line level, mute/solo and a tempo-synced echo
+- Two pattern slots (A/B) with a chain (for example `A A B A`) for real arrangements
+- Per-step velocity brush (Normal, Accent, Ghost) for drums and synth notes
 - Built-in demo songs and importable example sessions
 - WAV export (1×/2×/4× loops), shareable links, JSON session import/export
 - Undo/redo (including tempo, swing, volume and step count), autosave in `localStorage`
@@ -60,9 +62,24 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   (0.1–12), **Level** (0–100%).
 - **Shape** panel — **Octave** (−2…+2), **Transpose** (−12…+12 semitones), **Decay**
   (0.05–1.2 s), **Attack** (1–500 ms), **Arp** (`off` / `up` / `down`).
+- **FX** panel — tempo-synced synth echo: **Echo** mix (0–100%, default 0), **Feedback**
+  (0–80%, default 35%) and **Time** (`1/16`, `1/8`, `3/16`, `1/4`; default `3/16`).
+  Drums stay dry; previews, playback and WAV export share the same echo bus.
 - The 12-row synth grid covers one chromatic octave (labels follow octave/transpose).
   Click a row label to preview that pitch. With **Arp** set to `up` or `down`, notes
   sharing a step are played sequentially, evenly spaced within the step.
+
+### Patterns, chain and velocity
+
+- **Pattern A/B**: each slot keeps its own drums, synth lines, levels and velocities.
+  Switching slots is undoable; changing step count resizes both slots.
+- **Chain**: type letters A/B (spaces ignored, max 8). With a chain set, playback plays
+  each slot in order, advancing at every loop boundary and updating the visible slot;
+  WAV export renders the chain (multiplied by the WAV loops setting). Empty chain loops
+  the active slot.
+- **Velocity brush**: Normal toggles cells on/off at normal level; Accent or Ghost applies
+  that level (clicking a cell already at that level turns it off). Accent is 1.4× and ghost
+  0.45× gain in preview, playback and export; accents are highlighted, ghosts dimmed.
 
 ### Session menu
 
@@ -107,11 +124,12 @@ file strictly; invalid files show `Import failed`.
 ## Session data and storage
 
 - **Autosave**: every edit is stored under `localStorage["drum-machine/session"]`
-  (version 7) and restored on reload. Older versions (1–6) are migrated with defaults for
+  (version 8) and restored on reload. Older versions (1–7) are migrated with defaults for
   new fields.
-- **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern }` where
-  `pattern` has `drums` (boolean rows per voice) and `lines` (synth lines with waveform,
-  cutoff, octave, transpose, decay, attack, resonance, level, arp, muted, solo, notes).
+- **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern,
+  otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps }` where each pattern
+  has `drums`, `drumVelocity` and `lines` (synth lines with waveform, cutoff, octave,
+  transpose, decay, attack, resonance, level, arp, muted, solo, notes, velocity).
 - **Share links**: compact encoding of the session in the URL hash (`#p=…`); opening a
   link loads the session and saves it locally.
 
@@ -150,9 +168,9 @@ openspec validate --all --strict
 Each change has `proposal.md`, `design.md`, `tasks.md` and spec deltas; after
 implementation the delta is synced into `openspec/specs/<capability>/spec.md`, the change
 is moved to `openspec/changes/archive/<date>-<name>/` and committed. Current capabilities:
-`audio-export`, `demo-songs`, `drum-sequencer`, `groove-generator`, `keyboard-shortcuts`,
-`melodic-synth`, `session-files`, `session-persistence`, `share-link`, `sound-preview`,
-`undo-redo`, `workspace-layout`.
+`arrangement`, `audio-export`, `demo-songs`, `drum-sequencer`, `groove-generator`,
+`keyboard-shortcuts`, `melodic-synth`, `session-files`, `session-persistence`, `share-link`,
+`sound-preview`, `step-velocity`, `synth-fx`, `undo-redo`, `workspace-layout`.
 
 The quality gate before every commit is `npm run check` (strict typecheck, Biome lint and
 format, production build). Browser flows are verified headlessly with Playwright/Chromium.

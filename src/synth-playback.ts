@@ -1,5 +1,10 @@
-import { SYNTH_PITCHES, type SynthLine } from './pattern';
+import { SYNTH_PITCHES, type SynthLine, velocityGain } from './pattern';
 import { synthParamsForLine, triggerSynth } from './voices';
+
+interface StepHit {
+  midi: number;
+  velocity: number;
+}
 
 export function triggerLineStep(
   ctx: BaseAudioContext,
@@ -9,12 +14,13 @@ export function triggerLineStep(
   time: number,
   stepDuration: number,
 ): void {
-  const pitches: number[] = [];
+  const pitches: StepHit[] = [];
   for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
     if (line.notes[pitch]?.[step]) {
       const midi = SYNTH_PITCHES[pitch];
       if (midi !== undefined) {
-        pitches.push(midi);
+        const level = line.velocity?.[pitch]?.[step] ?? 0;
+        pitches.push({ midi, velocity: velocityGain(level) });
       }
     }
   }
@@ -24,17 +30,17 @@ export function triggerLineStep(
   const params = synthParamsForLine(line);
   const shift = 12 * line.octave + line.transpose;
   if (line.arp === 'off' || pitches.length === 1) {
-    for (const midi of pitches) {
-      triggerSynth(ctx, output, midi + shift, time, params);
+    for (const hit of pitches) {
+      triggerSynth(ctx, output, hit.midi + shift, time, params, hit.velocity);
     }
     return;
   }
-  const ordered = [...pitches].sort((a, b) => a - b);
+  const ordered = [...pitches].sort((a, b) => a.midi - b.midi);
   if (line.arp === 'down') {
     ordered.reverse();
   }
   const spacing = stepDuration / ordered.length;
-  ordered.forEach((midi, index) => {
-    triggerSynth(ctx, output, midi + shift, time + index * spacing, params);
+  ordered.forEach((hit, index) => {
+    triggerSynth(ctx, output, hit.midi + shift, time + index * spacing, params, hit.velocity);
   });
 }

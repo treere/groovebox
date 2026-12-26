@@ -1,11 +1,20 @@
 import {
+  DEFAULT_ECHO_FEEDBACK,
+  DEFAULT_ECHO_MIX,
+  DEFAULT_ECHO_STEPS,
   DEFAULT_STEPS,
   DEFAULT_SYNTH_ARP,
   DEFAULT_SYNTH_OCTAVE,
+  type EchoSteps,
   emptyPattern,
+  MAX_ECHO_FEEDBACK,
   MAX_SYNTH_OCTAVE,
+  MIN_ECHO_FEEDBACK,
   MIN_SYNTH_OCTAVE,
+  normalizeChain,
+  normalizeVelocityLevel,
   type Pattern,
+  type SlotId,
   STEP_COUNTS,
   type StepCount,
   SYNTH_ARP_MODES,
@@ -40,8 +49,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 7;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7];
+export const STORAGE_VERSION = 8;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -51,6 +60,12 @@ export interface SavedSession {
   volume: number;
   activeLine: number;
   pattern: Pattern;
+  otherPattern: Pattern;
+  activeSlot: SlotId;
+  chain: string;
+  echoMix: number;
+  echoFeedback: number;
+  echoSteps: EchoSteps;
 }
 
 export function defaultSession(): SavedSession {
@@ -61,6 +76,12 @@ export function defaultSession(): SavedSession {
     volume: MASTER_DEFAULT_VOLUME,
     activeLine: 0,
     pattern: emptyPattern(DEFAULT_STEPS),
+    otherPattern: emptyPattern(DEFAULT_STEPS),
+    activeSlot: 'a',
+    chain: '',
+    echoMix: DEFAULT_ECHO_MIX,
+    echoFeedback: DEFAULT_ECHO_FEEDBACK,
+    echoSteps: DEFAULT_ECHO_STEPS,
   };
 }
 
@@ -76,6 +97,16 @@ function isBooleanRow(value: unknown, length: number): value is boolean[] {
   );
 }
 
+function isVelocityRow(value: unknown, length: number): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length === length &&
+    value.every(
+      (entry) => typeof entry === 'number' && Number.isInteger(entry) && entry >= 0 && entry <= 2,
+    )
+  );
+}
+
 function isStepCount(value: unknown): value is StepCount {
   return typeof value === 'number' && (STEP_COUNTS as readonly number[]).includes(value);
 }
@@ -84,35 +115,11 @@ function isWaveform(value: unknown): value is SynthWaveform {
   return typeof value === 'string' && (WAVEFORMS as readonly string[]).includes(value);
 }
 
-export function parseSession(data: unknown): SavedSession | null {
-  if (
-    !isRecord(data) ||
-    typeof data.version !== 'number' ||
-    !SUPPORTED_VERSIONS.includes(data.version)
-  ) {
+function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
+  if (!isRecord(raw) || !isRecord(raw.drums)) {
     return null;
   }
-  if (!isStepCount(data.steps)) {
-    return null;
-  }
-  const steps = data.steps;
-  if (typeof data.bpm !== 'number' || !Number.isFinite(data.bpm)) {
-    return null;
-  }
-  if (typeof data.swing !== 'number' || !Number.isFinite(data.swing)) {
-    return null;
-  }
-  let volume = MASTER_DEFAULT_VOLUME;
-  if (data.volume !== undefined) {
-    if (typeof data.volume !== 'number' || !Number.isFinite(data.volume)) {
-      return null;
-    }
-    volume = clamp(data.volume, 0, 1);
-  }
-  if (!isRecord(data.pattern) || !isRecord(data.pattern.drums)) {
-    return null;
-  }
-  const drumsRaw = data.pattern.drums;
+  const drumsRaw = raw.drums;
   const drums = {} as Record<Voice, boolean[]>;
   for (const voice of VOICES) {
     const row = drumsRaw[voice];
@@ -125,11 +132,27 @@ export function parseSession(data: unknown): SavedSession | null {
     }
     drums[voice] = [...row];
   }
-  if (!Array.isArray(data.pattern.lines) || data.pattern.lines.length === 0) {
+  const drumVelocity = {} as Record<Voice, number[]>;
+  const drumVelocityRaw = raw.drumVelocity;
+  if (drumVelocityRaw !== undefined && !isRecord(drumVelocityRaw)) {
+    return null;
+  }
+  for (const voice of VOICES) {
+    const row = drumVelocityRaw && isRecord(drumVelocityRaw) ? drumVelocityRaw[voice] : undefined;
+    if (row === undefined) {
+      drumVelocity[voice] = Array<number>(steps).fill(0);
+      continue;
+    }
+    if (!isVelocityRow(row, steps)) {
+      return null;
+    }
+    drumVelocity[voice] = row.map((entry) => normalizeVelocityLevel(entry));
+  }
+  if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
     return null;
   }
   const lines: Pattern['lines'] = [];
-  for (const lineRaw of data.pattern.lines) {
+  for (const lineRaw of raw.lines) {
     if (!isRecord(lineRaw) || !isWaveform(lineRaw.waveform)) {
       return null;
     }
@@ -145,6 +168,24 @@ export function parseSession(data: unknown): SavedSession | null {
         return null;
       }
       notes.push([...noteRow]);
+    }
+    const velocity: number[][] = [];
+    const velocityRaw = lineRaw.velocity;
+    if (velocityRaw !== undefined) {
+      if (!Array.isArray(velocityRaw) || velocityRaw.length !== SYNTH_PITCHES.length) {
+        return null;
+      }
+    }
+    for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
+      const row = Array.isArray(velocityRaw) ? velocityRaw[pitch] : undefined;
+      if (row === undefined) {
+        velocity.push(Array<number>(steps).fill(0));
+        continue;
+      }
+      if (!isVelocityRow(row, steps)) {
+        return null;
+      }
+      velocity.push(row.map((entry) => normalizeVelocityLevel(entry)));
     }
     let octave = DEFAULT_SYNTH_OCTAVE;
     if (lineRaw.octave !== undefined) {
@@ -225,14 +266,93 @@ export function parseSession(data: unknown): SavedSession | null {
       muted,
       solo,
       notes,
+      velocity,
     });
+  }
+  return { drums, drumVelocity, lines };
+}
+
+export function parseSession(data: unknown): SavedSession | null {
+  if (
+    !isRecord(data) ||
+    typeof data.version !== 'number' ||
+    !SUPPORTED_VERSIONS.includes(data.version)
+  ) {
+    return null;
+  }
+  if (!isStepCount(data.steps)) {
+    return null;
+  }
+  const steps = data.steps;
+  if (typeof data.bpm !== 'number' || !Number.isFinite(data.bpm)) {
+    return null;
+  }
+  if (typeof data.swing !== 'number' || !Number.isFinite(data.swing)) {
+    return null;
+  }
+  let volume = MASTER_DEFAULT_VOLUME;
+  if (data.volume !== undefined) {
+    if (typeof data.volume !== 'number' || !Number.isFinite(data.volume)) {
+      return null;
+    }
+    volume = clamp(data.volume, 0, 1);
+  }
+  const pattern = parsePattern(data.pattern, steps);
+  if (!pattern) {
+    return null;
+  }
+  let otherPattern: Pattern;
+  if (data.otherPattern === undefined) {
+    otherPattern = emptyPattern(steps);
+  } else {
+    const parsedOther = parsePattern(data.otherPattern, steps);
+    if (!parsedOther) {
+      return null;
+    }
+    otherPattern = parsedOther;
+  }
+  let activeSlot: SlotId = 'a';
+  if (data.activeSlot !== undefined) {
+    if (data.activeSlot !== 'a' && data.activeSlot !== 'b') {
+      return null;
+    }
+    activeSlot = data.activeSlot;
+  }
+  let chain = '';
+  if (data.chain !== undefined) {
+    if (typeof data.chain !== 'string') {
+      return null;
+    }
+    chain = normalizeChain(data.chain);
+  }
+  let echoMix = DEFAULT_ECHO_MIX;
+  if (data.echoMix !== undefined) {
+    if (typeof data.echoMix !== 'number' || !Number.isFinite(data.echoMix)) {
+      return null;
+    }
+    echoMix = clamp(data.echoMix, 0, 1);
+  }
+  let echoFeedback = DEFAULT_ECHO_FEEDBACK;
+  if (data.echoFeedback !== undefined) {
+    if (typeof data.echoFeedback !== 'number' || !Number.isFinite(data.echoFeedback)) {
+      return null;
+    }
+    echoFeedback = clamp(data.echoFeedback, MIN_ECHO_FEEDBACK, MAX_ECHO_FEEDBACK);
+  }
+  let echoSteps: EchoSteps = DEFAULT_ECHO_STEPS;
+  if (data.echoSteps !== undefined) {
+    if (typeof data.echoSteps !== 'number' || !Number.isFinite(data.echoSteps)) {
+      return null;
+    }
+    const rounded = clamp(Math.round(data.echoSteps), 1, 4);
+    echoSteps = rounded as EchoSteps;
   }
   const activeRaw = data.activeLine;
   const activeLine =
     typeof activeRaw === 'number' &&
     Number.isInteger(activeRaw) &&
     activeRaw >= 0 &&
-    activeRaw < lines.length
+    activeRaw < pattern.lines.length
       ? activeRaw
       : 0;
 
@@ -242,7 +362,13 @@ export function parseSession(data: unknown): SavedSession | null {
     swing: clamp(data.swing, MIN_SWING, MAX_SWING),
     volume,
     activeLine,
-    pattern: { drums, lines },
+    pattern,
+    otherPattern,
+    activeSlot,
+    chain,
+    echoMix,
+    echoFeedback,
+    echoSteps,
   };
 }
 

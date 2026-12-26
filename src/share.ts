@@ -1,4 +1,4 @@
-import { type StepCount, SYNTH_PITCHES, VOICES, type Voice } from './pattern';
+import { type Pattern, type StepCount, SYNTH_PITCHES, VOICES, type Voice } from './pattern';
 import { parseSession, type SavedSession } from './storage';
 
 export const SHARE_HASH_PREFIX = '#p=';
@@ -29,6 +29,26 @@ function rowFromBits(value: unknown, length: number): boolean[] | null {
   return row;
 }
 
+function toDigits(row: number[]): string {
+  return row.map((entry) => String(Math.min(2, Math.max(0, entry)))).join('');
+}
+
+function rowFromDigits(value: unknown, length: number): number[] | null {
+  if (typeof value !== 'string' || value.length !== length) {
+    return null;
+  }
+  const row: number[] = [];
+  for (let i = 0; i < length; i++) {
+    const char = value[i];
+    if (char === '0' || char === '1' || char === '2') {
+      row.push(Number(char));
+    } else {
+      return null;
+    }
+  }
+  return row;
+}
+
 function toBase64Url(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = '';
@@ -50,25 +70,31 @@ function fromBase64Url(value: string): string | null {
   }
 }
 
-export function encodeSession(session: SavedSession): string {
+function encodePattern(pattern: Pattern): Record<string, unknown> {
   const drums: Record<Voice, string> = {
-    kick: toBits(session.pattern.drums.kick),
-    snare: toBits(session.pattern.drums.snare),
-    clap: toBits(session.pattern.drums.clap),
-    closedHat: toBits(session.pattern.drums.closedHat),
-    openHat: toBits(session.pattern.drums.openHat),
-    tom: toBits(session.pattern.drums.tom),
-    rim: toBits(session.pattern.drums.rim),
-    cowbell: toBits(session.pattern.drums.cowbell),
+    kick: toBits(pattern.drums.kick),
+    snare: toBits(pattern.drums.snare),
+    clap: toBits(pattern.drums.clap),
+    closedHat: toBits(pattern.drums.closedHat),
+    openHat: toBits(pattern.drums.openHat),
+    tom: toBits(pattern.drums.tom),
+    rim: toBits(pattern.drums.rim),
+    cowbell: toBits(pattern.drums.cowbell),
   };
-  const compact = {
-    s: session.steps,
-    b: session.bpm,
-    w: session.swing,
-    v: session.volume,
-    a: session.activeLine,
+  const drumVelocity: Record<Voice, string> = {
+    kick: toDigits(pattern.drumVelocity.kick),
+    snare: toDigits(pattern.drumVelocity.snare),
+    clap: toDigits(pattern.drumVelocity.clap),
+    closedHat: toDigits(pattern.drumVelocity.closedHat),
+    openHat: toDigits(pattern.drumVelocity.openHat),
+    tom: toDigits(pattern.drumVelocity.tom),
+    rim: toDigits(pattern.drumVelocity.rim),
+    cowbell: toDigits(pattern.drumVelocity.cowbell),
+  };
+  return {
     d: drums,
-    l: session.pattern.lines.map((line) => ({
+    dv: drumVelocity,
+    l: pattern.lines.map((line) => ({
       w: line.waveform,
       c: line.cutoff,
       o: line.octave,
@@ -81,7 +107,118 @@ export function encodeSession(session: SavedSession): string {
       m: line.muted ? 1 : 0,
       so: line.solo ? 1 : 0,
       n: line.notes.map(toBits),
+      z: line.velocity.map(toDigits),
     })),
+  };
+}
+
+function decodePattern(data: unknown, steps: StepCount): Record<string, unknown> | null {
+  if (!isRecord(data) || !isRecord(data.d)) {
+    return null;
+  }
+  const drumsRaw = data.d;
+  const drums = {} as Record<Voice, boolean[]>;
+  for (const voice of VOICES) {
+    const value = drumsRaw[voice];
+    if (value === undefined) {
+      drums[voice] = Array<boolean>(steps).fill(false);
+      continue;
+    }
+    const row = rowFromBits(value, steps);
+    if (!row) {
+      return null;
+    }
+    drums[voice] = row;
+  }
+  const drumVelocityRaw = isRecord(data.dv) ? data.dv : null;
+  if (data.dv !== undefined && !isRecord(data.dv)) {
+    return null;
+  }
+  const drumVelocity = {} as Record<Voice, number[]>;
+  for (const voice of VOICES) {
+    const value = drumVelocityRaw ? drumVelocityRaw[voice] : undefined;
+    if (value === undefined) {
+      drumVelocity[voice] = Array<number>(steps).fill(0);
+      continue;
+    }
+    const row = rowFromDigits(value, steps);
+    if (!row) {
+      return null;
+    }
+    drumVelocity[voice] = row;
+  }
+  if (!Array.isArray(data.l) || data.l.length === 0) {
+    return null;
+  }
+  const lines: Record<string, unknown>[] = [];
+  for (const lineRaw of data.l) {
+    if (!isRecord(lineRaw)) {
+      return null;
+    }
+    if (!Array.isArray(lineRaw.n) || lineRaw.n.length !== SYNTH_PITCHES.length) {
+      return null;
+    }
+    const notes: boolean[][] = [];
+    for (const rowRaw of lineRaw.n) {
+      const row = rowFromBits(rowRaw, steps);
+      if (!row) {
+        return null;
+      }
+      notes.push(row);
+    }
+    let velocity: number[][] | undefined;
+    if (lineRaw.z !== undefined) {
+      if (!Array.isArray(lineRaw.z) || lineRaw.z.length !== SYNTH_PITCHES.length) {
+        return null;
+      }
+      velocity = [];
+      for (const rowRaw of lineRaw.z) {
+        const row = rowFromDigits(rowRaw, steps);
+        if (!row) {
+          return null;
+        }
+        velocity.push(row);
+      }
+    }
+    if (lineRaw.m !== 0 && lineRaw.m !== 1) {
+      return null;
+    }
+    if (lineRaw.so !== 0 && lineRaw.so !== 1) {
+      return null;
+    }
+    lines.push({
+      waveform: lineRaw.w,
+      cutoff: lineRaw.c,
+      octave: lineRaw.o,
+      transpose: lineRaw.t,
+      decay: lineRaw.d,
+      attack: lineRaw.a,
+      resonance: lineRaw.r,
+      level: lineRaw.v,
+      arp: lineRaw.p,
+      muted: lineRaw.m === 1,
+      solo: lineRaw.so === 1,
+      notes,
+      ...(velocity ? { velocity } : {}),
+    });
+  }
+  return { drums, drumVelocity, lines };
+}
+
+export function encodeSession(session: SavedSession): string {
+  const compact = {
+    s: session.steps,
+    b: session.bpm,
+    w: session.swing,
+    v: session.volume,
+    a: session.activeLine,
+    k: session.activeSlot,
+    ch: session.chain,
+    e: session.echoMix,
+    f: session.echoFeedback,
+    et: session.echoSteps,
+    p: encodePattern(session.pattern),
+    q: encodePattern(session.otherPattern),
   };
   return toBase64Url(JSON.stringify(compact));
 }
@@ -105,71 +242,43 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const steps: StepCount = stepsValue as StepCount;
-  if (!isRecord(data.d)) {
+  const pattern = isRecord(data.p)
+    ? decodePattern(data.p, steps)
+    : decodePattern({ d: data.d, l: data.l }, steps);
+  if (!pattern) {
     return null;
   }
-  const drums = {} as Record<Voice, boolean[]>;
-  for (const voice of VOICES) {
-    const value = data.d[voice];
-    if (value === undefined) {
-      drums[voice] = Array<boolean>(steps).fill(false);
-      continue;
-    }
-    const row = rowFromBits(value, steps);
-    if (!row) {
-      return null;
-    }
-    drums[voice] = row;
-  }
-  if (!Array.isArray(data.l) || data.l.length === 0) {
+  const otherPattern = isRecord(data.q) ? decodePattern(data.q, steps) : null;
+  if (data.q !== undefined && !otherPattern) {
     return null;
   }
-  const lines: Record<string, unknown>[] = [];
-  for (const lineRaw of data.l) {
-    if (!isRecord(lineRaw)) {
-      return null;
-    }
-    if (!Array.isArray(lineRaw.n) || lineRaw.n.length !== SYNTH_PITCHES.length) {
-      return null;
-    }
-    const notes: boolean[][] = [];
-    for (const rowRaw of lineRaw.n) {
-      const row = rowFromBits(rowRaw, steps);
-      if (!row) {
-        return null;
-      }
-      notes.push(row);
-    }
-    if (lineRaw.m !== 0 && lineRaw.m !== 1) {
-      return null;
-    }
-    if (lineRaw.so !== 0 && lineRaw.so !== 1) {
-      return null;
-    }
-    lines.push({
-      waveform: lineRaw.w,
-      cutoff: lineRaw.c,
-      octave: lineRaw.o,
-      transpose: lineRaw.t,
-      decay: lineRaw.d,
-      attack: lineRaw.a,
-      resonance: lineRaw.r,
-      level: lineRaw.v,
-      arp: lineRaw.p,
-      muted: lineRaw.m === 1,
-      solo: lineRaw.so === 1,
-      notes,
-    });
-  }
-  const raw = {
-    version: 7,
+  const raw: Record<string, unknown> = {
+    version: 8,
     steps,
     bpm: data.b,
     swing: data.w,
     volume: data.v,
     activeLine: data.a,
-    pattern: { drums, lines },
+    pattern,
   };
+  if (otherPattern) {
+    raw.otherPattern = otherPattern;
+  }
+  if (data.k !== undefined) {
+    raw.activeSlot = data.k;
+  }
+  if (data.ch !== undefined) {
+    raw.chain = data.ch;
+  }
+  if (data.e !== undefined) {
+    raw.echoMix = data.e;
+  }
+  if (data.f !== undefined) {
+    raw.echoFeedback = data.f;
+  }
+  if (data.et !== undefined) {
+    raw.echoSteps = data.et;
+  }
   return parseSession(raw);
 }
 

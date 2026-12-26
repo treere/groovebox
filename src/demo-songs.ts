@@ -1,5 +1,10 @@
 import {
   createSynthLine,
+  DEFAULT_ECHO_FEEDBACK,
+  DEFAULT_ECHO_MIX,
+  DEFAULT_ECHO_STEPS,
+  emptyDrumVelocity,
+  emptyPattern,
   type StepCount,
   type SynthArp,
   type SynthLine,
@@ -87,8 +92,15 @@ function makeSession(
     activeLine,
     pattern: {
       drums: makeDrums(steps, drumSteps),
+      drumVelocity: emptyDrumVelocity(steps),
       lines: lineSpecs.map((spec) => makeLine(steps, spec)),
     },
+    otherPattern: emptyPattern(steps),
+    activeSlot: 'a',
+    chain: '',
+    echoMix: DEFAULT_ECHO_MIX,
+    echoFeedback: DEFAULT_ECHO_FEEDBACK,
+    echoSteps: DEFAULT_ECHO_STEPS,
   };
 }
 

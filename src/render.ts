@@ -1,4 +1,15 @@
-import { isLineAudible, type Pattern, type StepCount, VOICES } from './pattern';
+import {
+  DEFAULT_ECHO_FEEDBACK,
+  DEFAULT_ECHO_MIX,
+  DEFAULT_ECHO_STEPS,
+  type EchoSteps,
+  isLineAudible,
+  type Pattern,
+  type SlotId,
+  type StepCount,
+  VOICES,
+  velocityGain,
+} from './pattern';
 import { clamp, stepDuration, swingOffset } from './scheduler';
 import { triggerLineStep } from './synth-playback';
 import { triggerVoice } from './voices';
@@ -14,6 +25,12 @@ export interface RenderOptions {
   volume: number;
   repeats: number;
   pattern: Pattern;
+  otherPattern?: Pattern;
+  activeSlot?: SlotId;
+  chain?: string;
+  echoMix?: number;
+  echoFeedback?: number;
+  echoSteps?: EchoSteps;
 }
 
 export function encodeWav(buffer: AudioBuffer): Blob {
@@ -55,33 +72,92 @@ export function encodeWav(buffer: AudioBuffer): Blob {
   return new Blob([bytes], { type: 'audio/wav' });
 }
 
+function buildSynthBus(
+  ctx: BaseAudioContext,
+  master: GainNode,
+  bpm: number,
+  echoMix: number,
+  echoFeedback: number,
+  echoSteps: EchoSteps,
+): GainNode {
+  const synthBus = ctx.createGain();
+  synthBus.connect(master);
+  if (echoMix > 0) {
+    const delay = ctx.createDelay(2);
+    const time = ctx instanceof OfflineAudioContext ? 0 : ctx.currentTime;
+    delay.delayTime.setValueAtTime(echoSteps * stepDuration(bpm), time);
+    const wet = ctx.createGain();
+    wet.gain.value = clamp(echoMix, 0, 1);
+    const feedback = ctx.createGain();
+    feedback.gain.value = clamp(echoFeedback, 0, 0.8);
+    synthBus.connect(delay);
+    delay.connect(wet).connect(master);
+    delay.connect(feedback).connect(delay);
+  }
+  return synthBus;
+}
+
 export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
+  const activeSlot: SlotId = options.activeSlot ?? 'a';
+  const otherPattern = options.otherPattern ?? options.pattern;
+  const slots: Record<SlotId, Pattern> = {
+    a: activeSlot === 'a' ? options.pattern : otherPattern,
+    b: activeSlot === 'b' ? options.pattern : otherPattern,
+  };
+  const chainSlots: SlotId[] = [];
+  if (options.chain) {
+    for (const letter of options.chain) {
+      if (letter === 'A') {
+        chainSlots.push('a');
+      } else if (letter === 'B') {
+        chainSlots.push('b');
+      }
+    }
+  }
+  if (chainSlots.length === 0) {
+    chainSlots.push(activeSlot);
+  }
   const loopDuration = options.steps * stepDuration(options.bpm);
   const repeats = Math.max(1, Math.floor(options.repeats));
-  const duration = START_DELAY + loopDuration * repeats + TAIL;
+  const totalLoops = repeats * chainSlots.length;
+  const duration = START_DELAY + loopDuration * totalLoops + TAIL;
   const length = Math.ceil(duration * SAMPLE_RATE);
   const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE);
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
   master.connect(ctx.destination);
+  const synthBus = buildSynthBus(
+    ctx,
+    master,
+    options.bpm,
+    clamp(options.echoMix ?? DEFAULT_ECHO_MIX, 0, 1),
+    clamp(options.echoFeedback ?? DEFAULT_ECHO_FEEDBACK, 0, 0.8),
+    options.echoSteps ?? DEFAULT_ECHO_STEPS,
+  );
 
   for (let repeat = 0; repeat < repeats; repeat++) {
-    for (let step = 0; step < options.steps; step++) {
-      const time =
-        START_DELAY +
-        repeat * loopDuration +
-        step * stepDuration(options.bpm) +
-        (step % 2 === 1 ? swingOffset(options.bpm, options.swing) : 0);
-      for (const voice of VOICES) {
-        if (options.pattern.drums[voice][step]) {
-          triggerVoice(ctx, master, voice, time);
+    for (let chainIndex = 0; chainIndex < chainSlots.length; chainIndex++) {
+      const slotId = chainSlots[chainIndex] ?? activeSlot;
+      const slotPattern = slots[slotId];
+      const loopOffset = (repeat * chainSlots.length + chainIndex) * loopDuration;
+      for (let step = 0; step < options.steps; step++) {
+        const time =
+          START_DELAY +
+          loopOffset +
+          step * stepDuration(options.bpm) +
+          (step % 2 === 1 ? swingOffset(options.bpm, options.swing) : 0);
+        for (const voice of VOICES) {
+          if (slotPattern.drums[voice][step]) {
+            const level = slotPattern.drumVelocity?.[voice]?.[step] ?? 0;
+            triggerVoice(ctx, master, voice, time, velocityGain(level));
+          }
         }
-      }
-      for (const line of options.pattern.lines) {
-        if (!isLineAudible(options.pattern.lines, line)) {
-          continue;
+        for (const line of slotPattern.lines) {
+          if (!isLineAudible(slotPattern.lines, line)) {
+            continue;
+          }
+          triggerLineStep(ctx, synthBus, line, step, time, stepDuration(options.bpm));
         }
-        triggerLineStep(ctx, master, line, step, time, stepDuration(options.bpm));
       }
     }
   }

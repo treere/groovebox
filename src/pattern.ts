@@ -39,6 +39,50 @@ export const DEFAULT_STEPS: StepCount = 16;
 
 export const PRESET_STEPS = 16;
 
+export const SLOT_IDS = ['a', 'b'] as const;
+export type SlotId = (typeof SLOT_IDS)[number];
+export const MAX_CHAIN_LENGTH = 8;
+
+export const VELOCITY_LEVELS = [1, 1.4, 0.45] as const;
+export type VelocityLevel = 0 | 1 | 2;
+
+export function normalizeVelocityLevel(value: number): VelocityLevel {
+  if (value === 1) {
+    return 1;
+  }
+  if (value === 2) {
+    return 2;
+  }
+  return 0;
+}
+
+export function velocityGain(level: number): number {
+  return VELOCITY_LEVELS[normalizeVelocityLevel(level)] ?? 1;
+}
+
+export function velocityName(level: number): string {
+  const normalized = normalizeVelocityLevel(level);
+  if (normalized === 1) {
+    return 'accent';
+  }
+  if (normalized === 2) {
+    return 'ghost';
+  }
+  return 'normal';
+}
+
+export const ECHO_STEP_OPTIONS = [1, 2, 3, 4] as const;
+export type EchoSteps = (typeof ECHO_STEP_OPTIONS)[number];
+export const DEFAULT_ECHO_MIX = 0;
+export const DEFAULT_ECHO_FEEDBACK = 0.35;
+export const MIN_ECHO_FEEDBACK = 0;
+export const MAX_ECHO_FEEDBACK = 0.8;
+export const DEFAULT_ECHO_STEPS: EchoSteps = 3;
+
+export function normalizeChain(value: string): string {
+  return value.toUpperCase().replace(/[^AB]/g, '').slice(0, MAX_CHAIN_LENGTH);
+}
+
 export const SYNTH_PITCHES: readonly number[] = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71];
 
 export const SYNTH_PITCH_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -76,6 +120,7 @@ export interface SynthLine {
   muted: boolean;
   solo: boolean;
   notes: boolean[][];
+  velocity: number[][];
 }
 
 export function isLineAudible(lines: SynthLine[], line: SynthLine): boolean {
@@ -85,6 +130,7 @@ export function isLineAudible(lines: SynthLine[], line: SynthLine): boolean {
 
 export interface Pattern {
   drums: Record<Voice, boolean[]>;
+  drumVelocity: Record<Voice, number[]>;
   lines: SynthLine[];
 }
 
@@ -104,6 +150,19 @@ function emptyDrums(steps: number): Record<Voice, boolean[]> {
     tom: Array<boolean>(steps).fill(false),
     rim: Array<boolean>(steps).fill(false),
     cowbell: Array<boolean>(steps).fill(false),
+  };
+}
+
+export function emptyDrumVelocity(steps: number): Record<Voice, number[]> {
+  return {
+    kick: Array<number>(steps).fill(0),
+    snare: Array<number>(steps).fill(0),
+    clap: Array<number>(steps).fill(0),
+    closedHat: Array<number>(steps).fill(0),
+    openHat: Array<number>(steps).fill(0),
+    tom: Array<number>(steps).fill(0),
+    rim: Array<number>(steps).fill(0),
+    cowbell: Array<number>(steps).fill(0),
   };
 }
 
@@ -132,11 +191,16 @@ export function createSynthLine(
     muted: false,
     solo: false,
     notes: SYNTH_PITCHES.map(() => Array<boolean>(steps).fill(false)),
+    velocity: SYNTH_PITCHES.map(() => Array<number>(steps).fill(0)),
   };
 }
 
 export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
-  return { drums: emptyDrums(steps), lines: [createSynthLine(steps)] };
+  return {
+    drums: emptyDrums(steps),
+    drumVelocity: emptyDrumVelocity(steps),
+    lines: [createSynthLine(steps)],
+  };
 }
 
 export const PRESETS: Preset[] = [
@@ -222,10 +286,16 @@ function fitRowState(row: boolean[] | undefined, steps: number): boolean[] {
   return Array.from({ length: steps }, (_, i) => row?.[i] ?? false);
 }
 
+function fitVelocityRow(row: number[] | undefined, steps: number): number[] {
+  return Array.from({ length: steps }, (_, i) => normalizeVelocityLevel(row?.[i] ?? 0));
+}
+
 export function resizePattern(pattern: Pattern, steps: number): Pattern {
   const drums = emptyDrums(steps);
+  const drumVelocity = emptyDrumVelocity(steps);
   for (const voice of VOICES) {
     drums[voice] = fitRowState(pattern.drums[voice], steps);
+    drumVelocity[voice] = fitVelocityRow(pattern.drumVelocity?.[voice], steps);
   }
   const lines = pattern.lines.map((line) => ({
     waveform: line.waveform,
@@ -240,8 +310,11 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     muted: line.muted,
     solo: line.solo,
     notes: SYNTH_PITCHES.map((_, pitchIndex) => fitRowState(line.notes[pitchIndex], steps)),
+    velocity: SYNTH_PITCHES.map((_, pitchIndex) =>
+      fitVelocityRow(line.velocity?.[pitchIndex], steps),
+    ),
   }));
-  return { drums, lines };
+  return { drums, drumVelocity, lines };
 }
 
 export function clonePattern(source: Pattern): Pattern {
@@ -256,6 +329,16 @@ export function clonePattern(source: Pattern): Pattern {
       rim: [...source.drums.rim],
       cowbell: [...source.drums.cowbell],
     },
+    drumVelocity: {
+      kick: [...(source.drumVelocity?.kick ?? [])],
+      snare: [...(source.drumVelocity?.snare ?? [])],
+      clap: [...(source.drumVelocity?.clap ?? [])],
+      closedHat: [...(source.drumVelocity?.closedHat ?? [])],
+      openHat: [...(source.drumVelocity?.openHat ?? [])],
+      tom: [...(source.drumVelocity?.tom ?? [])],
+      rim: [...(source.drumVelocity?.rim ?? [])],
+      cowbell: [...(source.drumVelocity?.cowbell ?? [])],
+    },
     lines: source.lines.map((line) => ({
       waveform: line.waveform,
       cutoff: line.cutoff,
@@ -269,6 +352,7 @@ export function clonePattern(source: Pattern): Pattern {
       muted: line.muted,
       solo: line.solo,
       notes: line.notes.map((row) => [...row]),
+      velocity: line.velocity.map((row) => [...row]),
     })),
   };
 }
@@ -276,10 +360,14 @@ export function clonePattern(source: Pattern): Pattern {
 export function clearNotes(pattern: Pattern): void {
   for (const voice of VOICES) {
     pattern.drums[voice].fill(false);
+    pattern.drumVelocity[voice]?.fill(0);
   }
   for (const line of pattern.lines) {
     for (const row of line.notes) {
       row.fill(false);
+    }
+    for (const row of line.velocity) {
+      row.fill(0);
     }
   }
 }
@@ -302,6 +390,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     muted: false,
     solo: false,
     notes: source.notes.map((row) => [...row]),
+    velocity: source.velocity.map((row) => [...row]),
   };
   pattern.lines.splice(lineIndex + 1, 0, copy);
   return copy;
@@ -311,6 +400,7 @@ export function randomizeGroove(pattern: Pattern, lineIndex: number): void {
   const steps = pattern.drums.kick.length;
   for (const voice of VOICES) {
     pattern.drums[voice].fill(false);
+    pattern.drumVelocity[voice]?.fill(0);
   }
   for (let step = 0; step < steps; step++) {
     if (step % 4 === 0) {
@@ -345,6 +435,9 @@ export function randomizeGroove(pattern: Pattern, lineIndex: number): void {
   for (const row of line.notes) {
     row.fill(false);
   }
+  for (const row of line.velocity) {
+    row.fill(0);
+  }
   const scale = [0, 3, 5, 7, 10];
   for (const pos of [0, 2, 4, 6]) {
     if (pos >= steps) {
@@ -360,10 +453,44 @@ export function randomizeGroove(pattern: Pattern, lineIndex: number): void {
   }
 }
 
+export function setDrumStep(
+  pattern: Pattern,
+  voice: Voice,
+  step: number,
+  active: boolean,
+  level = 0,
+): void {
+  const row = pattern.drums[voice];
+  const velocityRow = pattern.drumVelocity[voice];
+  if (!row || !velocityRow || step < 0 || step >= row.length) {
+    return;
+  }
+  row[step] = active;
+  velocityRow[step] = active ? normalizeVelocityLevel(level) : 0;
+}
+
+export function setSynthStep(
+  pattern: Pattern,
+  lineIndex: number,
+  pitchIndex: number,
+  step: number,
+  active: boolean,
+  level = 0,
+): void {
+  const line = pattern.lines[lineIndex];
+  const row = line?.notes[pitchIndex];
+  const velocityRow = line?.velocity[pitchIndex];
+  if (!row || !velocityRow || step < 0 || step >= row.length) {
+    return;
+  }
+  row[step] = active;
+  velocityRow[step] = active ? normalizeVelocityLevel(level) : 0;
+}
+
 export function toggleDrumStep(pattern: Pattern, voice: Voice, step: number): void {
   const row = pattern.drums[voice];
-  if (step >= 0 && step < row.length) {
-    row[step] = !row[step];
+  if (row && step >= 0 && step < row.length) {
+    setDrumStep(pattern, voice, step, !row[step], 0);
   }
 }
 
@@ -375,7 +502,7 @@ export function toggleSynthStep(
 ): void {
   const row = pattern.lines[lineIndex]?.notes[pitchIndex];
   if (row && step >= 0 && step < row.length) {
-    row[step] = !row[step];
+    setSynthStep(pattern, lineIndex, pitchIndex, step, !row[step], 0);
   }
 }
 
@@ -383,6 +510,10 @@ export function addSynthLine(pattern: Pattern, steps: number): SynthLine {
   const line = createSynthLine(steps);
   pattern.lines.push(line);
   return line;
+}
+
+export function emptyLineVelocity(steps: number): number[][] {
+  return SYNTH_PITCHES.map(() => Array<number>(steps).fill(0));
 }
 
 export function removeSynthLine(pattern: Pattern, lineIndex: number): void {

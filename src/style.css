@@ -629,6 +629,67 @@ button {
   box-shadow: 0 0 16px rgba(255, 255, 255, 0.55);
 }
 
+.chain-input {
+  width: 84px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--cell);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.slot-row {
+  gap: 4px;
+}
+
+.slot-button {
+  min-width: 34px;
+  padding: 8px 10px;
+  font-weight: 700;
+}
+
+.slot-button.active {
+  border-color: var(--accent-2);
+  background: rgba(124, 92, 255, 0.2);
+  color: #e2d9ff;
+}
+
+.step.accent {
+  background: #ff2d55;
+  border-color: #fff;
+  box-shadow: 0 0 14px rgba(255, 45, 85, 0.75);
+}
+
+.step.accent.beat {
+  background: #ff4568;
+}
+
+.synth-step.accent {
+  background: #9b7bff;
+  border-color: #fff;
+  box-shadow: 0 0 14px rgba(155, 123, 255, 0.8);
+}
+
+.step.ghost {
+  opacity: 0.45;
+}
+
+.step.ghost.active {
+  background: #7a2f45;
+  border-color: #a05a70;
+  box-shadow: none;
+}
+
+.synth-step.ghost.active {
+  background: #4a3f7a;
+  border-color: #6b5fa0;
+  box-shadow: none;
+}
+
 @media (max-width: 560px) {
   body {
     padding: 10px 8px 22px;

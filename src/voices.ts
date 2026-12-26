@@ -199,31 +199,35 @@ export function triggerVoice(
   output: AudioNode,
   voice: Voice,
   time: number,
+  velocity = 1,
 ): void {
+  const scaled = ctx.createGain();
+  scaled.gain.setValueAtTime(Math.max(0, velocity), time);
+  scaled.connect(output);
   switch (voice) {
     case 'kick':
-      kick(ctx, output, time);
+      kick(ctx, scaled, time);
       break;
     case 'snare':
-      snare(ctx, output, time);
+      snare(ctx, scaled, time);
       break;
     case 'clap':
-      clap(ctx, output, time);
+      clap(ctx, scaled, time);
       break;
     case 'closedHat':
-      hat(ctx, output, time, 0.05, 7000);
+      hat(ctx, scaled, time, 0.05, 7000);
       break;
     case 'openHat':
-      hat(ctx, output, time, 0.35, 7000);
+      hat(ctx, scaled, time, 0.35, 7000);
       break;
     case 'tom':
-      tom(ctx, output, time);
+      tom(ctx, scaled, time);
       break;
     case 'rim':
-      rim(ctx, output, time);
+      rim(ctx, scaled, time);
       break;
     case 'cowbell':
-      cowbell(ctx, output, time);
+      cowbell(ctx, scaled, time);
       break;
   }
 }
@@ -234,9 +238,10 @@ export function triggerSynth(
   midi: number,
   time: number,
   params: SynthParams,
+  velocity = 1,
 ): void {
   const level = Math.min(1, Math.max(0, params.level));
-  if (level <= 0) {
+  if (level <= 0 || velocity <= 0) {
     return;
   }
   const osc = ctx.createOscillator();
@@ -256,7 +261,7 @@ export function triggerSynth(
 
   const attack = Math.min(SYNTH_MAX_ATTACK, Math.max(SYNTH_MIN_ATTACK, params.attack));
   const decay = Math.min(SYNTH_MAX_DECAY, Math.max(SYNTH_MIN_DECAY, params.decay));
-  const peak = Math.max(0.002, 0.25 * level);
+  const peak = Math.max(0.002, 0.25 * level * Math.min(2, velocity));
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(peak, time + attack);
