@@ -926,3 +926,15 @@ test('remix query opens Simple mode and player page is available', async ({ page
   await page.goto('/player.html');
   await expect(page.locator('#player-info')).toContainText('No shared session');
 });
+
+test('session name appears on QR cover and persists', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('details.session-menu summary').click();
+  await page.locator('input[aria-label="Session name"]').fill('Friday Sketch');
+  await page.locator('.share-qr').click();
+  await expect(page.locator('.qr-cover')).toContainText('Friday Sketch');
+  await expect(page.locator('.qr-cover')).toContainText('BPM');
+  await page.reload();
+  await page.locator('details.session-menu summary').click();
+  await expect(page.locator('input[aria-label="Session name"]')).toHaveValue('Friday Sketch');
+});

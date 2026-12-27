@@ -1772,3 +1772,23 @@ select:disabled {
   background: rgba(255, 92, 122, 0.16);
   color: #ffd7e0;
 }
+
+.qr-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(124, 92, 255, 0.22), rgba(255, 92, 122, 0.18));
+  text-align: left;
+}
+
+.qr-cover strong {
+  font-size: 0.95rem;
+}
+
+.qr-cover span {
+  color: var(--muted);
+  font-size: 0.72rem;
+}

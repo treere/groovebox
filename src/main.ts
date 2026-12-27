@@ -315,6 +315,12 @@ try {
 } catch {
   fillArmed = false;
 }
+let sessionName = '';
+try {
+  sessionName = localStorage.getItem('groovebox/session-name') ?? '';
+} catch {
+  sessionName = '';
+}
 let simpleMode = false;
 try {
   simpleMode = localStorage.getItem('groovebox/simple-mode') === '1';
@@ -1949,6 +1955,24 @@ shareQrButton.className = 'preset share-qr';
 shareQrButton.textContent = 'Show QR';
 shareQrButton.title = 'Show a QR code for the current share link';
 sessionPanel.append(shareQrButton);
+
+const sessionNameInput = document.createElement('input');
+sessionNameInput.type = 'text';
+sessionNameInput.className = 'library-name';
+sessionNameInput.placeholder = 'Session name';
+sessionNameInput.setAttribute('aria-label', 'Session name');
+sessionNameInput.value = sessionName;
+sessionNameInput.addEventListener('input', () => {
+  sessionName = sessionNameInput.value.trim();
+  localStorage.setItem('groovebox/session-name', sessionName);
+});
+const sessionNameLabel = document.createElement('label');
+sessionNameLabel.className = 'control';
+const sessionNameLabelText = document.createElement('span');
+sessionNameLabelText.className = 'control-label';
+sessionNameLabelText.textContent = 'Session name';
+sessionNameLabel.append(sessionNameLabelText, sessionNameInput);
+sessionPanel.append(sessionNameLabel);
 
 let audioRecorder: MediaRecorder | null = null;
 let audioRecordingChunks: Blob[] = [];
@@ -5342,6 +5366,11 @@ const qrCard = document.createElement('div');
 qrCard.className = 'qr-card';
 const qrTitle = document.createElement('h2');
 qrTitle.textContent = 'Share QR';
+const qrCover = document.createElement('div');
+qrCover.className = 'qr-cover';
+const qrCoverName = document.createElement('strong');
+const qrCoverMeta = document.createElement('span');
+qrCover.append(qrCoverName, qrCoverMeta);
 const qrCode = document.createElement('div');
 qrCode.className = 'qr-code';
 const qrNote = document.createElement('p');
@@ -5353,7 +5382,7 @@ qrClose.textContent = 'Close';
 qrClose.addEventListener('click', () => {
   qrOverlay.hidden = true;
 });
-qrCard.append(qrTitle, qrCode, qrNote, qrClose);
+qrCard.append(qrTitle, qrCover, qrCode, qrNote, qrClose);
 qrOverlay.append(qrCard);
 qrOverlay.addEventListener('click', (event) => {
   if (event.target === qrOverlay) {
@@ -5364,6 +5393,8 @@ document.body.append(qrOverlay);
 
 shareQrButton.addEventListener('click', () => {
   sessionMenu.open = false;
+  qrCoverName.textContent = sessionName || 'Groovebox session';
+  qrCoverMeta.textContent = `${currentBpm()} BPM · ${steps} steps${chain ? ` · ${chain}` : ''}`;
   let url = buildShareUrl(window.location.href, currentSession());
   if (url.length > 2900) {
     const compressed = buildCompressedShareUrl(window.location.href, currentSession());
