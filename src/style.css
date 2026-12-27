@@ -1837,3 +1837,35 @@ select:disabled {
   background: rgba(124, 92, 255, 0.18);
   color: #e6ddff;
 }
+
+.undo-button::before {
+  content: "↶ ";
+}
+
+.redo-button::before {
+  content: "↷ ";
+}
+
+.click-button::before {
+  content: "♩ ";
+}
+
+.record-button::before {
+  content: "● ";
+}
+
+.midi-button::before {
+  content: "♬ ";
+}
+
+.theme-button::before {
+  content: "◐ ";
+}
+
+.fill-button::before {
+  content: "✦ ";
+}
+
+.simple-mode-button::before {
+  content: "◫ ";
+}

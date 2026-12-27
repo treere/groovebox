@@ -436,7 +436,7 @@ controls.append(playButton);
 
 const undoButton = document.createElement('button');
 undoButton.type = 'button';
-undoButton.className = 'history-button';
+undoButton.className = 'history-button undo-button';
 undoButton.textContent = 'Undo';
 undoButton.title = 'Undo (Ctrl+Z)';
 undoButton.disabled = true;
@@ -444,7 +444,7 @@ controls.append(undoButton);
 
 const redoButton = document.createElement('button');
 redoButton.type = 'button';
-redoButton.className = 'history-button';
+redoButton.className = 'history-button redo-button';
 redoButton.textContent = 'Redo';
 redoButton.title = 'Redo (Ctrl+Shift+Z)';
 redoButton.disabled = true;
