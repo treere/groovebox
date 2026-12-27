@@ -795,7 +795,7 @@ test('landing uses the dedicated mobile preview on phones', async ({ page }) => 
   const src = await page
     .locator('.hero-preview img')
     .evaluate((img) => (img as HTMLImageElement).currentSrc);
-  expect(src).toContain('demo-mobile.png');
+  expect(src).toMatch(/demo-mobile\.(webp|png)/);
 });
 
 test('synth chord and note length persist', async ({ page }) => {

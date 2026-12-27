@@ -15,6 +15,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
     <title>Groovebox — browser drum machine &amp; synth</title>
+    <link rel="preload" as="image" href="./demo.gif" media="(min-width: 561px)" />
+    <link rel="preload" as="image" href="./demo-mobile.webp" media="(max-width: 560px)" type="image/webp" />
     <script>
       try {
         if (localStorage.getItem('groovebox/theme') === 'light') {
@@ -61,8 +63,9 @@
           </div>
           <div class="hero-preview">
             <picture>
+              <source type="image/webp" media="(max-width: 560px)" srcset="./demo-mobile.webp" />
               <source media="(max-width: 560px)" srcset="./demo-mobile.png" />
-              <img src="./demo.gif" alt="Groovebox interface demo" loading="eager" decoding="async" />
+              <img src="./demo.gif" alt="Groovebox interface demo" loading="eager" decoding="async" fetchpriority="high" />
             </picture>
           </div>
         </section>
