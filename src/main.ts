@@ -105,6 +105,7 @@ import {
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { PREFERENCE_KEYS, readFlag, writeFlag } from './preferences';
+import { registerServiceWorker, setupOfflinePill } from './pwa';
 import { createQrModal } from './qr-modal';
 import {
   METRONOME_ACCENT_OPTIONS,
@@ -5341,17 +5342,7 @@ shareQrButton.addEventListener('click', () => {
   });
 });
 
-const offlinePill = document.createElement('div');
-offlinePill.className = 'offline-pill';
-offlinePill.textContent = 'Offline — changes are saved locally';
-offlinePill.hidden = navigator.onLine;
-document.body.append(offlinePill);
-window.addEventListener('offline', () => {
-  offlinePill.hidden = false;
-});
-window.addEventListener('online', () => {
-  offlinePill.hidden = true;
-});
+setupOfflinePill();
 
 try {
   if (localStorage.getItem(TOUR_STORAGE_KEY) !== '1') {
@@ -5361,28 +5352,4 @@ try {
   // Ignore storage errors.
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  const hadController = navigator.serviceWorker.controller !== null;
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !reloading) {
-      reloading = true;
-      window.location.reload();
-    }
-  });
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('./sw.js')
-      .then((registration) => {
-        registration.addEventListener('updatefound', () => {
-          const installing = registration.installing;
-          installing?.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              void registration.update();
-            }
-          });
-        });
-      })
-      .catch(() => {});
-  });
-}
+registerServiceWorker();
