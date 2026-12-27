@@ -3827,6 +3827,8 @@ function buildGrids(): void {
   applyGridLayout(synthGrid);
   appendStepHeader(drumGrid);
   appendStepHeader(synthGrid);
+  const drumFragment = document.createDocumentFragment();
+  const synthFragment = document.createDocumentFragment();
 
   drumCells = [];
   for (const voice of VOICES) {
@@ -3837,7 +3839,7 @@ function buildGrids(): void {
     rowLabel.title = `Preview ${VOICE_LABELS[voice]}`;
     rowLabel.setAttribute('aria-label', `Preview ${VOICE_LABELS[voice]}`);
     rowLabel.addEventListener('click', () => previewDrum(voice));
-    drumGrid.append(rowLabel);
+    drumFragment.append(rowLabel);
 
     const rowCells: HTMLButtonElement[] = [];
     for (let step = 0; step < steps; step++) {
@@ -3898,7 +3900,7 @@ function buildGrids(): void {
           setDrumCell(voice, step, true, velocityBrush);
         }
       });
-      drumGrid.append(cell);
+      drumFragment.append(cell);
       rowCells.push(cell);
       columns[step]?.push(cell);
     }
@@ -3923,7 +3925,7 @@ function buildGrids(): void {
     if (midi !== undefined) {
       rowLabel.addEventListener('click', () => previewSynth(midi));
     }
-    synthGrid.append(rowLabel);
+    synthFragment.append(rowLabel);
 
     const rowCells: HTMLButtonElement[] = [];
     for (let step = 0; step < steps; step++) {
@@ -3998,12 +4000,14 @@ function buildGrids(): void {
           setSynthCell(pitch, step, true, velocityBrush);
         }
       });
-      synthGrid.append(cell);
+      synthFragment.append(cell);
       rowCells.push(cell);
       columns[step]?.push(cell);
     }
     synthCells[pitch] = rowCells;
   }
+  drumGrid.append(drumFragment);
+  synthGrid.append(synthFragment);
   syncAll();
 }
 
