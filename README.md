@@ -111,6 +111,7 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   cowbell with the current velocity brush (recorded while Rec + play are armed).
 - **Performance**: Perf menu brush sets per-step probability (0–100%), ratchet (1–4 hits per step) and humanize (timing jitter 0–100%) on activated drum/synth cells.
 - **Workflow**: copy/paste slot, named session library (localStorage), shortcuts overlay (`?`), light/dark theme toggle.
+- **First-run tour**: a 3-step spotlight tour (grid → Play → Examples) appears on first visit, persists dismissal in localStorage and can be replayed from the `?` shortcuts panel.
 - **Simple mode**: header toggle hides advanced controls (MIDI/CC Learn/Sync, Performance, Samples, Song mode, Quantize/Accent, Mod/FX panels) and persists; toggle back for the full studio.
 - **Collapsible panels**: click Tone/Shape/Mod/FX titles to collapse or expand each synth panel; LFO rate/depth disable when LFO target is Off.
 - **Grid legend**: Active step / Ghost velocity / Beat marker dots under the drum grid; clearer labels (Song mode, Performance, Line options, Load example, Bar (16)/Half-bar (8)).

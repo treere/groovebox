@@ -1,4 +1,15 @@
 import { readFileSync } from 'node:fs';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('groovebox/tour-done', '1');
+    } catch {
+      // Ignore storage errors.
+    }
+  });
+});
+
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -738,4 +749,26 @@ test('landing header stays aligned and inside mobile viewport', async ({ page })
   expect(info.overflow).toBe(0);
   expect(info.spread).toBeLessThanOrEqual(2);
   expect(info.allVisible).toBe(true);
+});
+
+test('first-run tour walks through grid, play and examples', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.removeItem('groovebox/tour-done');
+    } catch {
+      // Ignore storage errors.
+    }
+  });
+  await page.goto('/app.html');
+  const tour = page.locator('.tour-overlay');
+  await expect(tour).toBeVisible({ timeout: 3000 });
+  await expect(tour).toContainText('1 / 3');
+  await expect(tour.locator('h2')).toHaveText('Crea il tuo beat');
+  await tour.locator('.tour-next').click();
+  await expect(tour).toContainText('2 / 3');
+  await tour.locator('.tour-next').click();
+  await expect(tour).toContainText('3 / 3');
+  await tour.locator('.tour-next').click();
+  await expect(tour).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('groovebox/tour-done'))).toBe('1');
 });
