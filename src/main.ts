@@ -2666,10 +2666,11 @@ function addSynthRange(options: {
     const value = clamp(Number(input.value), options.min, options.max);
     readout.textContent = options.format(value);
     options.apply(value);
-    persist();
+    schedulePersist();
   });
   input.addEventListener('change', () => {
     gestureRecorded = false;
+    flushPersist();
   });
   return input;
 }
@@ -4094,10 +4095,38 @@ function currentSession(): SavedSession {
   };
 }
 
+let persistTimer: number | undefined;
+
 function persist(): void {
   saveSession(currentSession());
   updateEmptyState();
 }
+
+function schedulePersist(): void {
+  if (persistTimer !== undefined) {
+    return;
+  }
+  persistTimer = window.setTimeout(() => {
+    persistTimer = undefined;
+    persist();
+  }, 120);
+}
+
+function flushPersist(): void {
+  if (persistTimer === undefined) {
+    return;
+  }
+  window.clearTimeout(persistTimer);
+  persistTimer = undefined;
+  persist();
+}
+
+window.addEventListener('pagehide', flushPersist);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    flushPersist();
+  }
+});
 
 function updateMasterAudio(): void {
   if (!audio) {
