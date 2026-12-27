@@ -1560,3 +1560,13 @@ select:disabled {
     padding-bottom: 24px;
   }
 }
+
+.synth-step.active,
+.synth-step.accent,
+.synth-step.active.playing-column {
+  box-shadow: none;
+}
+
+.synth-step.active {
+  border-color: #d6c8ff;
+}

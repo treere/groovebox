@@ -656,3 +656,14 @@ test('mobile compact active steps have no overlapping glow', async ({ page }) =>
     .evaluate((el) => getComputedStyle(el).boxShadow);
   expect(shadow).toBe('none');
 });
+
+test('synth active steps have no overlapping glow', async ({ page }) => {
+  await page.goto('/app.html');
+  const step = page.locator('.synth-step').first();
+  await step.click();
+  const shadow = await page
+    .locator('.synth-step.active')
+    .first()
+    .evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(shadow).toBe('none');
+});
