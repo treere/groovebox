@@ -718,3 +718,24 @@ test('landing light theme has no serious axe violations', async ({ page }) => {
   );
   expect(serious).toEqual([]);
 });
+
+test('landing header stays aligned and inside mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const info = await page.evaluate(() => {
+    const nav = document.querySelector('.landing-nav') as HTMLElement;
+    const items = [...nav.querySelectorAll('a, button')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { text: (el.textContent ?? '').trim(), center: r.top + r.height / 2 };
+    });
+    const centers = items.map((item) => item.center);
+    return {
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      spread: Math.max(...centers) - Math.min(...centers),
+      allVisible: items.every((item) => item.text.length > 0),
+    };
+  });
+  expect(info.overflow).toBe(0);
+  expect(info.spread).toBeLessThanOrEqual(2);
+  expect(info.allVisible).toBe(true);
+});
