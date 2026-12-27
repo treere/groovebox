@@ -121,6 +121,7 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **Grid legend**: Active step / Ghost velocity / Beat marker dots under the drum grid; clearer labels (Song mode, Performance, Line options, Load example, Bar (16)/Half-bar (8)).
 - **Mobile preview**: the landing uses a dedicated portrait screenshot (`public/demo-mobile.png`) on ≤560 px; the studio synth panels behave as a single-open accordion on mobile.
 - **Mobile 8×2 grid**: on ≤700 px the drum grid defaults to an 8-column compact layout (steps wrap into rows of 8, no horizontal scroll); toggle with the **8×2** button; the synth piano roll keeps horizontal scroll with a right-edge fade affordance.
+- **Shared player**: `player.html#p=…` (or `#z=…`) renders the shared session to WAV and loops it with one Play button, linking to the editor; example cards include **Remix** links opening the app in Simple mode (`?simple=1#song=…`).
 - **Landing demo**: the hero **▶ Play demo** button synthesizes a short 124 BPM kick/snare/hat/bass loop in the browser (no audio asset) and toggles to Stop.
 - **Shared theme**: the landing header **Theme** button and the studio **Theme** button share `groovebox/theme` (light/dark) in localStorage.
 - **Mobile**: sticky one-row transport (horizontally scrollable), 40 px step cells, 40–44 px

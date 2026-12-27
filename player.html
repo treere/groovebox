@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Groovebox — shared loop</title>
+    <style>
+      :root { color-scheme: dark; --bg:#0d0d12; --panel:#16161f; --line:#2c2c3f; --text:#f2f2fa; --muted:#a9a9c4; --accent:#ff5c7a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 15% 0%, rgba(124,92,255,.18), transparent 45%), var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+      main { width: min(440px, 100%); padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); text-align: center; }
+      h1 { margin: 0 0 8px; font-size: 1.4rem; }
+      p { color: var(--muted); font-size: .9rem; margin: 0 0 16px; }
+      button, a { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 18px; border-radius: 11px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+      button { border: none; background: var(--accent); color: #1a0610; }
+      button:disabled { opacity: .55; cursor: default; }
+      a { margin-top: 10px; color: #e6ddff; border: 1px solid rgba(124,92,255,.55); background: rgba(124,92,255,.14); width: 100%; }
+      .actions { display: grid; gap: 8px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Groovebox shared loop</h1>
+      <p id="player-info">Loading session…</p>
+      <div class="actions">
+        <button id="player-play" type="button" disabled>Rendering…</button>
+        <a id="player-open" href="./app.html">Open in Groovebox →</a>
+      </div>
+    </main>
+    <script type="module" src="/src/player.ts"></script>
+  </body>
+</html>

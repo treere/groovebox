@@ -916,3 +916,13 @@ test('LFO tempo sync persists and audio recording downloads WebM', async ({ page
   ]);
   expect(download.suggestedFilename()).toBe('groovebox-recording.webm');
 });
+
+test('remix query opens Simple mode and player page is available', async ({ page }) => {
+  await page.goto('/app.html?simple=1#song=trap-night');
+  await expect(page.locator('button[aria-label="Toggle Simple mode"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.goto('/player.html');
+  await expect(page.locator('#player-info')).toContainText('No shared session');
+});

@@ -318,6 +318,9 @@ try {
 let simpleMode = false;
 try {
   simpleMode = localStorage.getItem('groovebox/simple-mode') === '1';
+  if (new URLSearchParams(window.location.search).get('simple') === '1') {
+    simpleMode = true;
+  }
 } catch {
   simpleMode = false;
 }
