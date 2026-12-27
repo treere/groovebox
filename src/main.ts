@@ -4,6 +4,7 @@ import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { applyDrumKit, DRUM_KITS } from './drum-presets';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { createLineDelay, type LineDelay, updateLineDelay } from './line-delay';
+import { MASTER_FX_KEY, parseMasterFx, serializeMasterFx } from './master-fx';
 import { encodeMidi } from './midi';
 import { ccTarget, ccValueToUnit, type MidiCcTarget, parseCcMap, serializeCcMap } from './midi-cc';
 import {
@@ -286,27 +287,15 @@ let chorusDepth = saved?.chorusDepth ?? DEFAULT_CHORUS_DEPTH;
 let phaserMix = saved?.phaserMix ?? DEFAULT_PHASER_MIX;
 let phaserRate = saved?.phaserRate ?? DEFAULT_PHASER_RATE;
 let phaserDepth = saved?.phaserDepth ?? DEFAULT_PHASER_DEPTH;
-let eqLow = 0;
-let eqMid = 0;
-let eqHigh = 0;
-let sidechainAmount = 0;
-try {
-  const rawMaster = JSON.parse(localStorage.getItem('groovebox/master-fx') ?? '{}') as Record<
-    string,
-    unknown
-  >;
-  if (typeof rawMaster.eqLow === 'number') eqLow = Math.max(-12, Math.min(12, rawMaster.eqLow));
-  if (typeof rawMaster.eqMid === 'number') eqMid = Math.max(-12, Math.min(12, rawMaster.eqMid));
-  if (typeof rawMaster.eqHigh === 'number') eqHigh = Math.max(-12, Math.min(12, rawMaster.eqHigh));
-  if (typeof rawMaster.sidechain === 'number')
-    sidechainAmount = Math.max(0, Math.min(1, rawMaster.sidechain));
-} catch {
-  // Ignore storage errors.
-}
+const initialMasterFx = parseMasterFx(localStorage.getItem(MASTER_FX_KEY));
+let eqLow = initialMasterFx.eqLow;
+let eqMid = initialMasterFx.eqMid;
+let eqHigh = initialMasterFx.eqHigh;
+let sidechainAmount = initialMasterFx.sidechain;
 function saveMasterFx(): void {
   localStorage.setItem(
-    'groovebox/master-fx',
-    JSON.stringify({ eqLow, eqMid, eqHigh, sidechain: sidechainAmount }),
+    MASTER_FX_KEY,
+    serializeMasterFx({ eqLow, eqMid, eqHigh, sidechain: sidechainAmount }),
   );
 }
 let velocityBrush: VelocityLevel = 0;
