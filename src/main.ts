@@ -131,6 +131,14 @@ import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import { makeParamPanel } from './ui';
 import {
+  applyUserPreset as applyUserPresetToLine,
+  captureLinePreset,
+  parseUserPresets,
+  serializeUserPresets,
+  USER_PRESET_KEY,
+  type UserPreset,
+} from './user-presets';
+import {
   createReverbImpulse,
   MASTER_DEFAULT_VOLUME,
   SYNTH_DEFAULT_ATTACK,
@@ -3349,54 +3357,19 @@ function renderLineTabs(): void {
   presetList.className = 'user-presets';
   linePanel.append(presetRow, presetList);
 
-  interface UserPreset {
-    name: string;
-    data: Partial<SynthLine>;
-  }
-  const USER_PRESET_KEY = 'groovebox/user-presets';
   const readUserPresets = (): UserPreset[] => {
     try {
-      const raw = JSON.parse(localStorage.getItem(USER_PRESET_KEY) ?? '[]') as unknown;
-      return Array.isArray(raw)
-        ? raw.filter(
-            (entry): entry is UserPreset =>
-              typeof entry === 'object' &&
-              entry !== null &&
-              typeof (entry as UserPreset).name === 'string' &&
-              typeof (entry as UserPreset).data === 'object',
-          )
-        : [];
+      return parseUserPresets(localStorage.getItem(USER_PRESET_KEY));
     } catch {
       return [];
     }
   };
   const writeUserPresets = (presets: UserPreset[]): void => {
-    localStorage.setItem(USER_PRESET_KEY, JSON.stringify(presets));
+    localStorage.setItem(USER_PRESET_KEY, serializeUserPresets(presets));
   };
-  const captureLine = (line: SynthLine): Partial<SynthLine> => ({
-    waveform: line.waveform,
-    cutoff: line.cutoff,
-    octave: line.octave,
-    transpose: line.transpose,
-    decay: line.decay,
-    attack: line.attack,
-    resonance: line.resonance,
-    level: line.level,
-    arp: line.arp,
-    chord: line.chord,
-    filterType: line.filterType,
-    delaySend: line.delaySend,
-    delaySteps: line.delaySteps,
-    lfoTarget: line.lfoTarget,
-    lfoRate: line.lfoRate,
-    lfoDepth: line.lfoDepth,
-    vibratoDepth: line.vibratoDepth,
-    vibratoRate: line.vibratoRate,
-    filterEnv: line.filterEnv,
-  });
   const applyUserPreset = (preset: UserPreset): void => {
     recordHistory();
-    Object.assign(currentLine(), preset.data);
+    applyUserPresetToLine(currentLine(), preset);
     syncSynthControls();
     persist();
     updateHistoryButtons();
@@ -3438,7 +3411,7 @@ function renderLineTabs(): void {
   savePresetButton.addEventListener('click', () => {
     const name = presetNameInput.value.trim() || `Preset ${readUserPresets().length + 1}`;
     const presets = readUserPresets().filter((entry) => entry.name !== name);
-    presets.push({ name, data: captureLine(currentLine()) });
+    presets.push({ name, data: captureLinePreset(currentLine()) });
     writeUserPresets(presets);
     presetNameInput.value = '';
     renderUserPresets();
