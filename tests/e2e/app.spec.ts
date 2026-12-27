@@ -947,3 +947,22 @@ test('empty grid offers quick start groove', async ({ page }) => {
   await expect(empty).toBeHidden();
   expect(await page.locator('.step.active').count()).toBeGreaterThan(0);
 });
+
+test('visual regression: mobile compact grid is stable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app.html');
+  await expect(page.locator('.grid.compact')).toHaveScreenshot('mobile-grid.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.03,
+  });
+});
+
+test('visual regression: light theme slot bar is stable', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('button[aria-label="Toggle theme"]').click();
+  await page.addStyleTag({ content: '.slot-button { color: transparent !important; }' });
+  await expect(page.locator('.slot-row')).toHaveScreenshot('slot-row-light.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
+});
