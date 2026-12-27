@@ -121,6 +121,12 @@ import {
 import { LIBRARY_KEY, type LibraryEntry, parseLibrary, serializeLibrary } from './session-library';
 import { buildBestShareUrl, sessionFromHash } from './share';
 import {
+  CLIPBOARD_KEY,
+  type CopiedSlot,
+  parseCopiedSlot,
+  serializeCopiedSlot,
+} from './slot-clipboard';
+import {
   loadSession,
   parseSession,
   type SavedSession,
@@ -261,23 +267,9 @@ let chain = saved?.chain ?? '';
 let song: SongSection[] = (saved?.song ?? []).map((section) => ({ ...section }));
 let songSectionIndex = 0;
 let songRepeatIndex = 0;
-let copiedSlot: { pattern: Pattern; steps: StepCount; bpm: number } | null = null;
+let copiedSlot: CopiedSlot | null = null;
 try {
-  const rawClipboard = localStorage.getItem('groovebox/clipboard');
-  if (rawClipboard) {
-    const parsedClipboard = JSON.parse(rawClipboard) as {
-      pattern?: Pattern;
-      steps?: StepCount;
-      bpm?: number;
-    };
-    if (parsedClipboard.pattern && parsedClipboard.steps && parsedClipboard.bpm) {
-      copiedSlot = {
-        pattern: parsedClipboard.pattern,
-        steps: parsedClipboard.steps,
-        bpm: parsedClipboard.bpm,
-      };
-    }
-  }
+  copiedSlot = parseCopiedSlot(localStorage.getItem(CLIPBOARD_KEY));
 } catch {
   copiedSlot = null;
 }
@@ -2115,7 +2107,7 @@ copySlotButton.title = 'Copy the active slot (pattern, steps, BPM)';
 copySlotButton.addEventListener('click', () => {
   sessionMenu.open = false;
   copiedSlot = { pattern: clonePattern(pattern), steps, bpm: currentBpm() };
-  localStorage.setItem('groovebox/clipboard', JSON.stringify(copiedSlot));
+  localStorage.setItem(CLIPBOARD_KEY, serializeCopiedSlot(copiedSlot));
   copySlotButton.textContent = 'Copied ✓';
   window.setTimeout(() => {
     copySlotButton.textContent = 'Copy slot';
