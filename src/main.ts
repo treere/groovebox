@@ -118,6 +118,7 @@ import {
   Scheduler,
   stepDuration,
 } from './scheduler';
+import { LIBRARY_KEY, type LibraryEntry, parseLibrary, serializeLibrary } from './session-library';
 import { buildBestShareUrl, sessionFromHash } from './share';
 import {
   loadSession,
@@ -2169,35 +2170,16 @@ libraryDeleteButton.textContent = 'Delete';
 libraryRow.append(libraryNameInput, librarySaveButton, librarySelect, libraryDeleteButton);
 sessionPanel.append(libraryRow);
 
-interface LibraryEntry {
-  name: string;
-  data: string;
-}
-
 function readLibrary(): LibraryEntry[] {
   try {
-    const raw = localStorage.getItem('groovebox/library');
-    if (!raw) {
-      return [];
-    }
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed.filter(
-      (entry): entry is LibraryEntry =>
-        typeof entry === 'object' &&
-        entry !== null &&
-        typeof (entry as LibraryEntry).name === 'string' &&
-        typeof (entry as LibraryEntry).data === 'string',
-    );
+    return parseLibrary(localStorage.getItem(LIBRARY_KEY));
   } catch {
     return [];
   }
 }
 
 function writeLibrary(entries: LibraryEntry[]): void {
-  localStorage.setItem('groovebox/library', JSON.stringify(entries));
+  localStorage.setItem(LIBRARY_KEY, serializeLibrary(entries));
 }
 
 function renderLibrary(): void {
