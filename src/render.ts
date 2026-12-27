@@ -90,6 +90,30 @@ export function encodeWav(buffer: AudioBuffer): Blob {
   return new Blob([bytes], { type: 'audio/wav' });
 }
 
+async function encodeWavAsync(buffer: AudioBuffer): Promise<Blob> {
+  if (typeof Worker !== 'undefined') {
+    try {
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) =>
+        buffer.getChannelData(c).slice(),
+      );
+      const worker = new Worker(new URL('./wav-worker.ts', import.meta.url), { type: 'module' });
+      const data = await new Promise<ArrayBuffer>((resolve, reject) => {
+        worker.onmessage = (event: MessageEvent<ArrayBuffer>) => resolve(event.data);
+        worker.onerror = (event) => reject(new Error(event.message));
+        worker.postMessage(
+          { channels, sampleRate: buffer.sampleRate },
+          channels.map((c) => c.buffer),
+        );
+      });
+      worker.terminate();
+      return new Blob([data], { type: 'audio/wav' });
+    } catch {
+      // Fall back to main-thread encoding.
+    }
+  }
+  return encodeWav(buffer);
+}
+
 export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   const activeSlot: SlotId = options.activeSlot ?? 'a';
   const otherPattern = options.otherPattern ?? options.pattern;
@@ -264,7 +288,7 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   }
 
   const rendered = await ctx.startRendering();
-  return encodeWav(rendered);
+  return await encodeWavAsync(rendered);
 }
 
 function filterPattern(pattern: Pattern, kind: 'drum' | 'line', index: number): Pattern {

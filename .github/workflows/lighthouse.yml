@@ -1,0 +1,25 @@
+name: Lighthouse
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: |
+            https://treere.github.io/groovebox/
+            https://treere.github.io/groovebox/app.html
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+          runs: 1
