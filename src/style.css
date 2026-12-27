@@ -1869,3 +1869,21 @@ select:disabled {
 .simple-mode-button::before {
   content: "◫ ";
 }
+
+.update-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border: 1px solid rgba(124, 92, 255, 0.6);
+  border-radius: 999px;
+  background: #1b1830;
+  color: #ece8ff;
+  font-size: 0.8rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}

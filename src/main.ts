@@ -1964,6 +1964,26 @@ sessionPanel.append(sessionNameLabel);
 
 let audioRecorder: MediaRecorder | null = null;
 let audioRecordingChunks: Blob[] = [];
+let recordingUrl = '';
+const recordingAudio = document.createElement('audio');
+recordingAudio.className = 'recording-audio';
+recordingAudio.loop = true;
+recordingAudio.hidden = true;
+const recordingPlayButton = document.createElement('button');
+recordingPlayButton.type = 'button';
+recordingPlayButton.className = 'preset recording-play';
+recordingPlayButton.textContent = 'Play recording';
+recordingPlayButton.hidden = true;
+recordingPlayButton.addEventListener('click', () => {
+  if (recordingAudio.paused) {
+    void recordingAudio.play();
+    recordingPlayButton.textContent = 'Pause recording';
+  } else {
+    recordingAudio.pause();
+    recordingPlayButton.textContent = 'Play recording';
+  }
+});
+sessionPanel.append(recordingPlayButton, recordingAudio);
 const audioRecButton = document.createElement('button');
 audioRecButton.type = 'button';
 audioRecButton.className = 'preset audio-rec';
@@ -1994,6 +2014,14 @@ audioRecButton.addEventListener('click', async () => {
   recorder.addEventListener('stop', () => {
     const blob = new Blob(audioRecordingChunks, { type: 'audio/webm' });
     const url = URL.createObjectURL(blob);
+    if (recordingUrl) {
+      URL.revokeObjectURL(recordingUrl);
+    }
+    recordingUrl = url;
+    recordingAudio.src = url;
+    recordingAudio.hidden = false;
+    recordingPlayButton.hidden = false;
+    recordingPlayButton.textContent = 'Play recording';
     const link = document.createElement('a');
     link.href = url;
     link.download = 'groovebox-recording.webm';

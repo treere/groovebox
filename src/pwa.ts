@@ -17,12 +17,26 @@ export function registerServiceWorker(): void {
     return;
   }
   const hadController = navigator.serviceWorker.controller !== null;
-  let reloading = false;
+  let toastShown = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !reloading) {
-      reloading = true;
-      window.location.reload();
+    if (!hadController || toastShown) {
+      return;
     }
+    toastShown = true;
+    const toast = document.createElement('div');
+    toast.className = 'update-toast';
+    toast.setAttribute('role', 'status');
+    const label = document.createElement('span');
+    label.textContent = 'New version available';
+    const reload = document.createElement('button');
+    reload.type = 'button';
+    reload.className = 'preset';
+    reload.textContent = 'Reload';
+    reload.addEventListener('click', () => {
+      window.location.reload();
+    });
+    toast.append(label, reload);
+    document.body.append(toast);
   });
   window.addEventListener('load', () => {
     navigator.serviceWorker
