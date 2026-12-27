@@ -8,7 +8,9 @@ import {
   emptyPattern,
   NOTE_LENGTH_OPTIONS,
   normalizeNoteLength,
+  type Pattern,
   resizePattern,
+  type SynthLine,
   setSynthStep,
 } from '../../src/pattern';
 import { stepDuration } from '../../src/scheduler';
@@ -77,18 +79,39 @@ class FakeContext {
   }
 }
 
-function triggerAtLength(length: number, stepDuration = 0.1): FakeOsc {
+function lineOf(pattern: Pattern, index = 0): SynthLine {
+  const line = pattern.lines[index];
+  if (!line) {
+    throw new Error(`Missing synth line ${index}`);
+  }
+  return line;
+}
+
+function noteLengthRow(line: SynthLine, pitch: number): number[] {
+  const row = line.noteLength[pitch];
+  if (!row) {
+    throw new Error(`Missing note length row ${pitch}`);
+  }
+  return row;
+}
+
+function triggerAtLength(length: number, stepSeconds = 0.1): FakeOsc {
   const ctx = new FakeContext();
   const line = createSynthLine(16);
-  line.notes[0]![0] = true;
-  line.noteLength[0]![0] = length;
+  const notes = line.notes[0];
+  const lengths = line.noteLength[0];
+  if (!notes || !lengths) {
+    throw new Error('Missing synth row');
+  }
+  notes[0] = true;
+  lengths[0] = length;
   triggerLineStep(
     ctx as unknown as BaseAudioContext,
     new FakeGain() as unknown as AudioNode,
     line,
     0,
     0,
-    stepDuration,
+    stepSeconds,
   );
   const osc = ctx.oscillators[0];
   if (!osc) {
@@ -115,39 +138,49 @@ describe('step note length', () => {
   it('clones, resizes and clears note lengths', () => {
     const pattern = emptyPattern(16);
     setSynthStep(pattern, 0, 0, 0, true, 0);
-    pattern.lines[0]!.noteLength[0]![0] = 4;
+    const row = noteLengthRow(lineOf(pattern), 0);
+    row[0] = 4;
     const clone = clonePattern(pattern);
-    clone.lines[0]!.noteLength[0]![0] = 2;
-    expect(pattern.lines[0]!.noteLength[0]![0]).toBe(4);
+    const cloneRow = noteLengthRow(lineOf(clone), 0);
+    cloneRow[0] = 2;
+    expect(row[0]).toBe(4);
     const resized = resizePattern(pattern, 8);
-    expect(resized.lines[0]!.noteLength[0]![0]).toBe(4);
-    expect(resized.lines[0]!.noteLength[0]).toHaveLength(8);
+    const resizedRow = noteLengthRow(lineOf(resized), 0);
+    expect(resizedRow[0]).toBe(4);
+    expect(resizedRow).toHaveLength(8);
     clearNotes(pattern);
-    expect(pattern.lines[0]!.noteLength[0]![0]).toBe(1);
+    expect(row[0]).toBe(1);
   });
 
   it('round-trips note lengths through storage and share links', () => {
     const session = defaultSession();
     setSynthStep(session.pattern, 0, 0, 0, true, 0);
-    session.pattern.lines[0]!.noteLength[0]![0] = 2;
-    session.pattern.lines[0]!.noteLength[4]![3] = 0.5;
+    const line = lineOf(session.pattern);
+    noteLengthRow(line, 0)[0] = 2;
+    noteLengthRow(line, 4)[3] = 0.5;
     session.slots.a = session.pattern;
     const parsed = parseSession(JSON.parse(serializeSession(session)));
-    expect(parsed?.pattern.lines[0]?.noteLength[0]?.[0]).toBe(2);
-    expect(parsed?.pattern.lines[0]?.noteLength[4]?.[3]).toBe(0.5);
-    expect(parsed?.pattern.lines[0]?.noteLength[1]?.[0]).toBe(1);
+    const parsedLine = parsed?.pattern.lines[0];
+    expect(parsedLine?.noteLength[0]?.[0]).toBe(2);
+    expect(parsedLine?.noteLength[4]?.[3]).toBe(0.5);
+    expect(parsedLine?.noteLength[1]?.[0]).toBe(1);
 
     const shared = decodeSession(encodeSession(session));
-    expect(shared?.pattern.lines[0]?.noteLength[0]?.[0]).toBe(2);
-    expect(shared?.pattern.lines[0]?.noteLength[4]?.[3]).toBe(0.5);
-    expect(shared?.pattern.lines[0]?.noteLength[1]?.[0]).toBe(1);
+    const sharedLine = shared?.pattern.lines[0];
+    expect(sharedLine?.noteLength[0]?.[0]).toBe(2);
+    expect(sharedLine?.noteLength[4]?.[3]).toBe(0.5);
+    expect(sharedLine?.noteLength[1]?.[0]).toBe(1);
   });
 
   it('defaults legacy sessions without noteLength to one step', () => {
     const session = JSON.parse(serializeSession(defaultSession())) as Record<string, unknown>;
     session.version = 19;
     const pattern = session.pattern as { lines: Record<string, unknown>[] };
-    delete pattern.lines[0]!.noteLength;
+    const firstLine = pattern.lines[0];
+    if (!firstLine) {
+      throw new Error('Missing pattern line');
+    }
+    delete firstLine.noteLength;
     for (const line of (session.slots as Record<string, { lines: Record<string, unknown>[] }>).a
       ?.lines ?? []) {
       delete line.noteLength;

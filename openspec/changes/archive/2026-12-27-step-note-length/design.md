@@ -32,9 +32,10 @@ proposal.md.
   to 1; invalid values normalize to 1. Share encodes only non-default rows as `ln` and
   decodes with option validation. Regenerate bundled `public/examples/*.json` to v20.
 - **UI (`main.ts`, `style.css`)**: track `selectedSynth` (pitch/step) on synth cell
-  pointerdown/click/focus. The Performance panel adds a `Note length` select
-  (`aria-label="Note length"`) with options ½, 1, 2, 4 steps; it is disabled unless the
-  selected cell is active, applies on change with undo history and persists. `syncSynthCell`
+  pointerdown/click. Clicking an active unselected cell selects it without toggling;
+  clicking the selected cell toggles it off. The Performance panel adds a `Note length`
+  select (`aria-label="Note length"`) with options ½, 1, 2, 4 steps; it is disabled
+  unless the selected cell is active, applies on change with undo history and persists. `syncSynthCell`
   toggles `sustained` (length > 1) or `short` (length 0.5), writes `data-note-length`, and
   updates the aria-label; CSS renders a small corner badge (`2`/`4`/`½`) for non-default
   active cells.
