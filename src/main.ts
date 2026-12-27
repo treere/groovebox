@@ -130,6 +130,7 @@ import {
 } from './scheduler';
 import { LIBRARY_KEY, type LibraryEntry, parseLibrary, serializeLibrary } from './session-library';
 import { buildBestShareUrl, sessionFromHash } from './share';
+import { createShortcutsModal } from './shortcuts-modal';
 import {
   CLIPBOARD_KEY,
   type CopiedSlot,
@@ -5014,11 +5015,11 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.key === '?') {
     event.preventDefault();
-    shortcutsOverlay.hidden = !shortcutsOverlay.hidden;
+    shortcutsModal.toggle();
     return;
   }
   if (event.key === 'Escape') {
-    shortcutsOverlay.hidden = true;
+    shortcutsModal.close();
     qrModal.close();
     if (tour.isOpen()) {
       tour.finish();
@@ -5271,64 +5272,9 @@ synthGrid.addEventListener('click', (event) => {
 buildGrids();
 requestAnimationFrame(frame);
 
-const shortcutsOverlay = document.createElement('div');
-shortcutsOverlay.className = 'shortcuts-overlay';
-shortcutsOverlay.hidden = true;
-const shortcutsCard = document.createElement('div');
-shortcutsCard.className = 'shortcuts-card';
-const shortcutsTitle = document.createElement('h2');
-shortcutsTitle.textContent = 'Keyboard shortcuts';
-const shortcutsList = document.createElement('ul');
-const SHORTCUTS: [string, string][] = [
-  ['Space', 'Play / stop'],
-  ['1 – 8', 'Trigger drum voices'],
-  ['Ctrl/Cmd + Z', 'Undo'],
-  ['Ctrl/Cmd + Shift + Z / Y', 'Redo'],
-  ['Arrow keys', 'Move focus in the grids'],
-  ['Home / End', 'First / last step'],
-  ['?', 'Toggle this help'],
-  ['Esc', 'Close this help'],
-];
-for (const [key, action] of SHORTCUTS) {
-  const item = document.createElement('li');
-  const keyLabel = document.createElement('kbd');
-  keyLabel.textContent = key;
-  const actionLabel = document.createElement('span');
-  actionLabel.textContent = action;
-  item.append(keyLabel, actionLabel);
-  shortcutsList.append(item);
-}
-const shortcutsClose = document.createElement('button');
-shortcutsClose.type = 'button';
-shortcutsClose.className = 'preset shortcuts-close';
-shortcutsClose.textContent = 'Close';
-shortcutsClose.addEventListener('click', () => {
-  shortcutsOverlay.hidden = true;
-});
-const shortcutsReplay = document.createElement('button');
-shortcutsReplay.type = 'button';
-shortcutsReplay.className = 'preset shortcuts-replay';
-shortcutsReplay.textContent = 'Replay tour';
-shortcutsReplay.addEventListener('click', () => {
-  shortcutsOverlay.hidden = true;
-  tour.start();
-});
-const shortcutsActions = document.createElement('div');
-shortcutsActions.className = 'shortcuts-actions';
-shortcutsActions.append(shortcutsReplay, shortcutsClose);
-shortcutsCard.append(shortcutsTitle, shortcutsList, shortcutsActions);
-shortcutsOverlay.append(shortcutsCard);
-shortcutsOverlay.addEventListener('click', (event) => {
-  if (event.target === shortcutsOverlay) {
-    shortcutsOverlay.hidden = true;
-  }
-});
-document.body.append(shortcutsOverlay);
-shortcutsButton.addEventListener('click', () => {
-  shortcutsOverlay.hidden = !shortcutsOverlay.hidden;
-});
-
 const tour = createTour();
+const shortcutsModal = createShortcutsModal(() => tour.start());
+shortcutsButton.addEventListener('click', () => shortcutsModal.toggle());
 
 const qrModal = createQrModal();
 
