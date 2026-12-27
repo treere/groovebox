@@ -2,6 +2,12 @@ import './style.css';
 import qrcode from 'qrcode-generator';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { applyDrumKit, DRUM_KITS } from './drum-presets';
+import {
+  appendStepHeader as appendGridStepHeader,
+  applyGridLayout as applyGridLayoutHelper,
+  noteLengthText,
+  stepLabel,
+} from './grid-layout';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { createLineDelay, type LineDelay, updateLineDelay } from './line-delay';
 import { createMasterBus } from './master-bus';
@@ -3450,41 +3456,16 @@ let synthCells: HTMLButtonElement[][] = [];
 let columns: HTMLButtonElement[][] = [];
 let highlightedStep = -1;
 
-function stepLabel(step: number): string {
-  return String(step + 1);
+function gridLayoutOptions(isDrum: boolean) {
+  return { steps, compact: compactGrid, isDrum };
 }
 
 function applyGridLayout(grid: HTMLElement): void {
-  if (grid === drumGrid && compactGrid) {
-    grid.classList.add('compact');
-    grid.style.gridTemplateColumns = 'repeat(8, minmax(0, 1fr))';
-    grid.style.minWidth = '0';
-    return;
-  }
-  grid.classList.remove('compact');
-  grid.style.gridTemplateColumns = `84px repeat(${steps}, minmax(34px, 1fr))`;
-  grid.style.minWidth = `${84 + steps * 39}px`;
+  applyGridLayoutHelper(grid, gridLayoutOptions(grid === drumGrid));
 }
 
 function appendStepHeader(grid: HTMLElement): void {
-  if (grid === drumGrid && compactGrid) {
-    for (let step = 0; step < Math.min(8, steps); step++) {
-      const number = document.createElement('div');
-      number.className = 'step-number';
-      number.textContent = stepLabel(step);
-      grid.append(number);
-    }
-    return;
-  }
-  const corner = document.createElement('div');
-  corner.className = 'corner';
-  grid.append(corner);
-  for (let step = 0; step < steps; step++) {
-    const number = document.createElement('div');
-    number.className = 'step-number';
-    number.textContent = stepLabel(step);
-    grid.append(number);
-  }
+  appendGridStepHeader(grid, gridLayoutOptions(grid === drumGrid));
 }
 
 function syncDrumCell(voice: Voice, step: number): void {
@@ -3529,10 +3510,6 @@ function syncSynthCell(pitchIndex: number, step: number): void {
   const suffix =
     active && length !== DEFAULT_NOTE_LENGTH ? `, note length ${noteLengthText(length)}` : '';
   cell.setAttribute('aria-label', `${baseLabel}${suffix}`);
-}
-
-function noteLengthText(length: number): string {
-  return length === 0.5 ? '½ step' : length === 1 ? '1 step' : `${length} steps`;
 }
 
 function syncNoteLengthControl(): void {
