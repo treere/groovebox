@@ -12,7 +12,7 @@ import {
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { playSample } from './samples';
-import { clamp, stepDuration, swingOffset } from './scheduler';
+import { clamp, stepDuration, swingHumanizeOffset, swingOffset } from './scheduler';
 import { connectMasterLimiter, createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { triggerVoice } from './voices';
@@ -163,7 +163,8 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
           START_DELAY +
           loopOffset +
           step * stepDuration(config.bpm) +
-          (step % 2 === 1 ? swingOffset(config.bpm, options.swing) : 0);
+          (step % 2 === 1 ? swingOffset(config.bpm, options.swing) : 0) +
+          swingHumanizeOffset(config.bpm, options.swing, step);
         for (const voice of VOICES) {
           if (slotPattern.drums[voice][step] && isVoiceAudible(slotPattern, voice)) {
             const probability = slotPattern.drumProbability?.[voice]?.[step] ?? 100;

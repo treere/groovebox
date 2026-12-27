@@ -26,9 +26,22 @@ export function swingOffset(bpm: number, swing: number): number {
   return stepDuration(bpm) * (clamp(swing, MIN_SWING, MAX_SWING) / 100) * 0.5;
 }
 
+export function swingHumanizeOffset(bpm: number, swing: number, stepIndex: number): number {
+  const amount = clamp(swing, MIN_SWING, MAX_SWING) / 100;
+  if (amount <= 0) {
+    return 0;
+  }
+  const base = stepDuration(bpm) * 0.04 * amount;
+  const pattern = ((stepIndex * 37 + 13) % 11) - 5;
+  return (pattern / 5) * base;
+}
+
 export function stepTime(startTime: number, stepIndex: number, bpm: number, swing: number): number {
   return (
-    startTime + stepIndex * stepDuration(bpm) + (stepIndex % 2 === 1 ? swingOffset(bpm, swing) : 0)
+    startTime +
+    stepIndex * stepDuration(bpm) +
+    (stepIndex % 2 === 1 ? swingOffset(bpm, swing) : 0) +
+    swingHumanizeOffset(bpm, swing, stepIndex)
   );
 }
 
@@ -140,7 +153,9 @@ export class Scheduler {
 
     while (this.nextTime < horizon) {
       const time =
-        this.nextTime + (this.nextStep % 2 === 1 ? swingOffset(this.bpm, this.swing) : 0);
+        this.nextTime +
+        (this.nextStep % 2 === 1 ? swingOffset(this.bpm, this.swing) : 0) +
+        swingHumanizeOffset(this.bpm, this.swing, this.nextStep);
       this.onStep(this.nextStep, time);
       this.queue.push({ step: this.nextStep, time });
       this.nextStep = (this.nextStep + 1) % this.steps;
