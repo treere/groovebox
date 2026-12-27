@@ -124,7 +124,7 @@ import {
   saveSession,
   serializeSession,
 } from './storage';
-import { connectMasterLimiter, createSynthBus } from './synth-bus';
+import { connectMasterLimiter, createMasterEq, createSynthBus, type MasterEq } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import { makeParamPanel } from './ui';
@@ -163,6 +163,8 @@ interface AudioState {
   reverbConvolver: ConvolverNode;
   reverbWet: GainNode;
   reverbSize: number;
+  duck: GainNode;
+  masterEq: MasterEq;
   chorusDelay: DelayNode;
   chorusWet: GainNode;
   chorusLfo: OscillatorNode;
@@ -280,6 +282,29 @@ let chorusDepth = saved?.chorusDepth ?? DEFAULT_CHORUS_DEPTH;
 let phaserMix = saved?.phaserMix ?? DEFAULT_PHASER_MIX;
 let phaserRate = saved?.phaserRate ?? DEFAULT_PHASER_RATE;
 let phaserDepth = saved?.phaserDepth ?? DEFAULT_PHASER_DEPTH;
+let eqLow = 0;
+let eqMid = 0;
+let eqHigh = 0;
+let sidechainAmount = 0;
+try {
+  const rawMaster = JSON.parse(localStorage.getItem('groovebox/master-fx') ?? '{}') as Record<
+    string,
+    unknown
+  >;
+  if (typeof rawMaster.eqLow === 'number') eqLow = Math.max(-12, Math.min(12, rawMaster.eqLow));
+  if (typeof rawMaster.eqMid === 'number') eqMid = Math.max(-12, Math.min(12, rawMaster.eqMid));
+  if (typeof rawMaster.eqHigh === 'number') eqHigh = Math.max(-12, Math.min(12, rawMaster.eqHigh));
+  if (typeof rawMaster.sidechain === 'number')
+    sidechainAmount = Math.max(0, Math.min(1, rawMaster.sidechain));
+} catch {
+  // Ignore storage errors.
+}
+function saveMasterFx(): void {
+  localStorage.setItem(
+    'groovebox/master-fx',
+    JSON.stringify({ eqLow, eqMid, eqHigh, sidechain: sidechainAmount }),
+  );
+}
 let velocityBrush: VelocityLevel = 0;
 let fillArmed = false;
 try {
@@ -1736,6 +1761,9 @@ async function exportWav(): Promise<void> {
       phaserMix,
       phaserRate,
       phaserDepth,
+      eqLow,
+      eqMid,
+      eqHigh,
       sampleData: await collectSampleData(),
     });
     const url = URL.createObjectURL(blob);
@@ -1827,6 +1855,9 @@ exportStemsButton.addEventListener('click', () => {
         phaserMix,
         phaserRate,
         phaserDepth,
+        eqLow,
+        eqMid,
+        eqHigh,
         sampleData: await collectSampleData(),
       });
       const files = await Promise.all(
@@ -2941,6 +2972,73 @@ const phaserDepthInput = addSynthRange({
   container: fxGrid,
 });
 
+const sidechainInput = addSynthRange({
+  label: 'Sidechain',
+  aria: 'Sidechain',
+  className: 'out-sidechain',
+  min: 0,
+  max: 100,
+  step: 1,
+  value: Math.round(sidechainAmount * 100),
+  format: (value) => `${Math.round(value)}%`,
+  apply: (value) => {
+    sidechainAmount = value / 100;
+    saveMasterFx();
+  },
+  container: fxGrid,
+});
+
+const eqLowInput = addSynthRange({
+  label: 'EQ low',
+  aria: 'EQ low',
+  className: 'out-eq-low',
+  min: -12,
+  max: 12,
+  step: 1,
+  value: eqLow,
+  format: (value) => `${value > 0 ? '+' : ''}${Math.round(value)} dB`,
+  apply: (value) => {
+    eqLow = value;
+    saveMasterFx();
+    updateMasterAudio();
+  },
+  container: fxGrid,
+});
+
+const eqMidInput = addSynthRange({
+  label: 'EQ mid',
+  aria: 'EQ mid',
+  className: 'out-eq-mid',
+  min: -12,
+  max: 12,
+  step: 1,
+  value: eqMid,
+  format: (value) => `${value > 0 ? '+' : ''}${Math.round(value)} dB`,
+  apply: (value) => {
+    eqMid = value;
+    saveMasterFx();
+    updateMasterAudio();
+  },
+  container: fxGrid,
+});
+
+const eqHighInput = addSynthRange({
+  label: 'EQ high',
+  aria: 'EQ high',
+  className: 'out-eq-high',
+  min: -12,
+  max: 12,
+  step: 1,
+  value: eqHigh,
+  format: (value) => `${value > 0 ? '+' : ''}${Math.round(value)} dB`,
+  apply: (value) => {
+    eqHigh = value;
+    saveMasterFx();
+    updateMasterAudio();
+  },
+  container: fxGrid,
+});
+
 const synthScroll = document.createElement('div');
 synthScroll.className = 'grid-scroll synth-scroll';
 synthSection.section.append(synthScroll);
@@ -3741,6 +3839,16 @@ function persist(): void {
   saveSession(currentSession());
 }
 
+function updateMasterAudio(): void {
+  if (!audio) {
+    return;
+  }
+  const now = audio.ctx.currentTime;
+  audio.masterEq.low.gain.setValueAtTime(eqLow, now);
+  audio.masterEq.mid.gain.setValueAtTime(eqMid, now);
+  audio.masterEq.high.gain.setValueAtTime(eqHigh, now);
+}
+
 function updateEchoAudio(): void {
   if (!audio) {
     return;
@@ -3926,7 +4034,32 @@ function syncEchoControls(): void {
     String(Math.round(phaserDepth * 100)),
     `${Math.round(phaserDepth * 100)}%`,
   );
+  setRange(
+    sidechainInput,
+    'out-sidechain',
+    String(Math.round(sidechainAmount * 100)),
+    `${Math.round(sidechainAmount * 100)}%`,
+  );
+  setRange(
+    eqLowInput,
+    'out-eq-low',
+    String(eqLow),
+    `${eqLow > 0 ? '+' : ''}${Math.round(eqLow)} dB`,
+  );
+  setRange(
+    eqMidInput,
+    'out-eq-mid',
+    String(eqMid),
+    `${eqMid > 0 ? '+' : ''}${Math.round(eqMid)} dB`,
+  );
+  setRange(
+    eqHighInput,
+    'out-eq-high',
+    String(eqHigh),
+    `${eqHigh > 0 ? '+' : ''}${Math.round(eqHigh)} dB`,
+  );
   updateEchoAudio();
+  updateMasterAudio();
 }
 
 function snapshot(): Snapshot {
@@ -4481,7 +4614,11 @@ async function ensureAudio(): Promise<AudioState> {
     const ctx = new AudioContext();
     const master = ctx.createGain();
     master.gain.value = volume;
-    connectMasterLimiter(ctx, master);
+    const duck = ctx.createGain();
+    duck.gain.value = 1;
+    master.connect(duck);
+    const masterEq = createMasterEq(ctx, duck, { lowDb: eqLow, midDb: eqMid, highDb: eqHigh });
+    connectMasterLimiter(ctx, masterEq.high);
     const graph = createSynthBus(ctx, master, {
       bpm: currentBpm(),
       echoMix,
@@ -4595,6 +4732,12 @@ async function ensureAudio(): Promise<AudioState> {
             }
           }
         }
+        if (sidechainAmount > 0 && pattern.drums.kick?.[step]) {
+          const depth = 1 - sidechainAmount * 0.6;
+          duck.gain.cancelScheduledValues(time);
+          duck.gain.setValueAtTime(depth, time);
+          duck.gain.linearRampToValueAtTime(1, time + 0.18);
+        }
         if (fillArmed && step >= steps - 4) {
           const fillStep = step - (steps - 4);
           const fillVoices: Voice[] =
@@ -4670,6 +4813,8 @@ async function ensureAudio(): Promise<AudioState> {
       reverbConvolver,
       reverbWet,
       reverbSize,
+      duck,
+      masterEq,
       chorusDelay,
       chorusWet,
       chorusLfo,
@@ -4689,6 +4834,7 @@ async function ensureAudio(): Promise<AudioState> {
   audio.scheduler.setSwing(currentSwing());
   audio.scheduler.setSteps(steps);
   updateEchoAudio();
+  updateMasterAudio();
   await ensureSampleBuffers(audio.ctx);
   return audio;
 }

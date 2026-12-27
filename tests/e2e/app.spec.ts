@@ -864,3 +864,23 @@ test('Fill arms last-beat drum fill and persists', async ({ page }) => {
     page.locator('button[aria-label="Fill — add drum fill on last beat"]'),
   ).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('master EQ and sidechain controls persist', async ({ page }) => {
+  await page.goto('/app.html');
+  const set = async (label: string, value: string) => {
+    await page.locator(`input[aria-label="${label}"]`).evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  };
+  await set('EQ low', '4');
+  await set('EQ mid', '-3');
+  await set('EQ high', '2');
+  await set('Sidechain', '50');
+  await page.reload();
+  await expect(page.locator('input[aria-label="EQ low"]')).toHaveValue('4');
+  await expect(page.locator('input[aria-label="EQ mid"]')).toHaveValue('-3');
+  await expect(page.locator('input[aria-label="EQ high"]')).toHaveValue('2');
+  await expect(page.locator('input[aria-label="Sidechain"]')).toHaveValue('50');
+});

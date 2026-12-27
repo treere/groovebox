@@ -13,7 +13,7 @@ import {
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { playSample } from './samples';
 import { clamp, stepDuration, swingHumanizeOffset, swingOffset } from './scheduler';
-import { connectMasterLimiter, createSynthBus } from './synth-bus';
+import { connectMasterLimiter, createMasterEq, createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { triggerVoice } from './voices';
 
@@ -45,6 +45,9 @@ export interface RenderOptions {
   phaserMix?: number;
   phaserRate?: number;
   phaserDepth?: number;
+  eqLow?: number;
+  eqMid?: number;
+  eqHigh?: number;
   sampleData?: Record<string, ArrayBuffer>;
 }
 
@@ -135,7 +138,16 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   }
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
-  connectMasterLimiter(ctx, master);
+  if (options.eqLow || options.eqMid || options.eqHigh) {
+    const eq = createMasterEq(ctx, master, {
+      lowDb: options.eqLow ?? 0,
+      midDb: options.eqMid ?? 0,
+      highDb: options.eqHigh ?? 0,
+    });
+    connectMasterLimiter(ctx, eq.high);
+  } else {
+    connectMasterLimiter(ctx, master);
+  }
   const { synthBus, reverbInput } = createSynthBus(ctx, master, {
     bpm: options.bpm,
     echoMix: options.echoMix,

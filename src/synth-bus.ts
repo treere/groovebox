@@ -166,3 +166,37 @@ export function connectMasterLimiter(
   limiter.connect(ctx.destination);
   return limiter;
 }
+
+export interface MasterEqOptions {
+  lowDb: number;
+  midDb: number;
+  highDb: number;
+}
+
+export interface MasterEq {
+  low: BiquadFilterNode;
+  mid: BiquadFilterNode;
+  high: BiquadFilterNode;
+}
+
+export function createMasterEq(
+  ctx: BaseAudioContext,
+  input: AudioNode,
+  options: MasterEqOptions,
+): MasterEq {
+  const low = ctx.createBiquadFilter();
+  low.type = 'lowshelf';
+  low.frequency.value = 140;
+  low.gain.value = clamp(options.lowDb, -12, 12);
+  const mid = ctx.createBiquadFilter();
+  mid.type = 'peaking';
+  mid.frequency.value = 1000;
+  mid.Q.value = 1;
+  mid.gain.value = clamp(options.midDb, -12, 12);
+  const high = ctx.createBiquadFilter();
+  high.type = 'highshelf';
+  high.frequency.value = 6500;
+  high.gain.value = clamp(options.highDb, -12, 12);
+  input.connect(low).connect(mid).connect(high);
+  return { low, mid, high };
+}
