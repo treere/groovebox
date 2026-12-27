@@ -3853,39 +3853,6 @@ function buildGrids(): void {
       if (step % 4 === 0) {
         cell.classList.add('beat');
       }
-      const key = `drum:${voice}:${step}`;
-      cell.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'touch') {
-          const current = pattern.drums[voice][step] ?? false;
-          const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
-          const targetActive = !(current && currentLevel === velocityBrush);
-          touchHoldTimer = window.setTimeout(() => {
-            touchHoldTimer = undefined;
-            touchPaintActive = true;
-            suppressNextClick = true;
-            beginPaint(key, targetActive, (mode) =>
-              setDrumCell(voice, step, mode, mode ? velocityBrush : 0),
-            );
-          }, 350);
-          return;
-        }
-        if (event.button !== 0) {
-          return;
-        }
-        suppressNextClick = true;
-        const current = pattern.drums[voice][step] ?? false;
-        const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
-        const targetActive = !(current && currentLevel === velocityBrush);
-        beginPaint(key, targetActive, (mode) =>
-          setDrumCell(voice, step, mode, mode ? velocityBrush : 0),
-        );
-      });
-      cell.addEventListener('pointerenter', (event) => {
-        if (event.pointerType === 'touch' || (event.buttons & 1) === 0) {
-          return;
-        }
-        continuePaint(key, (mode) => setDrumCell(voice, step, mode, mode ? velocityBrush : 0));
-      });
       drumFragment.append(cell);
       rowCells.push(cell);
       columns[step]?.push(cell);
@@ -3927,45 +3894,6 @@ function buildGrids(): void {
       if (step % 4 === 0) {
         cell.classList.add('beat');
       }
-      const key = `synth:${pitch}:${step}`;
-      cell.addEventListener('pointerdown', (event) => {
-        const line = currentLine();
-        const current = line.notes[pitch]?.[step] ?? false;
-        const alreadySelected = selectedSynth?.pitch === pitch && selectedSynth.step === step;
-        setSelectedSynth(pitch, step);
-        if (current && !alreadySelected) {
-          suppressNextClick = true;
-          return;
-        }
-        if (event.pointerType === 'touch') {
-          const currentLevel = line.velocity[pitch]?.[step] ?? 0;
-          const targetActive = !(current && currentLevel === velocityBrush);
-          touchHoldTimer = window.setTimeout(() => {
-            touchHoldTimer = undefined;
-            touchPaintActive = true;
-            suppressNextClick = true;
-            beginPaint(key, targetActive, (mode) =>
-              setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
-            );
-          }, 350);
-          return;
-        }
-        if (event.button !== 0) {
-          return;
-        }
-        suppressNextClick = true;
-        const currentLevel = line.velocity[pitch]?.[step] ?? 0;
-        const targetActive = !(current && currentLevel === velocityBrush);
-        beginPaint(key, targetActive, (mode) =>
-          setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
-        );
-      });
-      cell.addEventListener('pointerenter', (event) => {
-        if (event.pointerType === 'touch' || (event.buttons & 1) === 0) {
-          return;
-        }
-        continuePaint(key, (mode) => setSynthCell(pitch, step, mode, mode ? velocityBrush : 0));
-      });
       synthFragment.append(cell);
       rowCells.push(cell);
       columns[step]?.push(cell);
@@ -5256,6 +5184,114 @@ function cellFromEvent(event: Event): HTMLButtonElement | null {
   const target = event.target;
   return target instanceof Element ? target.closest<HTMLButtonElement>('.step') : null;
 }
+
+drumGrid.addEventListener('pointerdown', (event) => {
+  const cell = cellFromEvent(event);
+  if (!cell || !cell.dataset.voice) {
+    return;
+  }
+  const voice = cell.dataset.voice as Voice;
+  const step = Number(cell.dataset.step);
+  if (!Number.isInteger(step)) {
+    return;
+  }
+  const key = `drum:${voice}:${step}`;
+  if (event.pointerType === 'touch') {
+    const current = pattern.drums[voice]?.[step] ?? false;
+    const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
+    const targetActive = !(current && currentLevel === velocityBrush);
+    touchHoldTimer = window.setTimeout(() => {
+      touchHoldTimer = undefined;
+      touchPaintActive = true;
+      suppressNextClick = true;
+      beginPaint(key, targetActive, (mode) =>
+        setDrumCell(voice, step, mode, mode ? velocityBrush : 0),
+      );
+    }, 350);
+    return;
+  }
+  if (event.button !== 0) {
+    return;
+  }
+  suppressNextClick = true;
+  const current = pattern.drums[voice]?.[step] ?? false;
+  const currentLevel = pattern.drumVelocity[voice]?.[step] ?? 0;
+  const targetActive = !(current && currentLevel === velocityBrush);
+  beginPaint(key, targetActive, (mode) => setDrumCell(voice, step, mode, mode ? velocityBrush : 0));
+});
+drumGrid.addEventListener('pointerover', (event) => {
+  const cell = cellFromEvent(event);
+  if (!cell || !cell.dataset.voice) {
+    return;
+  }
+  if (event.pointerType === 'touch' || (event.buttons & 1) === 0) {
+    return;
+  }
+  const step = Number(cell.dataset.step);
+  if (Number.isInteger(step)) {
+    continuePaint(`drum:${cell.dataset.voice}:${step}`, (mode) =>
+      setDrumCell(cell.dataset.voice as Voice, step, mode, mode ? velocityBrush : 0),
+    );
+  }
+});
+synthGrid.addEventListener('pointerdown', (event) => {
+  const cell = cellFromEvent(event);
+  if (!cell || cell.dataset.pitch === undefined) {
+    return;
+  }
+  const pitch = Number(cell.dataset.pitch);
+  const step = Number(cell.dataset.step);
+  if (!Number.isInteger(pitch) || !Number.isInteger(step)) {
+    return;
+  }
+  const key = `synth:${pitch}:${step}`;
+  const line = currentLine();
+  const current = line.notes[pitch]?.[step] ?? false;
+  const alreadySelected = selectedSynth?.pitch === pitch && selectedSynth.step === step;
+  setSelectedSynth(pitch, step);
+  if (current && !alreadySelected) {
+    suppressNextClick = true;
+    return;
+  }
+  if (event.pointerType === 'touch') {
+    const currentLevel = line.velocity[pitch]?.[step] ?? 0;
+    const targetActive = !(current && currentLevel === velocityBrush);
+    touchHoldTimer = window.setTimeout(() => {
+      touchHoldTimer = undefined;
+      touchPaintActive = true;
+      suppressNextClick = true;
+      beginPaint(key, targetActive, (mode) =>
+        setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
+      );
+    }, 350);
+    return;
+  }
+  if (event.button !== 0) {
+    return;
+  }
+  suppressNextClick = true;
+  const currentLevel = line.velocity[pitch]?.[step] ?? 0;
+  const targetActive = !(current && currentLevel === velocityBrush);
+  beginPaint(key, targetActive, (mode) =>
+    setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
+  );
+});
+synthGrid.addEventListener('pointerover', (event) => {
+  const cell = cellFromEvent(event);
+  if (!cell || cell.dataset.pitch === undefined) {
+    return;
+  }
+  if (event.pointerType === 'touch' || (event.buttons & 1) === 0) {
+    return;
+  }
+  const pitch = Number(cell.dataset.pitch);
+  const step = Number(cell.dataset.step);
+  if (Number.isInteger(pitch) && Number.isInteger(step)) {
+    continuePaint(`synth:${pitch}:${step}`, (mode) =>
+      setSynthCell(pitch, step, mode, mode ? velocityBrush : 0),
+    );
+  }
+});
 
 drumGrid.addEventListener('keydown', (event) => {
   const cell = cellFromEvent(event);
