@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keep landing and studio theme consistent.
+Provide a shared light/dark theme toggle on the landing page so the choice stays consistent with the Groovebox studio.
 
 ## Requirements
 
