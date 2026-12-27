@@ -145,6 +145,7 @@ import type { MasterEq } from './synth-bus';
 import { createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
+import { applyThemeToDocument, nextTheme, saveTheme, themeFromStorage } from './theme';
 import { makeParamPanel } from './ui';
 import {
   applyUserPreset as applyUserPresetToLine,
@@ -397,10 +398,7 @@ let midiLearnTarget: MidiCcTarget | null = null;
 const undoStack: Snapshot[] = [];
 let redoStack: Snapshot[] = [];
 
-const savedTheme = localStorage.getItem('groovebox/theme');
-if (savedTheme === 'light') {
-  document.documentElement.dataset.theme = 'light';
-}
+applyThemeToDocument(themeFromStorage(localStorage), document.documentElement);
 
 const root = document.querySelector<HTMLDivElement>('#app');
 if (!root) {
@@ -523,13 +521,10 @@ themeButton.title = 'Toggle light/dark theme';
 themeButton.setAttribute('aria-label', 'Toggle theme');
 controls.append(themeButton);
 themeButton.addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  if (next === 'light') {
-    document.documentElement.dataset.theme = 'light';
-  } else {
-    delete document.documentElement.dataset.theme;
-  }
-  localStorage.setItem('groovebox/theme', next);
+  const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  const next = nextTheme(current);
+  applyThemeToDocument(next, document.documentElement);
+  saveTheme(localStorage, next);
 });
 
 const shortcutsButton = document.createElement('button');

@@ -41,6 +41,8 @@ if (demoButton instanceof HTMLButtonElement) {
   });
 }
 
+import { applyThemeToDocument, nextTheme, saveTheme, type Theme } from './theme';
+
 const themeButton = document.getElementById('theme-toggle');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 function syncThemeButton(): void {
@@ -53,27 +55,17 @@ function syncThemeButton(): void {
 syncThemeButton();
 if (themeButton instanceof HTMLButtonElement) {
   themeButton.addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    if (next === 'light') {
-      document.documentElement.dataset.theme = 'light';
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-    try {
-      localStorage.setItem('groovebox/theme', next);
-    } catch {
-      // Ignore storage errors.
-    }
+    const current: Theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    const next = nextTheme(current);
+    applyThemeToDocument(next, document.documentElement, themeMeta);
+    saveTheme(localStorage, next);
     syncThemeButton();
   });
 }
 window.addEventListener('storage', (event) => {
   if (event.key === 'groovebox/theme') {
-    if (event.newValue === 'light') {
-      document.documentElement.dataset.theme = 'light';
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
+    const next: Theme = event.newValue === 'light' ? 'light' : 'dark';
+    applyThemeToDocument(next, document.documentElement, themeMeta);
     syncThemeButton();
   }
 });
