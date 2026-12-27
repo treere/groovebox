@@ -296,7 +296,7 @@ test('example session JSON files are served by the frontend', async ({ request }
     const response = await request.get(`/examples/${name}.json`);
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.version).toBe(19);
+    expect(body.version).toBe(20);
   }
 });
 
@@ -796,4 +796,59 @@ test('landing uses the dedicated mobile preview on phones', async ({ page }) => 
     .locator('.hero-preview img')
     .evaluate((img) => (img as HTMLImageElement).currentSrc);
   expect(src).toContain('demo-mobile.png');
+});
+
+test('synth chord and note length persist', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.selectOption('select[aria-label="Synth chord"]', 'minor');
+  await page.locator('details.perf-menu summary').click();
+  const step = page.locator('.synth-step').first();
+  await step.click();
+  await page.selectOption('select[aria-label="Note length"]', '2');
+  await page.reload();
+  await expect(page.locator('select[aria-label="Synth chord"]')).toHaveValue('minor');
+  const lengths = await page.evaluate(() => {
+    const raw = localStorage.getItem('drum-machine/session');
+    if (!raw) {
+      return [];
+    }
+    const session = JSON.parse(raw);
+    return session.pattern.lines.flatMap((line: { noteLength: number[][] }) =>
+      line.noteLength.flat(),
+    );
+  });
+  expect(lengths).toContain(2);
+});
+
+test('note length selector marks sustained and short steps with undo/redo', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('details.perf-menu summary').click();
+  const select = page.locator('select[aria-label="Note length"]');
+  await expect(select).toBeDisabled();
+  const cell = page.locator('.synth-step[data-pitch="11"][data-step="0"]');
+  await cell.click();
+  await expect(select).toBeEnabled();
+  await expect(select).toHaveValue('1');
+  await expect(cell).not.toHaveClass(/sustained/);
+
+  await select.selectOption('2');
+  await expect(cell).toHaveClass(/sustained/);
+  await expect(cell).toHaveAttribute('data-note-length', '2');
+  await expect(cell).toHaveAttribute('aria-label', /note length 2 steps/);
+
+  await page.locator('button.history-button', { hasText: 'Undo' }).click();
+  await expect(cell).not.toHaveClass(/sustained/);
+  await expect(select).toHaveValue('1');
+  await page.locator('button.history-button', { hasText: 'Redo' }).click();
+  await expect(cell).toHaveClass(/sustained/);
+  await expect(select).toHaveValue('2');
+
+  await select.selectOption('0.5');
+  await expect(cell).toHaveClass(/short/);
+  await expect(cell).not.toHaveClass(/sustained/);
+  await expect(cell).toHaveAttribute('data-note-length', '0.5');
+
+  await cell.click();
+  await expect(select).toBeDisabled();
+  await expect(cell).not.toHaveClass(/short/);
 });

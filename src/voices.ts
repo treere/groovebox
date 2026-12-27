@@ -40,6 +40,7 @@ export function synthParamsForLine(line: SynthLine): SynthParams {
 }
 
 export const SYNTH_MIN_CUTOFF = 200;
+const GATE_MAX_RELEASE = 0.06;
 export const SYNTH_MAX_CUTOFF = 8000;
 export const SYNTH_DEFAULT_CUTOFF = 1200;
 export const SYNTH_DEFAULT_WAVEFORM: SynthWaveform = 'sawtooth';
@@ -311,6 +312,7 @@ export function triggerSynth(
   params: SynthParams,
   velocity = 1,
   send?: { node: AudioNode; gain: number },
+  gate?: number,
 ): void {
   const level = Math.min(1, Math.max(0, params.level));
   if (level <= 0 || velocity <= 0) {
@@ -341,6 +343,18 @@ export function triggerSynth(
 
   const attack = Math.min(SYNTH_MAX_ATTACK, Math.max(SYNTH_MIN_ATTACK, params.attack));
   const decay = Math.min(SYNTH_MAX_DECAY, Math.max(SYNTH_MIN_DECAY, params.decay));
+  const gateSeconds =
+    typeof gate === 'number' && Number.isFinite(gate) && gate > 0 ? gate : undefined;
+  const attackTime =
+    gateSeconds === undefined
+      ? attack
+      : Math.min(attack, Math.max(SYNTH_MIN_ATTACK, gateSeconds * 0.5));
+  const release =
+    gateSeconds === undefined ? 0 : Math.min(GATE_MAX_RELEASE, Math.max(0.005, gateSeconds * 0.25));
+  const endTime =
+    gateSeconds === undefined
+      ? time + attackTime + decay + 0.05
+      : time + Math.max(attackTime, gateSeconds) + release + 0.02;
   const vibratoDepth = Math.min(1, Math.max(0, params.vibratoDepth ?? 0));
   if (vibratoDepth > 0) {
     const lfo = ctx.createOscillator();
@@ -350,13 +364,19 @@ export function triggerSynth(
     lfoGain.gain.setValueAtTime(vibratoDepth * 35, time);
     lfo.connect(lfoGain).connect(osc.detune);
     lfo.start(time);
-    lfo.stop(time + attack + decay + 0.05);
+    lfo.stop(endTime);
   }
   const peak = Math.max(0.002, 0.25 * level * Math.min(2, velocity));
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, time);
-  gain.gain.linearRampToValueAtTime(peak, time + attack);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + attack + decay);
+  gain.gain.linearRampToValueAtTime(peak, time + attackTime);
+  if (gateSeconds === undefined) {
+    gain.gain.exponentialRampToValueAtTime(0.001, time + attackTime + decay);
+  } else {
+    const holdEnd = time + Math.max(attackTime, gateSeconds);
+    gain.gain.setValueAtTime(peak, holdEnd);
+    gain.gain.exponentialRampToValueAtTime(0.001, holdEnd + release);
+  }
 
   const lfoTarget = params.lfoTarget ?? 'off';
   const lfoDepth = Math.min(1, Math.max(0, params.lfoDepth ?? 0));
@@ -373,14 +393,15 @@ export function triggerSynth(
       lfo.connect(lfoGain).connect(gain.gain);
     }
     lfo.start(time);
-    lfo.stop(time + attack + decay + 0.05);
+    lfo.stop(endTime);
   }
   osc.connect(filter).connect(gain).connect(output);
+
   if (send && send.gain > 0) {
     const sendGain = ctx.createGain();
     sendGain.gain.setValueAtTime(Math.min(1, Math.max(0, send.gain)), time);
     gain.connect(sendGain).connect(send.node);
   }
   osc.start(time);
-  osc.stop(time + attack + decay + 0.05);
+  osc.stop(endTime);
 }

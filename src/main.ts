@@ -16,6 +16,7 @@ import {
 } from './midi-input';
 import {
   addSynthLine,
+  CHORD_TYPES,
   clearNotes,
   clonePattern,
   DEFAULT_CHORUS_DEPTH,
@@ -25,6 +26,7 @@ import {
   DEFAULT_ECHO_MIX,
   DEFAULT_ECHO_STEPS,
   DEFAULT_HUMANIZE,
+  DEFAULT_NOTE_LENGTH,
   DEFAULT_PHASER_DEPTH,
   DEFAULT_PHASER_MIX,
   DEFAULT_PHASER_RATE,
@@ -62,7 +64,9 @@ import {
   MIN_SYNTH_OCTAVE,
   MIN_SYNTH_TRANSPOSE,
   MIN_VIBRATO_RATE,
+  NOTE_LENGTH_OPTIONS,
   normalizeChain,
+  normalizeNoteLength,
   type Pattern,
   PRESETS,
   presetDrums,
@@ -78,6 +82,7 @@ import {
   SYNTH_FILTER_TYPES,
   SYNTH_PITCHES,
   type SynthArp,
+  type SynthChord,
   type SynthFilterType,
   type SynthLine,
   setDrumStep,
@@ -296,6 +301,7 @@ const perfBrush = {
   ratchet: DEFAULT_RATCHET,
   humanize: DEFAULT_HUMANIZE,
 };
+let selectedSynth: { pitch: number; step: number } | null = null;
 const sampleBuffers = new Map<string, AudioBuffer>();
 let sampleVoice: Voice = 'kick';
 let chainPosition = 0;
@@ -1432,6 +1438,48 @@ for (const [labelText, input, output] of [
   row.append(label, input, output);
   perfPanel.append(row);
 }
+const noteLengthSelect = document.createElement('select');
+noteLengthSelect.setAttribute('aria-label', 'Note length');
+noteLengthSelect.title = 'Length of the selected active synth step';
+noteLengthSelect.disabled = true;
+for (const length of NOTE_LENGTH_OPTIONS) {
+  const option = document.createElement('option');
+  option.value = String(length);
+  option.textContent = length === 0.5 ? '½ step' : length === 1 ? '1 step' : `${length} steps`;
+  noteLengthSelect.append(option);
+}
+noteLengthSelect.value = String(DEFAULT_NOTE_LENGTH);
+const noteLengthRow = document.createElement('label');
+noteLengthRow.className = 'perf-row perf-note-length';
+const noteLengthLabel = document.createElement('span');
+noteLengthLabel.className = 'control-label';
+noteLengthLabel.textContent = 'Note length';
+noteLengthRow.append(noteLengthLabel, noteLengthSelect);
+perfPanel.append(noteLengthRow);
+noteLengthSelect.addEventListener('change', () => {
+  if (!selectedSynth) {
+    return;
+  }
+  const line = currentLine();
+  const { pitch, step } = selectedSynth;
+  if (!line.notes[pitch]?.[step]) {
+    return;
+  }
+  const next = normalizeNoteLength(Number(noteLengthSelect.value));
+  const current = normalizeNoteLength(line.noteLength?.[pitch]?.[step] ?? DEFAULT_NOTE_LENGTH);
+  if (next === current) {
+    noteLengthSelect.value = String(current);
+    return;
+  }
+  recordHistory();
+  if (line.noteLength?.[pitch]) {
+    line.noteLength[pitch][step] = next;
+  }
+  syncSynthCell(pitch, step);
+  syncNoteLengthControl();
+  persist();
+  updateHistoryButtons();
+});
 perfPanel.prepend(perfHint);
 perfProbability.addEventListener('input', () => {
   perfBrush.probability = clamp(Number(perfProbability.value), 0, 100);
@@ -2518,6 +2566,28 @@ arpSelect.addEventListener('change', () => {
   persist();
 });
 
+const chordSelect = document.createElement('select');
+chordSelect.setAttribute('aria-label', 'Synth chord');
+for (const chord of CHORD_TYPES) {
+  const option = document.createElement('option');
+  option.value = chord;
+  option.textContent =
+    chord === 'off' ? 'Off' : chord === 'major' ? 'Major' : chord === 'minor' ? 'Minor' : 'Fifth';
+  chordSelect.append(option);
+}
+chordSelect.value = 'off';
+const chordGroup = document.createElement('label');
+chordGroup.className = 'control';
+const chordLabel = document.createElement('span');
+chordLabel.className = 'control-label';
+chordLabel.textContent = 'Chord';
+chordGroup.append(chordLabel, chordSelect);
+shapeGrid.append(chordGroup);
+chordSelect.addEventListener('change', () => {
+  currentLine().chord = chordSelect.value as SynthChord;
+  persist();
+});
+
 const vibratoDepthInput = addSynthRange({
   label: 'Vibrato',
   aria: 'Synth vibrato depth',
@@ -2877,6 +2947,7 @@ function syncSynthControls(): void {
   transposeInput.value = String(line.transpose);
   transposeReadout.textContent = `${line.transpose > 0 ? '+' : ''}${line.transpose} st`;
   arpSelect.value = line.arp;
+  chordSelect.value = line.chord ?? 'off';
   decayInput.value = String(Math.round(line.decay * 1000));
   decayReadout.textContent = `${line.decay.toFixed(2)} s`;
   resonanceInput.value = String(line.resonance);
@@ -3009,6 +3080,7 @@ function selectLine(index: number): void {
     return;
   }
   activeLine = index;
+  selectedSynth = null;
   refreshSynthLineUi();
 }
 
@@ -3115,11 +3187,56 @@ function syncSynthCell(pitchIndex: number, step: number): void {
   const line = currentLine();
   const active = line.notes[pitchIndex]?.[step] ?? false;
   const level = line.velocity[pitchIndex]?.[step] ?? 0;
+  const length = normalizeNoteLength(line.noteLength?.[pitchIndex]?.[step] ?? DEFAULT_NOTE_LENGTH);
   cell.classList.toggle('active', active);
   cell.classList.toggle('accent', active && level === 1);
   cell.classList.toggle('ghost', active && level === 2);
+  cell.classList.toggle('sustained', active && length > 1);
+  cell.classList.toggle('short', active && length < 1);
+  cell.classList.toggle(
+    'selected',
+    selectedSynth?.pitch === pitchIndex && selectedSynth.step === step,
+  );
   cell.dataset.velocity = String(active ? level : 0);
+  cell.dataset.noteLength = String(length);
   cell.setAttribute('aria-pressed', String(active));
+  const baseLabel =
+    cell.dataset.baseLabel ??
+    `Synth ${synthPitchLabel(pitchIndex, line.octave, line.transpose)} step ${stepLabel(step)}`;
+  const suffix =
+    active && length !== DEFAULT_NOTE_LENGTH ? `, note length ${noteLengthText(length)}` : '';
+  cell.setAttribute('aria-label', `${baseLabel}${suffix}`);
+}
+
+function noteLengthText(length: number): string {
+  return length === 0.5 ? '½ step' : length === 1 ? '1 step' : `${length} steps`;
+}
+
+function syncNoteLengthControl(): void {
+  if (!selectedSynth) {
+    noteLengthSelect.disabled = true;
+    noteLengthSelect.value = String(DEFAULT_NOTE_LENGTH);
+    return;
+  }
+  const line = currentLine();
+  const { pitch, step } = selectedSynth;
+  const active = line.notes[pitch]?.[step] ?? false;
+  const length = normalizeNoteLength(line.noteLength?.[pitch]?.[step] ?? DEFAULT_NOTE_LENGTH);
+  noteLengthSelect.disabled = !active;
+  noteLengthSelect.value = String(length);
+}
+
+function setSelectedSynth(pitch: number, step: number): void {
+  const previous = selectedSynth;
+  if (previous?.pitch === pitch && previous.step === step) {
+    return;
+  }
+  selectedSynth = { pitch, step };
+  if (previous) {
+    syncSynthCell(previous.pitch, previous.step);
+  }
+  syncSynthCell(pitch, step);
+  syncNoteLengthControl();
 }
 
 function syncAll(): void {
@@ -3133,6 +3250,7 @@ function syncAll(): void {
       syncSynthCell(pitch, step);
     }
   }
+  syncNoteLengthControl();
 }
 
 interface PaintSession {
@@ -3271,6 +3389,9 @@ function setSynthCell(pitch: number, step: number, active: boolean, level = 0): 
   if (line.humanize?.[pitch]) {
     line.humanize[pitch][step] = active ? perfBrush.humanize : DEFAULT_HUMANIZE;
   }
+  if (line.noteLength?.[pitch] && (!currentActive || !active)) {
+    line.noteLength[pitch][step] = DEFAULT_NOTE_LENGTH;
+  }
   syncSynthCell(pitch, step);
   if (active) {
     const midi = SYNTH_PITCHES[pitch];
@@ -3278,11 +3399,21 @@ function setSynthCell(pitch: number, step: number, active: boolean, level = 0): 
       previewSynth(midi, nextLevel);
     }
   }
+  syncNoteLengthControl();
   persist();
 }
 
 function buildGrids(): void {
   highlightedStep = -1;
+  if (
+    selectedSynth &&
+    (selectedSynth.pitch < 0 ||
+      selectedSynth.pitch >= SYNTH_PITCHES.length ||
+      selectedSynth.step < 0 ||
+      selectedSynth.step >= steps)
+  ) {
+    selectedSynth = null;
+  }
   columns = Array.from({ length: steps }, () => []);
   drumGrid.innerHTML = '';
   synthGrid.innerHTML = '';
@@ -3399,19 +3530,24 @@ function buildGrids(): void {
       cell.dataset.pitch = String(pitch);
       cell.dataset.step = String(step);
       cell.setAttribute('aria-pressed', 'false');
-      cell.setAttribute(
-        'aria-label',
-        `Synth ${synthPitchLabel(pitch, viewOctave, viewTranspose)} step ${stepLabel(step)}`,
-      );
+      const baseLabel = `Synth ${synthPitchLabel(pitch, viewOctave, viewTranspose)} step ${stepLabel(step)}`;
+      cell.setAttribute('aria-label', baseLabel);
+      cell.dataset.baseLabel = baseLabel;
       if (step % 4 === 0) {
         cell.classList.add('beat');
       }
       const key = `synth:${pitch}:${step}`;
       cell.addEventListener('keydown', (event) => handleSynthKey(event, pitch, step));
       cell.addEventListener('pointerdown', (event) => {
+        const line = currentLine();
+        const current = line.notes[pitch]?.[step] ?? false;
+        const alreadySelected = selectedSynth?.pitch === pitch && selectedSynth.step === step;
+        setSelectedSynth(pitch, step);
+        if (current && !alreadySelected) {
+          suppressNextClick = true;
+          return;
+        }
         if (event.pointerType === 'touch') {
-          const line = currentLine();
-          const current = line.notes[pitch]?.[step] ?? false;
           const currentLevel = line.velocity[pitch]?.[step] ?? 0;
           const targetActive = !(current && currentLevel === velocityBrush);
           touchHoldTimer = window.setTimeout(() => {
@@ -3428,8 +3564,6 @@ function buildGrids(): void {
           return;
         }
         suppressNextClick = true;
-        const line = currentLine();
-        const current = line.notes[pitch]?.[step] ?? false;
         const currentLevel = line.velocity[pitch]?.[step] ?? 0;
         const targetActive = !(current && currentLevel === velocityBrush);
         beginPaint(key, targetActive, (mode) =>
@@ -3446,9 +3580,14 @@ function buildGrids(): void {
         if (suppressNextClick && event.detail > 0) {
           return;
         }
-        recordHistory();
         const line = currentLine();
         const current = line.notes[pitch]?.[step] ?? false;
+        const alreadySelected = selectedSynth?.pitch === pitch && selectedSynth.step === step;
+        setSelectedSynth(pitch, step);
+        if (current && !alreadySelected) {
+          return;
+        }
+        recordHistory();
         const currentLevel = line.velocity[pitch]?.[step] ?? 0;
         if (current && currentLevel === velocityBrush) {
           setSynthCell(pitch, step, false, 0);

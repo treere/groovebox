@@ -1,4 +1,5 @@
 import {
+  DEFAULT_NOTE_LENGTH,
   isLineAudible,
   type Pattern,
   SLOT_IDS,
@@ -64,6 +65,10 @@ function noteVelocity(level: number): number {
 function synthChannel(lineIndex: number): number {
   const channel = lineIndex % 15;
   return channel >= 9 ? channel + 1 : channel;
+}
+
+export function noteOffTickOffset(length: number): number {
+  return Math.max(1, Math.round(STEP_TICKS * length) - 10);
 }
 
 export function encodeMidi(options: MidiOptions): Uint8Array {
@@ -133,13 +138,14 @@ export function encodeMidi(options: MidiOptions): Uint8Array {
           }
           const shifted = midi + 12 * line.octave + line.transpose;
           const level = line.velocity?.[pitch]?.[step] ?? 0;
+          const length = line.noteLength?.[pitch]?.[step] ?? DEFAULT_NOTE_LENGTH;
           events.push({
             tick,
             order: 2,
             data: [0x90 | channel, shifted & 0x7f, noteVelocity(level)],
           });
           events.push({
-            tick: tick + STEP_TICKS - 10,
+            tick: tick + noteOffTickOffset(length),
             order: 1,
             data: [0x80 | channel, shifted & 0x7f, 0],
           });

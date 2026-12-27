@@ -18,6 +18,9 @@ files, no runtime dependencies, no backend.
 - Four pattern slots (A/B/C/D) with independent step count and BPM each, plus a chain
   (for example `A A C B`) for real arrangements
 - Per-step velocity brush (Normal, Accent, Ghost) for drums and synth notes
+- Per-step synth note length (0.5, 1, 2 or 4 steps) set for the selected active step from
+  the Performance panel; sustained cells show a badge and playback/export hold the note
+  for length × step duration
 - Built-in demo songs and importable example sessions
 - WAV export (1×/2×/4× loops), shareable links, JSON session import/export
 - Undo/redo (including tempo, swing, volume and step count), autosave in `localStorage`
@@ -109,7 +112,7 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
   Chain chips under the Chain input are clickable to remove a step.
 - **Drum pads**: keys `1`–`8` trigger kick, snare, clap, closed hat, open hat, tom, rim and
   cowbell with the current velocity brush (recorded while Rec + play are armed).
-- **Performance**: Perf menu brush sets per-step probability (0–100%), ratchet (1–4 hits per step) and humanize (timing jitter 0–100%) on activated drum/synth cells.
+- **Performance**: Perf menu brush sets per-step probability (0–100%), ratchet (1–4 hits per step) and humanize (timing jitter 0–100%) on activated drum/synth cells. Its **Note length** selector sets the selected active synth step to ½, 1, 2 or 4 steps (default 1); sustained cells show a small badge (`2`/`4`) and half-step cells show `½`, with playback and export holding the note for length × step duration.
 - **Workflow**: copy/paste slot, named session library (localStorage), shortcuts overlay (`?`), light/dark theme toggle.
 - **First-run tour**: a 3-step spotlight tour (grid → Play → Examples) appears on first visit, persists dismissal in localStorage and can be replayed from the `?` shortcuts panel.
 - **Simple mode**: header toggle hides advanced controls (MIDI/CC Learn/Sync, Performance, Samples, Song mode, Quantize/Accent, Mod/FX panels) and persists; toggle back for the full studio.
@@ -189,14 +192,14 @@ file strictly; invalid files show `Import failed`.
 ## Session data and storage
 
 - **Autosave**: every edit is stored under `localStorage["drum-machine/session"]`
-  (version 13) and restored on reload. Older versions (1–12) are migrated with defaults for
+  (version 20) and restored on reload. Older versions (1–19) are migrated with defaults for
   new fields.
 - **Session JSON**: `{ version, steps, bpm, swing, volume, activeLine, pattern,
   otherPattern, activeSlot, chain, echoMix, echoFeedback, echoSteps, reverbMix, reverbSize,
   slots, slotSteps, slotBpm }` where each pattern
   has `drums`, `drumVelocity`, `drumMix` and `lines` (synth lines with waveform, cutoff, octave,
   transpose, decay, attack, resonance, level, arp, vibratoDepth, vibratoRate, filterEnv,
-  muted, solo, notes, velocity).
+  muted, solo, notes, velocity, noteLength).
 - **Share links**: compact encoding of the session in the URL hash (`#p=…`); opening a
   link loads the session and saves it locally.
 

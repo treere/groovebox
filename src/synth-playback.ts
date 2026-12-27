@@ -1,4 +1,4 @@
-import { SYNTH_PITCHES, type SynthLine, velocityGain } from './pattern';
+import { DEFAULT_NOTE_LENGTH, SYNTH_PITCHES, type SynthLine, velocityGain } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { synthParamsForLine, triggerSynth } from './voices';
 
@@ -6,6 +6,14 @@ interface StepHit {
   midi: number;
   velocity: number;
   timeOffset: number;
+  length: number;
+}
+
+export function noteGateSeconds(length: number, stepDuration: number): number | undefined {
+  if (!Number.isFinite(length) || length === 1) {
+    return undefined;
+  }
+  return Math.max(0, length * stepDuration);
 }
 
 export function triggerLineStep(
@@ -29,12 +37,24 @@ export function triggerLineStep(
         const level = line.velocity?.[pitch]?.[step] ?? 0;
         const ratchet = line.ratchet?.[pitch]?.[step] ?? 1;
         const humanize = line.humanize?.[pitch]?.[step] ?? 0;
+        const length = line.noteLength?.[pitch]?.[step] ?? DEFAULT_NOTE_LENGTH;
+        const intervals =
+          line.chord === 'major'
+            ? [0, 4, 7]
+            : line.chord === 'minor'
+              ? [0, 3, 7]
+              : line.chord === 'fifth'
+                ? [0, 7]
+                : [0];
         for (const offset of ratchetOffsets(ratchet, stepDuration)) {
-          pitches.push({
-            midi,
-            velocity: velocityGain(level),
-            timeOffset: offset + humanizeOffset(humanize),
-          });
+          for (const interval of intervals) {
+            pitches.push({
+              midi: midi + interval,
+              velocity: velocityGain(level),
+              timeOffset: offset + humanizeOffset(humanize),
+              length,
+            });
+          }
         }
       }
     }
@@ -54,6 +74,7 @@ export function triggerLineStep(
         params,
         hit.velocity,
         echoSend ? { node: echoSend, gain: line.delaySend ?? 1 } : undefined,
+        noteGateSeconds(hit.length, stepDuration),
       );
     }
     return;
@@ -72,6 +93,7 @@ export function triggerLineStep(
       params,
       hit.velocity,
       echoSend ? { node: echoSend, gain: line.delaySend ?? 1 } : undefined,
+      noteGateSeconds(hit.length, stepDuration),
     );
   });
 }

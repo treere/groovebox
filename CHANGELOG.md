@@ -8,6 +8,7 @@
   transpose, octave, arpeggiator, sound presets, mute/solo and tempo-synced echo.
 - Pattern slots A/B with song chain playback and chain-aware WAV/MIDI export.
 - Per-step velocity brush (Normal, Accent, Ghost) for drums and synth.
+- Per-step synth note length (½, 1, 2, 4 steps) with gate/sustain in playback and export, Performance panel selector, sustained-cell badges, storage v20 and share links.
 - Per-voice drum mix (mute, solo, volume) and ZIP stems export.
 - Synth modulation (vibrato depth/rate, filter envelope) and convolution reverb.
 - Web MIDI input with live record into the active pattern; shared synth bus/audio modules.

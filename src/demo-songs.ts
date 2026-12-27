@@ -90,6 +90,7 @@ function makeLine(steps: number, spec: LineSpec): SynthLine {
     spec.level ?? 1,
     spec.transpose ?? 0,
     spec.arp ?? 'off',
+    'off',
     spec.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
     spec.vibratoRate ?? DEFAULT_VIBRATO_RATE,
     spec.filterEnv ?? DEFAULT_FILTER_ENV,

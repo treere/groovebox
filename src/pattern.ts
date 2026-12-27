@@ -56,6 +56,18 @@ export const MIN_RATCHET = 1;
 export const MAX_RATCHET = 4;
 export const DEFAULT_RATCHET = 1;
 export const DEFAULT_HUMANIZE = 0;
+export const NOTE_LENGTH_OPTIONS = [0.5, 1, 2, 4] as const;
+export type NoteLength = (typeof NOTE_LENGTH_OPTIONS)[number];
+export const DEFAULT_NOTE_LENGTH: NoteLength = 1;
+
+export function normalizeNoteLength(value: number): NoteLength {
+  for (const option of NOTE_LENGTH_OPTIONS) {
+    if (value === option) {
+      return option;
+    }
+  }
+  return DEFAULT_NOTE_LENGTH;
+}
 export type DelaySteps = 0 | EchoSteps;
 export const DEFAULT_DELAY_STEPS: DelaySteps = 0;
 export type LfoTarget = 'off' | 'cutoff' | 'level';
@@ -184,6 +196,7 @@ export interface SynthLine {
   resonance: number;
   level: number;
   arp: SynthArp;
+  chord: SynthChord;
   filterType: SynthFilterType;
   delaySend: number;
   delaySteps: DelaySteps;
@@ -193,6 +206,7 @@ export interface SynthLine {
   probability: number[][];
   ratchet: number[][];
   humanize: number[][];
+  noteLength: number[][];
   vibratoDepth: number;
   vibratoRate: number;
   filterEnv: number;
@@ -229,6 +243,9 @@ export const DEFAULT_DRUM_DECAY = 1;
 export const DEFAULT_DRUM_TONE = 0.5;
 
 export type SynthFilterType = 'lowpass' | 'bandpass' | 'highpass';
+export type SynthChord = 'off' | 'major' | 'minor' | 'fifth';
+export const CHORD_TYPES: SynthChord[] = ['off', 'major', 'minor', 'fifth'];
+export const DEFAULT_SYNTH_CHORD: SynthChord = 'off';
 export const SYNTH_FILTER_TYPES: SynthFilterType[] = ['lowpass', 'bandpass', 'highpass'];
 export const DEFAULT_FILTER_TYPE: SynthFilterType = 'lowpass';
 
@@ -322,6 +339,7 @@ export function createSynthLine(
   level = 1,
   transpose: number = DEFAULT_SYNTH_TRANSPOSE,
   arp: SynthArp = DEFAULT_SYNTH_ARP,
+  chord: SynthChord = DEFAULT_SYNTH_CHORD,
   vibratoDepth: number = DEFAULT_VIBRATO_DEPTH,
   vibratoRate: number = DEFAULT_VIBRATO_RATE,
   filterEnv: number = DEFAULT_FILTER_ENV,
@@ -342,6 +360,7 @@ export function createSynthLine(
     resonance,
     level,
     arp,
+    chord,
     filterType,
     delaySend,
     delaySteps,
@@ -358,6 +377,7 @@ export function createSynthLine(
     probability: emptyLineProbability(steps),
     ratchet: emptyLineRatchet(steps),
     humanize: emptyLineHumanize(steps),
+    noteLength: emptyLineNoteLength(steps),
   };
 }
 
@@ -395,6 +415,10 @@ export function emptyLineRatchet(steps: number): number[][] {
 
 export function emptyLineHumanize(steps: number): number[][] {
   return SYNTH_PITCHES.map(() => Array<number>(steps).fill(DEFAULT_HUMANIZE));
+}
+
+export function emptyLineNoteLength(steps: number): number[][] {
+  return SYNTH_PITCHES.map(() => Array<number>(steps).fill(DEFAULT_NOTE_LENGTH));
 }
 
 export function emptyPattern(steps: number = DEFAULT_STEPS): Pattern {
@@ -513,6 +537,12 @@ function fitNumberRow(
   });
 }
 
+function fitNoteLengthRow(row: number[] | undefined, steps: number): number[] {
+  return Array.from({ length: steps }, (_, i) =>
+    normalizeNoteLength(row?.[i] ?? DEFAULT_NOTE_LENGTH),
+  );
+}
+
 export function resizePattern(pattern: Pattern, steps: number): Pattern {
   const drums = emptyDrums(steps);
   const drumVelocity = emptyDrumVelocity(steps);
@@ -530,6 +560,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     resonance: line.resonance,
     level: line.level,
     arp: line.arp,
+    chord: line.chord ?? DEFAULT_SYNTH_CHORD,
     filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
     delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
@@ -560,6 +591,9 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     ),
     humanize: SYNTH_PITCHES.map((_, pitchIndex) =>
       fitNumberRow(line.humanize?.[pitchIndex], steps, DEFAULT_HUMANIZE, 0, 100),
+    ),
+    noteLength: SYNTH_PITCHES.map((_, pitchIndex) =>
+      fitNoteLengthRow(line.noteLength?.[pitchIndex], steps),
     ),
   }));
   const drumMix = emptyDrumMix();
@@ -786,6 +820,7 @@ export function clonePattern(source: Pattern): Pattern {
       resonance: line.resonance,
       level: line.level,
       arp: line.arp,
+      chord: line.chord ?? DEFAULT_SYNTH_CHORD,
       filterType: line.filterType ?? DEFAULT_FILTER_TYPE,
       delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
       delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
@@ -802,6 +837,7 @@ export function clonePattern(source: Pattern): Pattern {
       probability: (line.probability ?? emptyLineProbability(steps)).map((row) => [...row]),
       ratchet: (line.ratchet ?? emptyLineRatchet(steps)).map((row) => [...row]),
       humanize: (line.humanize ?? emptyLineHumanize(steps)).map((row) => [...row]),
+      noteLength: (line.noteLength ?? emptyLineNoteLength(steps)).map((row) => [...row]),
     })),
   };
 }
@@ -817,6 +853,9 @@ export function clearNotes(pattern: Pattern): void {
     }
     for (const row of line.velocity) {
       row.fill(0);
+    }
+    for (const row of line.noteLength ?? []) {
+      row.fill(DEFAULT_NOTE_LENGTH);
     }
   }
 }
@@ -837,6 +876,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     resonance: source.resonance,
     level: source.level,
     arp: source.arp,
+    chord: source.chord ?? DEFAULT_SYNTH_CHORD,
     filterType: source.filterType ?? DEFAULT_FILTER_TYPE,
     delaySend: source.delaySend ?? DEFAULT_DELAY_SEND,
     delaySteps: source.delaySteps ?? DEFAULT_DELAY_STEPS,
@@ -853,6 +893,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     probability: (source.probability ?? emptyLineProbability(steps)).map((row) => [...row]),
     ratchet: (source.ratchet ?? emptyLineRatchet(steps)).map((row) => [...row]),
     humanize: (source.humanize ?? emptyLineHumanize(steps)).map((row) => [...row]),
+    noteLength: (source.noteLength ?? emptyLineNoteLength(steps)).map((row) => [...row]),
   };
   pattern.lines.splice(lineIndex + 1, 0, copy);
   return copy;

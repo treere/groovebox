@@ -650,6 +650,7 @@ button {
 }
 
 .synth-step {
+  position: relative;
   aspect-ratio: auto;
   height: 28px;
   min-height: 28px;
@@ -740,6 +741,36 @@ button {
   background: #4a3f7a;
   border-color: #6b5fa0;
   box-shadow: none;
+}
+
+.synth-step.sustained {
+  background-image: linear-gradient(90deg, transparent 55%, rgba(255, 255, 255, 0.22) 100%);
+}
+
+.synth-step.sustained::after,
+.synth-step.short::after {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.synth-step.sustained::after {
+  content: attr(data-note-length);
+}
+
+.synth-step.short::after {
+  content: "½";
+}
+
+.synth-step.selected {
+  outline: 2px solid var(--playhead);
+  outline-offset: -2px;
 }
 
 button:focus-visible,
@@ -1268,6 +1299,15 @@ input::placeholder {
 .perf-row output {
   font-size: 0.68rem;
   text-align: right;
+}
+
+.perf-note-length {
+  grid-template-columns: 78px 1fr;
+}
+
+.perf-note-length select {
+  width: 100%;
+  min-width: 0;
 }
 
 .samples-panel {

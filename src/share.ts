@@ -1,10 +1,14 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import {
+  CHORD_TYPES,
+  DEFAULT_NOTE_LENGTH,
+  normalizeNoteLength,
   type Pattern,
   SLOT_IDS,
   type SlotId,
   type StepCount,
   SYNTH_PITCHES,
+  type SynthChord,
   VOICES,
   type Voice,
 } from './pattern';
@@ -97,6 +101,20 @@ function decodeNumberRow(
     if (typeof value === 'number' && Number.isFinite(value)) {
       const clamped = Math.min(max, Math.max(min, value));
       result[i] = integer ? Math.round(clamped) : clamped;
+    }
+  }
+  return result;
+}
+
+function decodeNoteLengthRow(raw: unknown, steps: number): number[] {
+  const result = Array<number>(steps).fill(DEFAULT_NOTE_LENGTH);
+  if (!Array.isArray(raw)) {
+    return result;
+  }
+  for (let i = 0; i < steps; i++) {
+    const value = raw[i];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      result[i] = normalizeNoteLength(value);
     }
   }
   return result;
@@ -231,6 +249,7 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
       p: line.arp,
       n: line.notes.map(toBits),
     };
+    if (line.chord !== 'off') lineOut.chd = line.chord;
     if (line.filterType !== 'lowpass') lineOut.ft = line.filterType;
     if (line.delaySteps !== 0) lineOut.dt = line.delaySteps;
     if (line.lfoTarget !== 'off') lineOut.lft = line.lfoTarget;
@@ -244,6 +263,9 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
     }
     if (!line.humanize.every((row) => row.every((value) => value === 0))) {
       lineOut.lh = line.humanize;
+    }
+    if (line.noteLength && !line.noteLength.every((row) => row.every((value) => value === 1))) {
+      lineOut.ln = line.noteLength;
     }
     if (line.delaySend !== 1) lineOut.ds = line.delaySend;
     if (line.vibratoDepth !== 0) lineOut.vd = line.vibratoDepth;
@@ -471,6 +493,9 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
     const humanize = SYNTH_PITCHES.map((_, pitch) =>
       decodeNumberRow(Array.isArray(lineRaw.lh) ? lineRaw.lh[pitch] : undefined, steps, 0, 100, 0),
     );
+    const noteLength = SYNTH_PITCHES.map((_, pitch) =>
+      decodeNoteLengthRow(Array.isArray(lineRaw.ln) ? lineRaw.ln[pitch] : undefined, steps),
+    );
     lines.push({
       waveform: lineRaw.w,
       cutoff: lineRaw.c,
@@ -481,6 +506,13 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       resonance: lineRaw.r,
       level: lineRaw.v,
       arp: lineRaw.p,
+      ...(lineRaw.chd !== undefined
+        ? {
+            chord: (CHORD_TYPES as string[]).includes(lineRaw.chd as string)
+              ? (lineRaw.chd as SynthChord)
+              : ('off' as SynthChord),
+          }
+        : {}),
       ...(lineRaw.ft !== undefined ? { filterType: lineRaw.ft } : {}),
       ...(lineRaw.dt !== undefined ? { delaySteps: lineRaw.dt } : {}),
       ...(lineRaw.lft !== undefined ? { lfoTarget: lineRaw.lft } : {}),
@@ -497,6 +529,7 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       probability,
       ratchet,
       humanize,
+      noteLength,
     });
   }
   return {
@@ -608,7 +641,7 @@ export function decodeSession(encoded: string): SavedSession | null {
     return null;
   }
   const raw: Record<string, unknown> = {
-    version: 19,
+    version: 20,
     steps,
     bpm: data.b,
     swing: data.w,

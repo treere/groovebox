@@ -1,4 +1,5 @@
 import {
+  CHORD_TYPES,
   DEFAULT_CHORUS_DEPTH,
   DEFAULT_CHORUS_MIX,
   DEFAULT_CHORUS_RATE,
@@ -15,6 +16,7 @@ import {
   DEFAULT_LFO_DEPTH,
   DEFAULT_LFO_RATE,
   DEFAULT_LFO_TARGET,
+  DEFAULT_NOTE_LENGTH,
   DEFAULT_PHASER_DEPTH,
   DEFAULT_PHASER_MIX,
   DEFAULT_PHASER_RATE,
@@ -38,6 +40,7 @@ import {
   emptyDrumRatchet,
   emptyDrumSamples,
   emptyLineHumanize,
+  emptyLineNoteLength,
   emptyLineProbability,
   emptyLineRatchet,
   emptyPattern,
@@ -66,6 +69,7 @@ import {
   MIN_SYNTH_OCTAVE,
   MIN_VIBRATO_RATE,
   normalizeChain,
+  normalizeNoteLength,
   normalizeVelocityLevel,
   type Pattern,
   SLOT_IDS,
@@ -77,6 +81,7 @@ import {
   SYNTH_FILTER_TYPES,
   SYNTH_PITCHES,
   type SynthArp,
+  type SynthChord,
   type SynthFilterType,
   VOICES,
   type Voice,
@@ -107,8 +112,8 @@ import {
 } from './voices';
 
 export const STORAGE_KEY = 'drum-machine/session';
-export const STORAGE_VERSION = 19;
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+export const STORAGE_VERSION = 20;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const WAVEFORMS: readonly SynthWaveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 export interface SavedSession {
@@ -229,6 +234,27 @@ function parseNumberRow(
     }
     const clamped = Math.min(max, Math.max(min, value));
     result[i] = integer ? Math.round(clamped) : clamped;
+  }
+  return result;
+}
+
+function parseNoteLengthRow(raw: unknown, steps: number): number[] | null {
+  if (raw === undefined) {
+    return Array<number>(steps).fill(DEFAULT_NOTE_LENGTH);
+  }
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+  const result = Array<number>(steps).fill(DEFAULT_NOTE_LENGTH);
+  for (let i = 0; i < steps; i++) {
+    const value = raw[i];
+    if (value === undefined) {
+      continue;
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return null;
+    }
+    result[i] = normalizeNoteLength(value);
   }
   return result;
 }
@@ -518,6 +544,13 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       arp = lineRaw.arp as SynthArp;
     }
+    let chord: SynthChord = 'off';
+    if (lineRaw.chord !== undefined) {
+      if (typeof lineRaw.chord !== 'string' || !(CHORD_TYPES as string[]).includes(lineRaw.chord)) {
+        return null;
+      }
+      chord = lineRaw.chord as SynthChord;
+    }
     let filterType: SynthFilterType = DEFAULT_FILTER_TYPE;
     if (lineRaw.filterType !== undefined) {
       if (
@@ -609,6 +642,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
     const probability = emptyLineProbability(steps);
     const ratchet = emptyLineRatchet(steps);
     const humanize = emptyLineHumanize(steps);
+    const noteLength = emptyLineNoteLength(steps);
     for (let pitch = 0; pitch < SYNTH_PITCHES.length; pitch++) {
       const prob = parseNumberRow(
         Array.isArray(lineRaw.probability) ? lineRaw.probability[pitch] : undefined,
@@ -632,12 +666,17 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
         100,
         DEFAULT_HUMANIZE,
       );
-      if (!prob || !rat || !hum) {
+      const len = parseNoteLengthRow(
+        Array.isArray(lineRaw.noteLength) ? lineRaw.noteLength[pitch] : undefined,
+        steps,
+      );
+      if (!prob || !rat || !hum || !len) {
         return null;
       }
       probability[pitch] = prob;
       ratchet[pitch] = rat;
       humanize[pitch] = hum;
+      noteLength[pitch] = len;
     }
     lines.push({
       waveform: lineRaw.waveform,
@@ -649,6 +688,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       resonance,
       level,
       arp,
+      chord,
       filterType,
       delaySend,
       delaySteps,
@@ -665,6 +705,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       probability,
       ratchet,
       humanize,
+      noteLength,
     });
   }
   return {
