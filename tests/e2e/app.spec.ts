@@ -667,3 +667,27 @@ test('synth active steps have no overlapping glow', async ({ page }) => {
     .evaluate((el) => getComputedStyle(el).boxShadow);
   expect(shadow).toBe('none');
 });
+
+test('mobile menus stay inside the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app.html');
+  const menus = [
+    'details.drum-mix-menu',
+    'details.drum-sound-menu',
+    'details.samples-menu',
+    'details.perf-menu',
+    'details.song-menu',
+    'details.session-menu',
+  ];
+  for (const selector of menus) {
+    const menu = page.locator(selector);
+    await menu.locator('summary').click();
+    const panel = menu.locator('.menu-panel');
+    await expect(panel).toBeVisible();
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+    await menu.locator('summary').click();
+  }
+});

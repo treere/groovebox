@@ -2115,6 +2115,22 @@ header.innerHTML = '';
 header.append(toolbar);
 shell.insertBefore(topRow, header);
 
+document.addEventListener(
+  'toggle',
+  (event) => {
+    const menu = event.target;
+    if (!(menu instanceof HTMLDetailsElement) || !menu.classList.contains('menu') || !menu.open) {
+      return;
+    }
+    document.querySelectorAll<HTMLDetailsElement>('details.menu').forEach((other) => {
+      if (other !== menu) {
+        other.open = false;
+      }
+    });
+  },
+  true,
+);
+
 const body = document.createElement('main');
 shell.append(body);
 
