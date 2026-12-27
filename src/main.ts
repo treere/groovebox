@@ -1776,6 +1776,8 @@ async function exportWav(): Promise<void> {
       eqLow,
       eqMid,
       eqHigh,
+      sidechain: sidechainAmount,
+      fill: fillArmed,
       sampleData: await collectSampleData(),
     });
     const url = URL.createObjectURL(blob);
@@ -1870,6 +1872,8 @@ exportStemsButton.addEventListener('click', () => {
         eqLow,
         eqMid,
         eqHigh,
+        sidechain: sidechainAmount,
+        fill: fillArmed,
         sampleData: await collectSampleData(),
       });
       const files = await Promise.all(

@@ -8,6 +8,7 @@ import {
   type SlotId,
   type StepCount,
   VOICES,
+  type Voice,
   velocityGain,
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
@@ -48,6 +49,8 @@ export interface RenderOptions {
   eqLow?: number;
   eqMid?: number;
   eqHigh?: number;
+  sidechain?: number;
+  fill?: boolean;
   sampleData?: Record<string, ArrayBuffer>;
 }
 
@@ -162,15 +165,18 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
   }
   const master = ctx.createGain();
   master.gain.value = clamp(options.volume, 0, 1);
+  const duck = ctx.createGain();
+  duck.gain.value = 1;
+  master.connect(duck);
   if (options.eqLow || options.eqMid || options.eqHigh) {
-    const eq = createMasterEq(ctx, master, {
+    const eq = createMasterEq(ctx, duck, {
       lowDb: options.eqLow ?? 0,
       midDb: options.eqMid ?? 0,
       highDb: options.eqHigh ?? 0,
     });
     connectMasterLimiter(ctx, eq.high);
   } else {
-    connectMasterLimiter(ctx, master);
+    connectMasterLimiter(ctx, duck);
   }
   const { synthBus, reverbInput } = createSynthBus(ctx, master, {
     bpm: options.bpm,
@@ -201,6 +207,15 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
           step * stepDuration(config.bpm) +
           (step % 2 === 1 ? swingOffset(config.bpm, options.swing) : 0) +
           swingHumanizeOffset(config.bpm, options.swing, step);
+        const sidechainAmount = clamp(options.sidechain ?? 0, 0, 1);
+        if (
+          sidechainAmount > 0 &&
+          slotPattern.drums.kick?.[step] &&
+          isVoiceAudible(slotPattern, 'kick')
+        ) {
+          duck.gain.setValueAtTime(1 - sidechainAmount * 0.6, time);
+          duck.gain.linearRampToValueAtTime(1, time + 0.18);
+        }
         for (const voice of VOICES) {
           if (slotPattern.drums[voice][step] && isVoiceAudible(slotPattern, voice)) {
             const probability = slotPattern.drumProbability?.[voice]?.[step] ?? 100;
@@ -245,6 +260,33 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
                 );
               }
             }
+          }
+        }
+        if (options.fill && step >= config.steps - 4) {
+          const fillStep = step - (config.steps - 4);
+          const fillVoices: Voice[] =
+            fillStep === 0
+              ? ['snare']
+              : fillStep === 1
+                ? ['snare']
+                : fillStep === 2
+                  ? ['tom']
+                  : ['snare', 'tom'];
+          for (const voice of fillVoices) {
+            triggerVoice(
+              ctx,
+              master,
+              voice,
+              time + fillStep * 0.01,
+              velocityGain(1),
+              slotPattern.drumMix?.[voice as keyof typeof slotPattern.drumMix]?.pan ?? 0,
+              slotPattern.drumSound?.[voice as keyof typeof slotPattern.drumSound],
+              {
+                node: reverbInput,
+                gain:
+                  slotPattern.drumMix?.[voice as keyof typeof slotPattern.drumMix]?.reverbSend ?? 0,
+              },
+            );
           }
         }
         for (let lineIndex = 0; lineIndex < slotPattern.lines.length; lineIndex++) {

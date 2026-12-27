@@ -966,3 +966,21 @@ test('visual regression: light theme slot bar is stable', async ({ page }) => {
     maxDiffPixelRatio: 0.02,
   });
 });
+
+test('WAV export includes fill and sidechain', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('.step[data-voice="kick"][data-step="0"]').click();
+  await page.locator('button[aria-label="Fill — add drum fill on last beat"]').click();
+  await page.locator('input[aria-label="Sidechain"]').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = '60';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('details.session-menu summary').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 30000 }),
+    page.locator('.export-wav').click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('drum-machine-loop.wav');
+});
