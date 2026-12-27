@@ -852,3 +852,15 @@ test('note length selector marks sustained and short steps with undo/redo', asyn
   await expect(select).toBeDisabled();
   await expect(cell).not.toHaveClass(/short/);
 });
+
+test('Fill arms last-beat drum fill and persists', async ({ page }) => {
+  await page.goto('/app.html');
+  const fill = page.locator('button[aria-label="Fill — add drum fill on last beat"]');
+  await expect(fill).toHaveAttribute('aria-pressed', 'false');
+  await fill.click();
+  await expect(fill).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(
+    page.locator('button[aria-label="Fill — add drum fill on last beat"]'),
+  ).toHaveAttribute('aria-pressed', 'true');
+});

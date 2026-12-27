@@ -281,6 +281,12 @@ let phaserMix = saved?.phaserMix ?? DEFAULT_PHASER_MIX;
 let phaserRate = saved?.phaserRate ?? DEFAULT_PHASER_RATE;
 let phaserDepth = saved?.phaserDepth ?? DEFAULT_PHASER_DEPTH;
 let velocityBrush: VelocityLevel = 0;
+let fillArmed = false;
+try {
+  fillArmed = localStorage.getItem('groovebox/fill-armed') === '1';
+} catch {
+  fillArmed = false;
+}
 let simpleMode = false;
 try {
   simpleMode = localStorage.getItem('groovebox/simple-mode') === '1';
@@ -517,6 +523,23 @@ simpleModeButton.addEventListener('click', () => {
   simpleModeButton.classList.toggle('active', simpleMode);
   simpleModeButton.setAttribute('aria-pressed', String(simpleMode));
   localStorage.setItem('groovebox/simple-mode', simpleMode ? '1' : '0');
+});
+
+const fillButton = document.createElement('button');
+fillButton.type = 'button';
+fillButton.className = 'history-button fill-button';
+fillButton.textContent = 'Fill';
+fillButton.title = 'Play a drum fill on the last beat of each loop';
+fillButton.setAttribute('aria-label', 'Fill — add drum fill on last beat');
+fillButton.setAttribute('aria-pressed', String(fillArmed));
+if (fillArmed) {
+  fillButton.classList.add('active');
+}
+fillButton.addEventListener('click', () => {
+  fillArmed = !fillArmed;
+  fillButton.classList.toggle('active', fillArmed);
+  fillButton.setAttribute('aria-pressed', String(fillArmed));
+  localStorage.setItem('groovebox/fill-armed', fillArmed ? '1' : '0');
 });
 
 function makeControl(
@@ -2131,6 +2154,7 @@ transportGroup.append(
   themeButton,
   shortcutsButton,
   simpleModeButton,
+  fillButton,
 );
 topRow.append(title, transportGroup, sessionMenu);
 
@@ -4569,6 +4593,33 @@ async function ensureAudio(): Promise<AudioState> {
                 );
               }
             }
+          }
+        }
+        if (fillArmed && step >= steps - 4) {
+          const fillStep = step - (steps - 4);
+          const fillVoices: Voice[] =
+            fillStep === 0
+              ? ['snare']
+              : fillStep === 1
+                ? ['snare']
+                : fillStep === 2
+                  ? ['tom']
+                  : ['snare', 'tom'];
+          for (const voice of fillVoices) {
+            const send = {
+              node: reverbInput,
+              gain: pattern.drumMix[voice]?.reverbSend ?? 0,
+            };
+            triggerVoice(
+              ctx,
+              master,
+              voice,
+              time + fillStep * 0.01,
+              velocityGain(1),
+              pattern.drumMix[voice]?.pan ?? 0,
+              pattern.drumSound[voice],
+              send,
+            );
           }
         }
         for (let lineIndex = 0; lineIndex < pattern.lines.length; lineIndex++) {

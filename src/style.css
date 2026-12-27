@@ -1760,3 +1760,9 @@ select:disabled {
     padding: 14px;
   }
 }
+
+.fill-button.active {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.16);
+  color: #ffd7e0;
+}
