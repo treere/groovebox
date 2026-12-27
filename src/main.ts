@@ -118,7 +118,7 @@ import {
   Scheduler,
   stepDuration,
 } from './scheduler';
-import { buildCompressedShareUrl, buildShareUrl, sessionFromHash } from './share';
+import { buildBestShareUrl, sessionFromHash } from './share';
 import {
   loadSession,
   parseSession,
@@ -1931,7 +1931,7 @@ let shareResetTimer: number | undefined;
 
 async function shareSession(): Promise<void> {
   const session = currentSession();
-  const url = buildShareUrl(window.location.href, session);
+  const url = buildBestShareUrl(window.location.href, session);
   try {
     await navigator.clipboard.writeText(url);
     shareButton.textContent = 'Copied!';
@@ -5579,13 +5579,7 @@ shareQrButton.addEventListener('click', () => {
   sessionMenu.open = false;
   qrCoverName.textContent = sessionName || 'Groovebox session';
   qrCoverMeta.textContent = `${currentBpm()} BPM · ${steps} steps${chain ? ` · ${chain}` : ''}`;
-  let url = buildShareUrl(window.location.href, currentSession());
-  if (url.length > 2900) {
-    const compressed = buildCompressedShareUrl(window.location.href, currentSession());
-    if (compressed.length < url.length) {
-      url = compressed;
-    }
-  }
+  const url = buildBestShareUrl(window.location.href, currentSession());
   qrCode.replaceChildren();
   qrNote.textContent = '';
   try {

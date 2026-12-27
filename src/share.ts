@@ -571,7 +571,7 @@ function patternHasContent(pattern: Pattern): boolean {
   );
 }
 
-export function encodeSession(session: SavedSession): string {
+function encodeSessionPayload(session: SavedSession): string {
   const encodedSlots = Object.fromEntries(
     SLOT_IDS.filter((slot) => patternHasContent(session.slots[slot])).map((slot) => [
       slot,
@@ -610,20 +610,14 @@ export function encodeSession(session: SavedSession): string {
   if (patternHasContent(session.otherPattern)) {
     compact.q = encodePattern(session.otherPattern);
   }
-  return toBase64Url(JSON.stringify(compact));
+  return JSON.stringify(compact);
 }
 
-export function decodeSession(encoded: string): SavedSession | null {
-  const json = fromBase64Url(encoded);
-  if (json === null) {
-    return null;
-  }
-  let data: unknown;
-  try {
-    data = JSON.parse(json);
-  } catch {
-    return null;
-  }
+export function encodeSession(session: SavedSession): string {
+  return toBase64Url(encodeSessionPayload(session));
+}
+
+function decodeSessionData(data: unknown): SavedSession | null {
   if (!isRecord(data)) {
     return null;
   }
@@ -743,9 +737,32 @@ export function buildShareUrl(baseUrl: string, session: SavedSession): string {
   return `${clean}${SHARE_HASH_PREFIX}${encodeSession(session)}`;
 }
 
+export function buildBestShareUrl(baseUrl: string, session: SavedSession): string {
+  const normal = buildShareUrl(baseUrl, session);
+  if (normal.length <= 2500) {
+    return normal;
+  }
+  const compressed = buildCompressedShareUrl(baseUrl, session);
+  return compressed.length < normal.length ? compressed : normal;
+}
+
 export function buildCompressedShareUrl(baseUrl: string, session: SavedSession): string {
   const clean = baseUrl.split('#')[0] ?? baseUrl;
-  return `${clean}${COMPRESSED_SHARE_HASH_PREFIX}${compressToEncodedURIComponent(encodeSession(session))}`;
+  return `${clean}${COMPRESSED_SHARE_HASH_PREFIX}${compressToEncodedURIComponent(encodeSessionPayload(session))}`;
+}
+
+export function decodeSession(encoded: string): SavedSession | null {
+  const json = fromBase64Url(encoded);
+  if (json === null) {
+    return null;
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  return decodeSessionData(data);
 }
 
 export function decodeSessionCompressed(encoded: string): SavedSession | null {
@@ -753,7 +770,13 @@ export function decodeSessionCompressed(encoded: string): SavedSession | null {
   if (!raw) {
     return null;
   }
-  return decodeSession(raw);
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  return decodeSessionData(data);
 }
 
 export function sessionFromHash(hash: string): SavedSession | null {
