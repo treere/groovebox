@@ -1766,3 +1766,9 @@ select:disabled {
   background: rgba(255, 92, 122, 0.16);
   color: #ffd7e0;
 }
+
+.audio-rec.active {
+  border-color: var(--accent);
+  background: rgba(255, 92, 122, 0.16);
+  color: #ffd7e0;
+}

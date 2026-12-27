@@ -42,7 +42,9 @@ import {
   emptyPattern,
   isLineAudible,
   isVoiceAudible,
+  LFO_SYNC_OPTIONS,
   LFO_TARGETS,
+  type LfoSync,
   type LfoTarget,
   MAX_CHORUS_RATE,
   MAX_DRUM_DECAY,
@@ -165,6 +167,7 @@ interface AudioState {
   reverbSize: number;
   duck: GainNode;
   masterEq: MasterEq;
+  streamDest: MediaStreamAudioDestinationNode;
   chorusDelay: DelayNode;
   chorusWet: GainNode;
   chorusLfo: OscillatorNode;
@@ -1944,6 +1947,53 @@ shareQrButton.textContent = 'Show QR';
 shareQrButton.title = 'Show a QR code for the current share link';
 sessionPanel.append(shareQrButton);
 
+let audioRecorder: MediaRecorder | null = null;
+let audioRecordingChunks: Blob[] = [];
+const audioRecButton = document.createElement('button');
+audioRecButton.type = 'button';
+audioRecButton.className = 'preset audio-rec';
+audioRecButton.textContent = 'Record audio';
+audioRecButton.title = 'Record the live master output as a WebM file';
+audioRecButton.setAttribute('aria-pressed', 'false');
+sessionPanel.append(audioRecButton);
+audioRecButton.addEventListener('click', async () => {
+  if (audioRecorder) {
+    audioRecorder.stop();
+    audioRecorder = null;
+    return;
+  }
+  if (typeof MediaRecorder === 'undefined') {
+    audioRecButton.textContent = 'Audio rec unavailable';
+    audioRecButton.disabled = true;
+    return;
+  }
+  const state = await ensureAudio();
+  audioRecordingChunks = [];
+  const recorder = new MediaRecorder(state.streamDest.stream);
+  audioRecorder = recorder;
+  recorder.addEventListener('dataavailable', (event) => {
+    if (event.data.size > 0) {
+      audioRecordingChunks.push(event.data);
+    }
+  });
+  recorder.addEventListener('stop', () => {
+    const blob = new Blob(audioRecordingChunks, { type: 'audio/webm' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'groovebox-recording.webm';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    audioRecButton.textContent = 'Record audio';
+    audioRecButton.classList.remove('active');
+    audioRecButton.setAttribute('aria-pressed', 'false');
+  });
+  recorder.start();
+  audioRecButton.textContent = 'Stop audio rec';
+  audioRecButton.classList.add('active');
+  audioRecButton.setAttribute('aria-pressed', 'true');
+});
+
 const exportJsonButton = document.createElement('button');
 exportJsonButton.type = 'button';
 exportJsonButton.className = 'preset export-json';
@@ -2751,6 +2801,27 @@ const lfoRateInput = addSynthRange({
   container: modGrid,
 });
 
+const lfoSyncSelect = document.createElement('select');
+lfoSyncSelect.setAttribute('aria-label', 'Synth LFO sync');
+for (const option of LFO_SYNC_OPTIONS) {
+  const element = document.createElement('option');
+  element.value = option;
+  element.textContent = option === 'off' ? 'Off' : option;
+  lfoSyncSelect.append(element);
+}
+const lfoSyncGroup = document.createElement('label');
+lfoSyncGroup.className = 'control';
+const lfoSyncLabel = document.createElement('span');
+lfoSyncLabel.className = 'control-label';
+lfoSyncLabel.textContent = 'LFO sync';
+lfoSyncGroup.append(lfoSyncLabel, lfoSyncSelect);
+modGrid.append(lfoSyncGroup);
+lfoSyncSelect.addEventListener('change', () => {
+  currentLine().lfoSync = lfoSyncSelect.value as LfoSync;
+  updateLfoControls();
+  persist();
+});
+
 const lfoDepthInput = addSynthRange({
   label: 'LFO depth',
   aria: 'Synth LFO depth',
@@ -2768,7 +2839,9 @@ const lfoDepthInput = addSynthRange({
 
 function updateLfoControls(): void {
   const off = (currentLine().lfoTarget ?? 'off') === 'off';
-  lfoRateInput.disabled = off;
+  const synced = (currentLine().lfoSync ?? 'off') !== 'off';
+  lfoRateInput.disabled = off || synced;
+  lfoSyncSelect.disabled = off;
   lfoDepthInput.disabled = off;
 }
 
@@ -3089,6 +3162,7 @@ function syncSynthControls(): void {
   }
   delayTimeSelect.value = String(line.delaySteps ?? 0);
   lfoTargetSelect.value = line.lfoTarget ?? 'off';
+  lfoSyncSelect.value = line.lfoSync ?? 'off';
   lfoRateInput.value = String(line.lfoRate ?? 1);
   const lfoRateOut = lfoRateInput.parentElement?.querySelector<HTMLOutputElement>('.out-lfo-rate');
   if (lfoRateOut) {
@@ -4730,7 +4804,9 @@ async function ensureAudio(): Promise<AudioState> {
     duck.gain.value = 1;
     master.connect(duck);
     const masterEq = createMasterEq(ctx, duck, { lowDb: eqLow, midDb: eqMid, highDb: eqHigh });
-    connectMasterLimiter(ctx, masterEq.high);
+    const limiter = connectMasterLimiter(ctx, masterEq.high);
+    const streamDest = ctx.createMediaStreamDestination();
+    limiter.connect(streamDest);
     const graph = createSynthBus(ctx, master, {
       bpm: currentBpm(),
       echoMix,
@@ -4927,6 +5003,7 @@ async function ensureAudio(): Promise<AudioState> {
       reverbSize,
       duck,
       masterEq,
+      streamDest,
       chorusDelay,
       chorusWet,
       chorusLfo,

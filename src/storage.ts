@@ -44,7 +44,9 @@ import {
   emptyLineProbability,
   emptyLineRatchet,
   emptyPattern,
+  LFO_SYNC_OPTIONS,
   LFO_TARGETS,
+  type LfoSync,
   type LfoTarget,
   MAX_CHORUS_RATE,
   MAX_DRUM_DECAY,
@@ -571,6 +573,16 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       }
       lfoTarget = lineRaw.lfoTarget as LfoTarget;
     }
+    let lfoSync: LfoSync = 'off';
+    if (lineRaw.lfoSync !== undefined) {
+      if (
+        typeof lineRaw.lfoSync !== 'string' ||
+        !(LFO_SYNC_OPTIONS as string[]).includes(lineRaw.lfoSync)
+      ) {
+        return null;
+      }
+      lfoSync = lineRaw.lfoSync as LfoSync;
+    }
     let lfoRate = DEFAULT_LFO_RATE;
     if (lineRaw.lfoRate !== undefined) {
       if (typeof lineRaw.lfoRate !== 'number' || !Number.isFinite(lineRaw.lfoRate)) {
@@ -693,6 +705,7 @@ function parsePattern(raw: unknown, steps: StepCount): Pattern | null {
       delaySend,
       delaySteps,
       lfoTarget,
+      lfoSync,
       lfoRate,
       lfoDepth,
       vibratoDepth,

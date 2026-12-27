@@ -898,3 +898,21 @@ test('user synth presets save and load', async ({ page }) => {
   const saved = await page.evaluate(() => localStorage.getItem('groovebox/user-presets'));
   expect(saved).toContain('My Bright');
 });
+
+test('LFO tempo sync persists and audio recording downloads WebM', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.selectOption('select[aria-label="Synth LFO target"]', 'cutoff');
+  await page.selectOption('select[aria-label="Synth LFO sync"]', '1/8');
+  await page.reload();
+  await expect(page.locator('select[aria-label="Synth LFO sync"]')).toHaveValue('1/8');
+  await page.locator('details.session-menu summary').click();
+  const rec = page.locator('.audio-rec');
+  await expect(rec).toBeVisible();
+  await rec.click();
+  await page.waitForTimeout(300);
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 5000 }),
+    rec.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('groovebox-recording.webm');
+});

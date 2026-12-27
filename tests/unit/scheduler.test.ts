@@ -19,3 +19,14 @@ describe('swing humanize', () => {
     );
   });
 });
+
+import { lfoRateForSync } from '../../src/synth-playback';
+
+describe('lfo sync', () => {
+  it('maps divisions at 120 bpm', () => {
+    expect(lfoRateForSync('off', 120, 3)).toBe(3);
+    expect(lfoRateForSync('1/4', 120, 1)).toBe(2);
+    expect(lfoRateForSync('1/8', 120, 1)).toBe(1);
+    expect(lfoRateForSync('1/16', 120, 1)).toBe(0.5);
+  });
+});

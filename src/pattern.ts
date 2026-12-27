@@ -71,6 +71,8 @@ export function normalizeNoteLength(value: number): NoteLength {
 export type DelaySteps = 0 | EchoSteps;
 export const DEFAULT_DELAY_STEPS: DelaySteps = 0;
 export type LfoTarget = 'off' | 'cutoff' | 'level';
+export type LfoSync = 'off' | '1/4' | '1/8' | '1/16';
+export const LFO_SYNC_OPTIONS: LfoSync[] = ['off', '1/4', '1/8', '1/16'];
 export const LFO_TARGETS: LfoTarget[] = ['off', 'cutoff', 'level'];
 export const DEFAULT_LFO_TARGET: LfoTarget = 'off';
 export const MIN_LFO_RATE = 0.1;
@@ -201,6 +203,7 @@ export interface SynthLine {
   delaySend: number;
   delaySteps: DelaySteps;
   lfoTarget: LfoTarget;
+  lfoSync?: LfoSync;
   lfoRate: number;
   lfoDepth: number;
   probability: number[][];
@@ -365,6 +368,7 @@ export function createSynthLine(
     delaySend,
     delaySteps,
     lfoTarget,
+    lfoSync: 'off',
     lfoRate,
     lfoDepth,
     vibratoDepth,
@@ -565,6 +569,7 @@ export function resizePattern(pattern: Pattern, steps: number): Pattern {
     delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
     delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
     lfoTarget: line.lfoTarget ?? DEFAULT_LFO_TARGET,
+    lfoSync: line.lfoSync ?? 'off',
     lfoRate: line.lfoRate ?? DEFAULT_LFO_RATE,
     lfoDepth: line.lfoDepth ?? DEFAULT_LFO_DEPTH,
     vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
@@ -825,6 +830,7 @@ export function clonePattern(source: Pattern): Pattern {
       delaySend: line.delaySend ?? DEFAULT_DELAY_SEND,
       delaySteps: line.delaySteps ?? DEFAULT_DELAY_STEPS,
       lfoTarget: line.lfoTarget ?? DEFAULT_LFO_TARGET,
+      lfoSync: line.lfoSync ?? 'off',
       lfoRate: line.lfoRate ?? DEFAULT_LFO_RATE,
       lfoDepth: line.lfoDepth ?? DEFAULT_LFO_DEPTH,
       vibratoDepth: line.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,
@@ -881,6 +887,7 @@ export function duplicateSynthLine(pattern: Pattern, lineIndex: number): SynthLi
     delaySend: source.delaySend ?? DEFAULT_DELAY_SEND,
     delaySteps: source.delaySteps ?? DEFAULT_DELAY_STEPS,
     lfoTarget: source.lfoTarget ?? DEFAULT_LFO_TARGET,
+    lfoSync: source.lfoSync ?? 'off',
     lfoRate: source.lfoRate ?? DEFAULT_LFO_RATE,
     lfoDepth: source.lfoDepth ?? DEFAULT_LFO_DEPTH,
     vibratoDepth: source.vibratoDepth ?? DEFAULT_VIBRATO_DEPTH,

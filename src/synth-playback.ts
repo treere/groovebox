@@ -1,4 +1,10 @@
-import { DEFAULT_NOTE_LENGTH, SYNTH_PITCHES, type SynthLine, velocityGain } from './pattern';
+import {
+  DEFAULT_NOTE_LENGTH,
+  type LfoSync,
+  SYNTH_PITCHES,
+  type SynthLine,
+  velocityGain,
+} from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { synthParamsForLine, triggerSynth } from './voices';
 
@@ -7,6 +13,15 @@ interface StepHit {
   velocity: number;
   timeOffset: number;
   length: number;
+}
+
+export function lfoRateForSync(sync: LfoSync | undefined, bpm: number, fallback: number): number {
+  if (!sync || sync === 'off') {
+    return fallback;
+  }
+  const div = sync === '1/4' ? 1 : sync === '1/8' ? 2 : sync === '1/16' ? 4 : 1;
+  const rate = bpm / 60 / div;
+  return Math.min(10, Math.max(0.1, rate));
 }
 
 export function noteGateSeconds(length: number, stepDuration: number): number | undefined {
@@ -63,6 +78,7 @@ export function triggerLineStep(
     return;
   }
   const params = synthParamsForLine(line);
+  params.lfoRate = lfoRateForSync(line.lfoSync, 60 / (stepDuration * 4), params.lfoRate);
   const shift = 12 * line.octave + line.transpose;
   if (line.arp === 'off' || pitches.length === 1) {
     for (const hit of pitches) {

@@ -2,6 +2,8 @@ import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from
 import {
   CHORD_TYPES,
   DEFAULT_NOTE_LENGTH,
+  LFO_SYNC_OPTIONS,
+  type LfoSync,
   normalizeNoteLength,
   type Pattern,
   SLOT_IDS,
@@ -253,6 +255,7 @@ function encodePattern(pattern: Pattern): Record<string, unknown> {
     if (line.filterType !== 'lowpass') lineOut.ft = line.filterType;
     if (line.delaySteps !== 0) lineOut.dt = line.delaySteps;
     if (line.lfoTarget !== 'off') lineOut.lft = line.lfoTarget;
+    if (line.lfoSync && line.lfoSync !== 'off') lineOut.lfs = line.lfoSync;
     if (line.lfoRate !== 1) lineOut.lfr = line.lfoRate;
     if (line.lfoDepth !== 0) lineOut.lfd = line.lfoDepth;
     if (!line.probability.every((row) => row.every((value) => value === 100))) {
@@ -516,6 +519,13 @@ function decodePattern(data: unknown, steps: StepCount): Record<string, unknown>
       ...(lineRaw.ft !== undefined ? { filterType: lineRaw.ft } : {}),
       ...(lineRaw.dt !== undefined ? { delaySteps: lineRaw.dt } : {}),
       ...(lineRaw.lft !== undefined ? { lfoTarget: lineRaw.lft } : {}),
+      ...(lineRaw.lfs !== undefined
+        ? {
+            lfoSync: (LFO_SYNC_OPTIONS as string[]).includes(lineRaw.lfs as string)
+              ? (lineRaw.lfs as LfoSync)
+              : ('off' as LfoSync),
+          }
+        : {}),
       ...(lineRaw.lfr !== undefined ? { lfoRate: lineRaw.lfr } : {}),
       ...(lineRaw.lfd !== undefined ? { lfoDepth: lineRaw.lfd } : {}),
       ...(lineRaw.ds !== undefined ? { delaySend: lineRaw.ds } : {}),
