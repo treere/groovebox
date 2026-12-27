@@ -1,5 +1,4 @@
 import './style.css';
-import qrcode from 'qrcode-generator';
 import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { applyDrumKit, DRUM_KITS } from './drum-presets';
 import {
@@ -106,6 +105,7 @@ import {
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { PREFERENCE_KEYS, readFlag, writeFlag } from './preferences';
+import { createQrModal } from './qr-modal';
 import {
   METRONOME_ACCENT_OPTIONS,
   type MetronomeAccent,
@@ -5018,7 +5018,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.key === 'Escape') {
     shortcutsOverlay.hidden = true;
-    qrOverlay.hidden = true;
+    qrModal.close();
     if (tour.isOpen()) {
       tour.finish();
     }
@@ -5329,55 +5329,16 @@ shortcutsButton.addEventListener('click', () => {
 
 const tour = createTour();
 
-const qrOverlay = document.createElement('div');
-qrOverlay.className = 'qr-overlay';
-qrOverlay.hidden = true;
-const qrCard = document.createElement('div');
-qrCard.className = 'qr-card';
-const qrTitle = document.createElement('h2');
-qrTitle.textContent = 'Share QR';
-const qrCover = document.createElement('div');
-qrCover.className = 'qr-cover';
-const qrCoverName = document.createElement('strong');
-const qrCoverMeta = document.createElement('span');
-qrCover.append(qrCoverName, qrCoverMeta);
-const qrCode = document.createElement('div');
-qrCode.className = 'qr-code';
-const qrNote = document.createElement('p');
-qrNote.className = 'qr-note';
-const qrClose = document.createElement('button');
-qrClose.type = 'button';
-qrClose.className = 'preset qr-close';
-qrClose.textContent = 'Close';
-qrClose.addEventListener('click', () => {
-  qrOverlay.hidden = true;
-});
-qrCard.append(qrTitle, qrCover, qrCode, qrNote, qrClose);
-qrOverlay.append(qrCard);
-qrOverlay.addEventListener('click', (event) => {
-  if (event.target === qrOverlay) {
-    qrOverlay.hidden = true;
-  }
-});
-document.body.append(qrOverlay);
+const qrModal = createQrModal();
 
 shareQrButton.addEventListener('click', () => {
   sessionMenu.open = false;
-  qrCoverName.textContent = sessionName || 'Groovebox session';
-  qrCoverMeta.textContent = `${currentBpm()} BPM · ${steps} steps${chain ? ` · ${chain}` : ''}`;
   const url = buildBestShareUrl(window.location.href, currentSession());
-  qrCode.replaceChildren();
-  qrNote.textContent = '';
-  try {
-    const qr = qrcode(0, 'L');
-    qr.addData(url);
-    qr.make();
-    qrCode.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    qrNote.textContent = `${url.length} characters — scan to open this session`;
-  } catch {
-    qrNote.textContent = `Share URL is too long for a QR code (${url.length} characters). Use Copy link instead.`;
-  }
-  qrOverlay.hidden = false;
+  qrModal.open({
+    name: sessionName,
+    meta: `${currentBpm()} BPM · ${steps} steps${chain ? ` · ${chain}` : ''}`,
+    url,
+  });
 });
 
 const offlinePill = document.createElement('div');
