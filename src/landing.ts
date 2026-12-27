@@ -40,3 +40,40 @@ if (demoButton instanceof HTMLButtonElement) {
     }
   });
 }
+
+const themeButton = document.getElementById('theme-toggle');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+function syncThemeButton(): void {
+  const light = document.documentElement.dataset.theme === 'light';
+  if (themeButton instanceof HTMLButtonElement) {
+    themeButton.setAttribute('aria-pressed', String(light));
+  }
+  themeMeta?.setAttribute('content', light ? '#f2f2f8' : '#16161f');
+}
+syncThemeButton();
+if (themeButton instanceof HTMLButtonElement) {
+  themeButton.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    if (next === 'light') {
+      document.documentElement.dataset.theme = 'light';
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    try {
+      localStorage.setItem('groovebox/theme', next);
+    } catch {
+      // Ignore storage errors.
+    }
+    syncThemeButton();
+  });
+}
+window.addEventListener('storage', (event) => {
+  if (event.key === 'groovebox/theme') {
+    if (event.newValue === 'light') {
+      document.documentElement.dataset.theme = 'light';
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    syncThemeButton();
+  }
+});

@@ -691,3 +691,30 @@ test('mobile menus stay inside the viewport', async ({ page }) => {
     await menu.locator('summary').click();
   }
 });
+
+test('landing theme toggle persists and syncs with the app', async ({ page }) => {
+  await page.goto('/');
+  const toggle = page.locator('#theme-toggle');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.goto('/app.html');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('button[aria-label="Toggle theme"]').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+  await page.goto('/');
+  await expect(page.locator('#theme-toggle')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('landing light theme has no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#theme-toggle').click();
+  const result = await new AxeBuilder({ page }).analyze();
+  const serious = result.violations.filter(
+    (v) => v.impact === 'serious' || v.impact === 'critical',
+  );
+  expect(serious).toEqual([]);
+});

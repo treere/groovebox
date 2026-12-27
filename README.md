@@ -116,6 +116,7 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **Grid legend**: Active step / Ghost velocity / Beat marker dots under the drum grid; clearer labels (Song mode, Performance, Line options, Load example, Bar (16)/Half-bar (8)).
 - **Mobile 8×2 grid**: on ≤700 px the drum grid defaults to an 8-column compact layout (steps wrap into rows of 8, no horizontal scroll); toggle with the **8×2** button; the synth piano roll keeps horizontal scroll with a right-edge fade affordance.
 - **Landing demo**: the hero **▶ Play demo** button synthesizes a short 124 BPM kick/snare/hat/bass loop in the browser (no audio asset) and toggles to Stop.
+- **Shared theme**: the landing header **Theme** button and the studio **Theme** button share `groovebox/theme` (light/dark) in localStorage.
 - **Mobile**: sticky one-row transport (horizontally scrollable), 40 px step cells, 40–44 px
   controls, compact toolbar and swipe hints above/below each horizontally scrollable grid.
 - **Chain**: type letters A–D (spaces ignored, max 8). With a chain set, playback plays

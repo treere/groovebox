@@ -15,6 +15,13 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
     <title>Groovebox — browser drum machine &amp; synth</title>
+    <script>
+      try {
+        if (localStorage.getItem('groovebox/theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div class="landing-shell">
@@ -24,6 +31,7 @@
           <a href="#about">About</a>
           <a href="#examples">Examples</a>
           <a href="https://github.com/treere/groovebox">GitHub</a>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Theme — toggle light/dark" aria-pressed="false" title="Toggle light/dark theme">Theme</button>
         </nav>
       </header>
 
