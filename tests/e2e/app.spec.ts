@@ -772,3 +772,28 @@ test('first-run tour walks through grid, play and examples', async ({ page }) =>
   await expect(tour).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('groovebox/tour-done'))).toBe('1');
 });
+
+test('mobile synth panels behave as an accordion', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app.html');
+  const panels = page.locator('.param-panel');
+  const tone = panels.nth(0);
+  const shape = panels.nth(1);
+  const mod = panels.nth(2);
+  await expect(tone.locator('.param-title')).toHaveAttribute('aria-expanded', 'true');
+  await tone.locator('.param-title').click();
+  await expect(tone.locator('.param-title')).toHaveAttribute('aria-expanded', 'false');
+  await tone.locator('.param-title').click();
+  await expect(tone.locator('.param-title')).toHaveAttribute('aria-expanded', 'true');
+  await expect(shape.locator('.param-title')).toHaveAttribute('aria-expanded', 'false');
+  await expect(mod.locator('.param-title')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('landing uses the dedicated mobile preview on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const src = await page
+    .locator('.hero-preview img')
+    .evaluate((img) => (img as HTMLImageElement).currentSrc);
+  expect(src).toContain('demo-mobile.png');
+});

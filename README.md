@@ -115,6 +115,7 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **Simple mode**: header toggle hides advanced controls (MIDI/CC Learn/Sync, Performance, Samples, Song mode, Quantize/Accent, Mod/FX panels) and persists; toggle back for the full studio.
 - **Collapsible panels**: click Tone/Shape/Mod/FX titles to collapse or expand each synth panel; LFO rate/depth disable when LFO target is Off.
 - **Grid legend**: Active step / Ghost velocity / Beat marker dots under the drum grid; clearer labels (Song mode, Performance, Line options, Load example, Bar (16)/Half-bar (8)).
+- **Mobile preview**: the landing uses a dedicated portrait screenshot (`public/demo-mobile.png`) on ≤560 px; the studio synth panels behave as a single-open accordion on mobile.
 - **Mobile 8×2 grid**: on ≤700 px the drum grid defaults to an 8-column compact layout (steps wrap into rows of 8, no horizontal scroll); toggle with the **8×2** button; the synth piano roll keeps horizontal scroll with a right-edge fade affordance.
 - **Landing demo**: the hero **▶ Play demo** button synthesizes a short 124 BPM kick/snare/hat/bass loop in the browser (no audio asset) and toggles to Stop.
 - **Shared theme**: the landing header **Theme** button and the studio **Theme** button share `groovebox/theme` (light/dark) in localStorage.

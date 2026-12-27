@@ -2184,6 +2184,25 @@ tonePanel.panel.classList.add('panel-tone');
 shapePanel.panel.classList.add('panel-shape');
 modPanel.panel.classList.add('panel-mod');
 fxPanel.panel.classList.add('panel-fx');
+
+const synthPanels = [tonePanel, shapePanel, modPanel, fxPanel];
+for (const item of synthPanels) {
+  const title = item.panel.querySelector<HTMLButtonElement>('.param-title');
+  title?.addEventListener('click', () => {
+    if (!window.matchMedia('(max-width: 700px)').matches) {
+      return;
+    }
+    if (!item.panel.classList.contains('collapsed')) {
+      for (const other of synthPanels) {
+        if (other === item) {
+          continue;
+        }
+        other.panel.classList.add('collapsed');
+        other.panel.querySelector('.param-title')?.setAttribute('aria-expanded', 'false');
+      }
+    }
+  });
+}
 const toneGrid = tonePanel.grid;
 const shapeGrid = shapePanel.grid;
 const modGrid = modPanel.grid;

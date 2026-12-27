@@ -60,7 +60,10 @@
             </p>
           </div>
           <div class="hero-preview">
-            <img src="./demo.gif" alt="Groovebox interface demo" loading="lazy" />
+            <picture>
+              <source media="(max-width: 560px)" srcset="./demo-mobile.png" />
+              <img src="./demo.gif" alt="Groovebox interface demo" loading="eager" decoding="async" />
+            </picture>
           </div>
         </section>
 
