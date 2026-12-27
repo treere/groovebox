@@ -105,6 +105,7 @@ import {
   velocityGain,
 } from './pattern';
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
+import { PREFERENCE_KEYS, readFlag, writeFlag } from './preferences';
 import {
   METRONOME_ACCENT_OPTIONS,
   type MetronomeAccent,
@@ -308,12 +309,7 @@ function saveMasterFx(): void {
   );
 }
 let velocityBrush: VelocityLevel = 0;
-let fillArmed = false;
-try {
-  fillArmed = localStorage.getItem('groovebox/fill-armed') === '1';
-} catch {
-  fillArmed = false;
-}
+let fillArmed = readFlag(localStorage, PREFERENCE_KEYS.fillArmed);
 let sessionName = '';
 try {
   sessionName = localStorage.getItem('groovebox/session-name') ?? '';
@@ -329,15 +325,7 @@ try {
 } catch {
   simpleMode = false;
 }
-let compactGrid = false;
-try {
-  const savedCompact = localStorage.getItem('groovebox/compact-grid');
-  compactGrid =
-    savedCompact === '1' ||
-    (savedCompact === null && window.matchMedia('(max-width: 700px)').matches);
-} catch {
-  compactGrid = false;
-}
+let compactGrid = readFlag(localStorage, PREFERENCE_KEYS.compactGrid);
 const perfBrush = {
   probability: DEFAULT_PROBABILITY,
   ratchet: DEFAULT_RATCHET,
@@ -389,7 +377,7 @@ let midiEnabled = false;
 let midiAccess: MidiAccessLike | null = null;
 let midiClockTimer: number | null = null;
 let midiCcMap: Record<number, MidiCcTarget> = parseCcMap(localStorage.getItem('groovebox/midi-cc'));
-let midiClockSync = localStorage.getItem('groovebox/midi-sync') === '1';
+let midiClockSync = readFlag(localStorage, PREFERENCE_KEYS.midiClockSync);
 let midiClockLastTime = 0;
 let midiClockIntervals: number[] = [];
 let midiClockPulseCount = 0;
@@ -552,7 +540,7 @@ simpleModeButton.addEventListener('click', () => {
   shell.classList.toggle('simple-mode', simpleMode);
   simpleModeButton.classList.toggle('active', simpleMode);
   simpleModeButton.setAttribute('aria-pressed', String(simpleMode));
-  localStorage.setItem('groovebox/simple-mode', simpleMode ? '1' : '0');
+  writeFlag(localStorage, PREFERENCE_KEYS.simpleMode, simpleMode);
 });
 
 const fillButton = document.createElement('button');
@@ -569,7 +557,7 @@ fillButton.addEventListener('click', () => {
   fillArmed = !fillArmed;
   fillButton.classList.toggle('active', fillArmed);
   fillButton.setAttribute('aria-pressed', String(fillArmed));
-  localStorage.setItem('groovebox/fill-armed', fillArmed ? '1' : '0');
+  writeFlag(localStorage, PREFERENCE_KEYS.fillArmed, fillArmed);
 });
 
 function makeControl(
@@ -1181,7 +1169,7 @@ compactGridButton.addEventListener('click', () => {
   compactGrid = !compactGrid;
   compactGridButton.classList.toggle('active', compactGrid);
   compactGridButton.setAttribute('aria-pressed', String(compactGrid));
-  localStorage.setItem('groovebox/compact-grid', compactGrid ? '1' : '0');
+  writeFlag(localStorage, PREFERENCE_KEYS.compactGrid, compactGrid);
   buildGrids();
 });
 drumTools.append(compactGridButton);
@@ -4560,7 +4548,7 @@ midiSyncButton.addEventListener('click', () => {
   midiClockSync = !midiClockSync;
   midiSyncButton.classList.toggle('active', midiClockSync);
   midiSyncButton.setAttribute('aria-pressed', String(midiClockSync));
-  localStorage.setItem('groovebox/midi-sync', midiClockSync ? '1' : '0');
+  writeFlag(localStorage, PREFERENCE_KEYS.midiClockSync, midiClockSync);
   midiClockLastTime = 0;
   midiClockIntervals = [];
   midiClockPulseCount = 0;
