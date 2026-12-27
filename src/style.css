@@ -1831,3 +1831,9 @@ select:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+.step-count.active {
+  border-color: var(--accent-2);
+  background: rgba(124, 92, 255, 0.18);
+  color: #e6ddff;
+}
