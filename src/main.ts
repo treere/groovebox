@@ -3785,7 +3785,28 @@ function setSynthCell(pitch: number, step: number, active: boolean, level = 0): 
   persist();
 }
 
+let lastGridStructureKey = '';
+
 function buildGrids(): void {
+  const viewLineForKeys = currentLine();
+  const structureKey = [
+    steps,
+    compactGrid ? 'compact' : 'wide',
+    pattern.lines.length,
+    viewLineForKeys.octave,
+    viewLineForKeys.transpose,
+  ].join('|');
+  if (structureKey === lastGridStructureKey) {
+    if (highlightedStep >= 0) {
+      for (const cell of columns[highlightedStep] ?? []) {
+        cell.classList.remove('playing-column');
+      }
+    }
+    highlightedStep = -1;
+    syncAll();
+    return;
+  }
+  lastGridStructureKey = structureKey;
   highlightedStep = -1;
   if (
     selectedSynth &&
