@@ -2344,9 +2344,54 @@ gridLegend.innerHTML =
   '<span><i class="legend-dot ghost"></i>Ghost velocity</span>' +
   '<span><i class="legend-dot beat"></i>Beat marker</span>';
 drumSection.section.append(gridLegend);
+const emptyState = document.createElement('div');
+emptyState.className = 'empty-state';
+emptyState.hidden = true;
+const emptyStateText = document.createElement('span');
+emptyStateText.textContent = 'The grid is empty. Start with a ready groove or tap steps.';
+const quickStartButton = document.createElement('button');
+quickStartButton.type = 'button';
+quickStartButton.className = 'preset quick-start';
+quickStartButton.textContent = 'Four-on-the-floor';
+quickStartButton.addEventListener('click', () => {
+  recordHistory();
+  for (const voice of VOICES) {
+    pattern.drums[voice].fill(false);
+    pattern.drumVelocity[voice].fill(0);
+  }
+  for (let step = 0; step < steps; step += 4) {
+    setDrumStep(pattern, 'kick', step, true, 0);
+  }
+  for (let step = 1; step < steps; step += 2) {
+    setDrumStep(pattern, 'closedHat', step, true, 2);
+  }
+  for (const step of [4, 12]) {
+    if (step < steps) {
+      setDrumStep(pattern, 'snare', step, true, 0);
+    }
+  }
+  syncAll();
+  persist();
+  updateHistoryButtons();
+});
+emptyState.append(emptyStateText, quickStartButton);
+
 const drumGrid = document.createElement('div');
 drumGrid.className = 'grid';
 drumScroll.append(drumGrid);
+drumSection.section.insertBefore(emptyState, drumScroll);
+
+function patternIsEmpty(): boolean {
+  return (
+    !VOICES.some((voice) => pattern.drums[voice].some(Boolean)) &&
+    !pattern.lines.some((line) => line.notes.some((row) => row.some(Boolean)))
+  );
+}
+
+function updateEmptyState(): void {
+  emptyState.hidden = !patternIsEmpty();
+}
+updateEmptyState();
 
 const synthSection = makeSection('Synth');
 const lineTabs = document.createElement('div');
@@ -3586,6 +3631,7 @@ function syncAll(): void {
     }
   }
   syncNoteLengthControl();
+  updateEmptyState();
 }
 
 interface PaintSession {
@@ -4050,6 +4096,7 @@ function currentSession(): SavedSession {
 
 function persist(): void {
   saveSession(currentSession());
+  updateEmptyState();
 }
 
 function updateMasterAudio(): void {

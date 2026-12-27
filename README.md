@@ -115,6 +115,8 @@ a row label to preview that voice. Beat columns (1, 5, 9, 13) are tinted.
 - **Performance**: Perf menu brush sets per-step probability (0–100%), ratchet (1–4 hits per step) and humanize (timing jitter 0–100%) on activated drum/synth cells. Its **Note length** selector sets the selected active synth step to ½, 1, 2 or 4 steps (default 1); sustained cells show a small badge (`2`/`4`) and half-step cells show `½`, with playback and export holding the note for length × step duration.
 - **Workflow**: copy/paste slot, named session library (localStorage), shortcuts overlay (`?`), light/dark theme toggle.
 - **First-run tour**: a 3-step spotlight tour (grid → Play → Examples) appears on first visit, persists dismissal in localStorage and can be replayed from the `?` shortcuts panel.
+- **Empty-state quick start**: when no drums/synth notes exist, a banner offers a one-tap **Four-on-the-floor** groove.
+- **Reduced motion**: CSS respects `prefers-reduced-motion`; playhead ring is stronger.
 - **Fill**: header toggle arms a snare/tom fill on the last beat of each loop (persisted, excluded from exports).
 - **Simple mode**: header toggle hides advanced controls (MIDI/CC Learn/Sync, Performance, Samples, Song mode, Quantize/Accent, Mod/FX panels) and persists; toggle back for the full studio.
 - **Collapsible panels**: click Tone/Shape/Mod/FX titles to collapse or expand each synth panel; LFO rate/depth disable when LFO target is Off.

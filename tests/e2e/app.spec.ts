@@ -938,3 +938,12 @@ test('session name appears on QR cover and persists', async ({ page }) => {
   await page.locator('details.session-menu summary').click();
   await expect(page.locator('input[aria-label="Session name"]')).toHaveValue('Friday Sketch');
 });
+
+test('empty grid offers quick start groove', async ({ page }) => {
+  await page.goto('/app.html');
+  const empty = page.locator('.empty-state');
+  await expect(empty).toBeVisible();
+  await page.locator('.quick-start').click();
+  await expect(empty).toBeHidden();
+  expect(await page.locator('.step.active').count()).toBeGreaterThan(0);
+});
