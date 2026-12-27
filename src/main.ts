@@ -147,6 +147,7 @@ import { createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import { applyThemeToDocument, nextTheme, saveTheme, themeFromStorage } from './theme';
+import { createTour, TOUR_STORAGE_KEY } from './tour';
 import { makeParamPanel } from './ui';
 import {
   applyUserPreset as applyUserPresetToLine,
@@ -5018,8 +5019,8 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     shortcutsOverlay.hidden = true;
     qrOverlay.hidden = true;
-    if (!tourOverlay.hidden) {
-      finishTour();
+    if (tour.isOpen()) {
+      tour.finish();
     }
     return;
   }
@@ -5309,7 +5310,7 @@ shortcutsReplay.className = 'preset shortcuts-replay';
 shortcutsReplay.textContent = 'Replay tour';
 shortcutsReplay.addEventListener('click', () => {
   shortcutsOverlay.hidden = true;
-  startTour();
+  tour.start();
 });
 const shortcutsActions = document.createElement('div');
 shortcutsActions.className = 'shortcuts-actions';
@@ -5326,119 +5327,7 @@ shortcutsButton.addEventListener('click', () => {
   shortcutsOverlay.hidden = !shortcutsOverlay.hidden;
 });
 
-const TOUR_STORAGE_KEY = 'groovebox/tour-done';
-const TOUR_STEPS = [
-  {
-    selector: '.grid',
-    title: 'Crea il tuo beat',
-    text: 'Tocca gli step della griglia per attivare kick, snare e hat. Trascina per riempire più step di seguito.',
-  },
-  {
-    selector: '.play',
-    title: 'Ascolta il loop',
-    text: 'Premi Play (o la barra spaziatrice) per partire. Regola BPM, swing e volume dalla toolbar.',
-  },
-  {
-    selector: 'select[aria-label="Demo song"]',
-    title: 'Carica una canzone demo',
-    text: 'Scegli un esempio dalla lista Examples per aprire un arrangiamento completo e modificarlo.',
-  },
-] as const;
-const tourOverlay = document.createElement('div');
-tourOverlay.className = 'tour-overlay';
-tourOverlay.hidden = true;
-tourOverlay.setAttribute('role', 'dialog');
-tourOverlay.setAttribute('aria-modal', 'true');
-tourOverlay.setAttribute('aria-labelledby', 'tour-title');
-const tourRing = document.createElement('div');
-tourRing.className = 'tour-ring';
-const tourCard = document.createElement('div');
-tourCard.className = 'tour-card';
-const tourProgress = document.createElement('p');
-tourProgress.className = 'tour-progress';
-const tourTitle = document.createElement('h2');
-tourTitle.id = 'tour-title';
-const tourText = document.createElement('p');
-tourText.className = 'tour-text';
-const tourActions = document.createElement('div');
-tourActions.className = 'tour-actions';
-const tourSkip = document.createElement('button');
-tourSkip.type = 'button';
-tourSkip.className = 'preset tour-skip';
-tourSkip.textContent = 'Skip tour';
-const tourNext = document.createElement('button');
-tourNext.type = 'button';
-tourNext.className = 'preset tour-next';
-tourNext.textContent = 'Next';
-tourActions.append(tourSkip, tourNext);
-tourCard.append(tourProgress, tourTitle, tourText, tourActions);
-tourOverlay.append(tourRing, tourCard);
-document.body.append(tourOverlay);
-let tourIndex = 0;
-function positionTourRing(): void {
-  const step = TOUR_STEPS[tourIndex];
-  const target = step ? document.querySelector(step.selector) : null;
-  if (!target) {
-    tourRing.hidden = true;
-    return;
-  }
-  const rect = target.getBoundingClientRect();
-  tourRing.hidden = false;
-  tourRing.style.left = `${Math.max(4, rect.left - 6)}px`;
-  tourRing.style.top = `${Math.max(4, rect.top - 6)}px`;
-  tourRing.style.width = `${Math.max(0, rect.width + 12)}px`;
-  tourRing.style.height = `${Math.max(0, rect.height + 12)}px`;
-}
-function showTourStep(index: number): void {
-  tourIndex = index;
-  const step = TOUR_STEPS[index];
-  if (!step) {
-    finishTour();
-    return;
-  }
-  tourOverlay.hidden = false;
-  tourProgress.textContent = `${index + 1} / ${TOUR_STEPS.length}`;
-  tourTitle.textContent = step.title;
-  tourText.textContent = step.text;
-  tourNext.textContent = index === TOUR_STEPS.length - 1 ? 'Done' : 'Next';
-  const target = document.querySelector(step.selector);
-  target?.scrollIntoView({ block: 'center', behavior: 'auto' });
-  window.requestAnimationFrame(positionTourRing);
-  tourNext.focus();
-}
-function finishTour(): void {
-  tourOverlay.hidden = true;
-  try {
-    localStorage.setItem(TOUR_STORAGE_KEY, '1');
-  } catch {
-    // Ignore storage errors.
-  }
-}
-function startTour(): void {
-  showTourStep(0);
-}
-tourNext.addEventListener('click', () => {
-  if (tourIndex >= TOUR_STEPS.length - 1) {
-    finishTour();
-  } else {
-    showTourStep(tourIndex + 1);
-  }
-});
-tourSkip.addEventListener('click', finishTour);
-window.addEventListener('resize', () => {
-  if (!tourOverlay.hidden) {
-    positionTourRing();
-  }
-});
-window.addEventListener(
-  'scroll',
-  () => {
-    if (!tourOverlay.hidden) {
-      positionTourRing();
-    }
-  },
-  true,
-);
+const tour = createTour();
 
 const qrOverlay = document.createElement('div');
 qrOverlay.className = 'qr-overlay';
@@ -5505,7 +5394,7 @@ window.addEventListener('online', () => {
 
 try {
   if (localStorage.getItem(TOUR_STORAGE_KEY) !== '1') {
-    window.setTimeout(startTour, 350);
+    window.setTimeout(() => tour.start(), 350);
   }
 } catch {
   // Ignore storage errors.
