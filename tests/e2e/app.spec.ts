@@ -884,3 +884,17 @@ test('master EQ and sidechain controls persist', async ({ page }) => {
   await expect(page.locator('input[aria-label="EQ high"]')).toHaveValue('2');
   await expect(page.locator('input[aria-label="Sidechain"]')).toHaveValue('50');
 });
+
+test('user synth presets save and load', async ({ page }) => {
+  await page.goto('/app.html');
+  await page.locator('details.line-menu summary').click();
+  await page.locator('input[aria-label="User preset name"]').fill('My Bright');
+  await page.locator('.save-user-preset').click();
+  await page.reload();
+  await page.locator('details.line-menu summary').click();
+  const load = page.locator('.load-user-preset');
+  await expect(load).toContainText('My Bright');
+  await load.click();
+  const saved = await page.evaluate(() => localStorage.getItem('groovebox/user-presets'));
+  expect(saved).toContain('My Bright');
+});

@@ -3181,6 +3181,118 @@ function renderLineTabs(): void {
   duplicateButton.textContent = 'Duplicate';
   duplicateButton.addEventListener('click', duplicateLine);
   linePanel.append(duplicateButton);
+
+  const presetNameInput = document.createElement('input');
+  presetNameInput.type = 'text';
+  presetNameInput.className = 'library-name';
+  presetNameInput.placeholder = 'Preset name';
+  presetNameInput.setAttribute('aria-label', 'User preset name');
+  const savePresetButton = document.createElement('button');
+  savePresetButton.type = 'button';
+  savePresetButton.className = 'preset save-user-preset';
+  savePresetButton.textContent = 'Save preset';
+  const presetRow = document.createElement('div');
+  presetRow.className = 'library-row';
+  presetRow.append(presetNameInput, savePresetButton);
+  const presetList = document.createElement('div');
+  presetList.className = 'user-presets';
+  linePanel.append(presetRow, presetList);
+
+  interface UserPreset {
+    name: string;
+    data: Partial<SynthLine>;
+  }
+  const USER_PRESET_KEY = 'groovebox/user-presets';
+  const readUserPresets = (): UserPreset[] => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(USER_PRESET_KEY) ?? '[]') as unknown;
+      return Array.isArray(raw)
+        ? raw.filter(
+            (entry): entry is UserPreset =>
+              typeof entry === 'object' &&
+              entry !== null &&
+              typeof (entry as UserPreset).name === 'string' &&
+              typeof (entry as UserPreset).data === 'object',
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  };
+  const writeUserPresets = (presets: UserPreset[]): void => {
+    localStorage.setItem(USER_PRESET_KEY, JSON.stringify(presets));
+  };
+  const captureLine = (line: SynthLine): Partial<SynthLine> => ({
+    waveform: line.waveform,
+    cutoff: line.cutoff,
+    octave: line.octave,
+    transpose: line.transpose,
+    decay: line.decay,
+    attack: line.attack,
+    resonance: line.resonance,
+    level: line.level,
+    arp: line.arp,
+    chord: line.chord,
+    filterType: line.filterType,
+    delaySend: line.delaySend,
+    delaySteps: line.delaySteps,
+    lfoTarget: line.lfoTarget,
+    lfoRate: line.lfoRate,
+    lfoDepth: line.lfoDepth,
+    vibratoDepth: line.vibratoDepth,
+    vibratoRate: line.vibratoRate,
+    filterEnv: line.filterEnv,
+  });
+  const applyUserPreset = (preset: UserPreset): void => {
+    recordHistory();
+    Object.assign(currentLine(), preset.data);
+    syncSynthControls();
+    persist();
+    updateHistoryButtons();
+  };
+  const renderUserPresets = (): void => {
+    presetList.replaceChildren();
+    const presets = readUserPresets();
+    if (presets.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'song-empty';
+      empty.textContent = 'No user presets saved.';
+      presetList.append(empty);
+      return;
+    }
+    presets.forEach((preset, index) => {
+      const row = document.createElement('div');
+      row.className = 'library-row';
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.className = 'preset load-user-preset';
+      load.textContent = preset.name;
+      load.addEventListener('click', () => applyUserPreset(preset));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'preset delete-user-preset';
+      del.textContent = '×';
+      del.title = `Delete ${preset.name}`;
+      del.setAttribute('aria-label', `Delete preset ${preset.name}`);
+      del.addEventListener('click', () => {
+        const next = readUserPresets();
+        next.splice(index, 1);
+        writeUserPresets(next);
+        renderUserPresets();
+      });
+      row.append(load, del);
+      presetList.append(row);
+    });
+  };
+  savePresetButton.addEventListener('click', () => {
+    const name = presetNameInput.value.trim() || `Preset ${readUserPresets().length + 1}`;
+    const presets = readUserPresets().filter((entry) => entry.name !== name);
+    presets.push({ name, data: captureLine(currentLine()) });
+    writeUserPresets(presets);
+    presetNameInput.value = '';
+    renderUserPresets();
+  });
+  renderUserPresets();
   const removeButton = document.createElement('button');
   removeButton.type = 'button';
   removeButton.className = 'preset synth-remove';
