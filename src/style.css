@@ -1887,3 +1887,12 @@ select:disabled {
   font-size: 0.8rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
+
+.sample-wave {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}

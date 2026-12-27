@@ -21,6 +21,7 @@ import {
   synthPitchForMidiNote,
   velocityLevelForMidi,
 } from './midi-input';
+import type { DrumSample } from './pattern';
 import {
   addSynthLine,
   CHORD_TYPES,
@@ -1584,6 +1585,59 @@ const sampleClear = document.createElement('button');
 sampleClear.type = 'button';
 sampleClear.className = 'preset sample-clear';
 sampleClear.textContent = 'Clear sample';
+const sampleWave = document.createElement('canvas');
+sampleWave.className = 'sample-wave';
+sampleWave.width = 520;
+sampleWave.height = 88;
+sampleWave.setAttribute('aria-label', 'Sample waveform preview');
+samplesPanel.append(sampleWave);
+
+function drawSampleWave(sample: DrumSample | null, buffer: AudioBuffer | undefined): void {
+  const ctx = sampleWave.getContext('2d');
+  if (!ctx) {
+    return;
+  }
+  const { width, height } = sampleWave;
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = 'rgba(13, 13, 18, 0.6)';
+  ctx.fillRect(0, 0, width, height);
+  if (!sample || !buffer) {
+    ctx.fillStyle = 'rgba(169, 169, 196, 0.6)';
+    ctx.font = '24px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('No sample loaded', width / 2, height / 2 + 8);
+    return;
+  }
+  const data = buffer.getChannelData(0);
+  const startIndex = Math.floor(sample.start * data.length);
+  const endIndex = Math.ceil(sample.end * data.length);
+  ctx.fillStyle = 'rgba(255, 92, 122, 0.16)';
+  ctx.fillRect(
+    (startIndex / data.length) * width,
+    0,
+    ((endIndex - startIndex) / data.length) * width,
+    height,
+  );
+  ctx.strokeStyle = '#ff7d96';
+  ctx.beginPath();
+  ctx.moveTo(0, height / 2);
+  ctx.lineTo(width, height / 2);
+  ctx.stroke();
+  ctx.fillStyle = '#ff9fb3';
+  const bars = 130;
+  const step = data.length / bars;
+  for (let i = 0; i < bars; i++) {
+    const from = Math.floor(i * step);
+    const to = Math.min(data.length, Math.floor((i + 1) * step));
+    let peak = 0;
+    for (let j = from; j < to; j += 4) {
+      peak = Math.max(peak, Math.abs(data[j] ?? 0));
+    }
+    const h = Math.max(2, peak * (height - 8));
+    ctx.fillRect((i / bars) * width, (height - h) / 2, width / bars - 1, h);
+  }
+}
+
 const sampleTrimRow = document.createElement('div');
 sampleTrimRow.className = 'sample-trim-row';
 sampleTrimRow.append(sampleStart, sampleStartOut, sampleEnd, sampleEndOut);
@@ -1608,6 +1662,7 @@ function syncSamplesControls(): void {
   sampleStart.disabled = !sample;
   sampleEnd.disabled = !sample;
   sampleClear.disabled = !sample;
+  drawSampleWave(sample, sample ? sampleBuffers.get(sample.id) : undefined);
 }
 
 sampleVoiceSelect.addEventListener('change', () => {
@@ -1656,6 +1711,7 @@ sampleStart.addEventListener('input', () => {
   const value = clamp(Number(sampleStart.value), 0, 99) / 100;
   sample.start = Math.min(value, sample.end - 0.01);
   sampleStartOut.textContent = `${Math.round(sample.start * 100)}%`;
+  drawSampleWave(sample, sampleBuffers.get(sample.id));
   persist();
 });
 sampleStart.addEventListener('change', () => {
@@ -1673,6 +1729,7 @@ sampleEnd.addEventListener('input', () => {
   const value = clamp(Number(sampleEnd.value), 1, 100) / 100;
   sample.end = Math.max(value, sample.start + 0.01);
   sampleEndOut.textContent = `${Math.round(sample.end * 100)}%`;
+  drawSampleWave(sample, sampleBuffers.get(sample.id));
   persist();
 });
 sampleEnd.addEventListener('change', () => {
