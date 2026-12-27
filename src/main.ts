@@ -4,6 +4,7 @@ import { buildDemoSession, DEMO_SONGS, demoSongFromUrl } from './demo-songs';
 import { applyDrumKit, DRUM_KITS } from './drum-presets';
 import { nextDrumFocus, nextSynthFocus } from './grid-nav';
 import { createLineDelay, type LineDelay, updateLineDelay } from './line-delay';
+import { createMasterBus } from './master-bus';
 import { MASTER_FX_KEY, parseMasterFx, serializeMasterFx } from './master-fx';
 import { encodeMidi } from './midi';
 import { ccTarget, ccValueToUnit, type MidiCcTarget, parseCcMap, serializeCcMap } from './midi-cc';
@@ -134,7 +135,8 @@ import {
   saveSession,
   serializeSession,
 } from './storage';
-import { connectMasterLimiter, createMasterEq, createSynthBus, type MasterEq } from './synth-bus';
+import type { MasterEq } from './synth-bus';
+import { createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { applySynthSoundPreset, SYNTH_SOUND_PRESETS } from './synth-presets';
 import { makeParamPanel } from './ui';
@@ -4760,15 +4762,14 @@ async function ensureSampleBuffers(ctx: BaseAudioContext): Promise<void> {
 async function ensureAudio(): Promise<AudioState> {
   if (!audio) {
     const ctx = new AudioContext();
-    const master = ctx.createGain();
-    master.gain.value = volume;
-    const duck = ctx.createGain();
-    duck.gain.value = 1;
-    master.connect(duck);
-    const masterEq = createMasterEq(ctx, duck, { lowDb: eqLow, midDb: eqMid, highDb: eqHigh });
-    const limiter = connectMasterLimiter(ctx, masterEq.high);
-    const streamDest = ctx.createMediaStreamDestination();
-    limiter.connect(streamDest);
+    const bus = createMasterBus(ctx, volume, {
+      eqLow,
+      eqMid,
+      eqHigh,
+      mediaStream: true,
+    });
+    const { master, duck, eq: masterEq } = bus;
+    const streamDest = bus.streamDest as MediaStreamAudioDestinationNode;
     const graph = createSynthBus(ctx, master, {
       bpm: currentBpm(),
       echoMix,

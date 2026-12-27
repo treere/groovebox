@@ -1,4 +1,5 @@
 import { createLineDelay, updateLineDelay } from './line-delay';
+import { createMasterBus } from './master-bus';
 import {
   clonePattern,
   type EchoSteps,
@@ -14,7 +15,7 @@ import {
 import { humanizeOffset, ratchetOffsets, stepTriggers } from './performance';
 import { playSample } from './samples';
 import { clamp, stepDuration, swingHumanizeOffset, swingOffset } from './scheduler';
-import { connectMasterLimiter, createMasterEq, createSynthBus } from './synth-bus';
+import { createSynthBus } from './synth-bus';
 import { triggerLineStep } from './synth-playback';
 import { triggerVoice } from './voices';
 
@@ -163,21 +164,11 @@ export async function renderSessionWav(options: RenderOptions): Promise<Blob> {
       }
     }
   }
-  const master = ctx.createGain();
-  master.gain.value = clamp(options.volume, 0, 1);
-  const duck = ctx.createGain();
-  duck.gain.value = 1;
-  master.connect(duck);
-  if (options.eqLow || options.eqMid || options.eqHigh) {
-    const eq = createMasterEq(ctx, duck, {
-      lowDb: options.eqLow ?? 0,
-      midDb: options.eqMid ?? 0,
-      highDb: options.eqHigh ?? 0,
-    });
-    connectMasterLimiter(ctx, eq.high);
-  } else {
-    connectMasterLimiter(ctx, duck);
-  }
+  const { master, duck } = createMasterBus(ctx, options.volume, {
+    eqLow: options.eqLow,
+    eqMid: options.eqMid,
+    eqHigh: options.eqHigh,
+  });
   const { synthBus, reverbInput } = createSynthBus(ctx, master, {
     bpm: options.bpm,
     echoMix: options.echoMix,
