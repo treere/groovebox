@@ -27,3 +27,34 @@ describe('drum style kits', () => {
     }
   });
 });
+
+import { PRESETS, presetDrums } from '../../src/pattern';
+
+describe('drum groove presets', () => {
+  it('includes all style grooves with valid 16-step rows', () => {
+    const ids = PRESETS.map((preset) => preset.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of [
+      'four-on-the-floor',
+      'deep-house',
+      'rock',
+      'breakbeat',
+      'dub',
+      'afrobeat',
+      'reggaeton',
+      'trap',
+      'techno',
+      'boom-bap',
+    ]) {
+      expect(ids).toContain(id);
+    }
+    for (const preset of PRESETS) {
+      for (const row of Object.values(preset.drums)) {
+        expect(row).toHaveLength(16);
+      }
+      const drums = presetDrums(preset, 32);
+      expect(drums.kick).toHaveLength(32);
+      expect(drums.kick.some(Boolean)).toBe(true);
+    }
+  });
+});
