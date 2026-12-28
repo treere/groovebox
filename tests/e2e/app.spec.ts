@@ -984,3 +984,26 @@ test('WAV export includes fill and sidechain', async ({ page }) => {
   ]);
   expect(download.suggestedFilename()).toBe('drum-machine-loop.wav');
 });
+
+test('synth length brush writes varied note lengths directly', async ({ page }) => {
+  await page.goto('/app.html');
+  const brush = page.locator('select[aria-label="Synth note length"]');
+  await expect(brush).toHaveValue('1');
+  await brush.selectOption('4');
+  const longCell = page.locator('.synth-step[data-pitch="11"][data-step="1"]');
+  await longCell.click();
+  await expect(longCell).toHaveClass(/sustained/);
+  await expect(longCell).toHaveAttribute('data-note-length', '4');
+
+  await brush.selectOption('0.5');
+  const shortCell = page.locator('.synth-step[data-pitch="10"][data-step="1"]');
+  await shortCell.click();
+  await expect(shortCell).toHaveClass(/short/);
+  await expect(shortCell).toHaveAttribute('data-note-length', '0.5');
+
+  await page.reload();
+  await expect(brush).toHaveValue('0.5');
+  await expect(page.locator('.synth-step[data-pitch="11"][data-step="1"]')).toHaveClass(
+    /sustained/,
+  );
+});

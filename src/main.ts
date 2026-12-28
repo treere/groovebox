@@ -1483,6 +1483,46 @@ for (const [labelText, input, output] of [
   row.append(label, input, output);
   perfPanel.append(row);
 }
+let noteLengthBrush = DEFAULT_NOTE_LENGTH;
+try {
+  const savedLength = Number(localStorage.getItem('groovebox/note-length-brush'));
+  noteLengthBrush = normalizeNoteLength(savedLength);
+} catch {
+  noteLengthBrush = DEFAULT_NOTE_LENGTH;
+}
+function syncSynthLengthSelect(): void {
+  if (!synthLengthSelect) {
+    return;
+  }
+  synthLengthSelect.value = String(noteLengthBrush);
+}
+
+const synthLengthSelect = document.createElement('select');
+synthLengthSelect.setAttribute('aria-label', 'Synth note length');
+synthLengthSelect.title = 'Length for new synth notes (or the selected note)';
+for (const length of NOTE_LENGTH_OPTIONS) {
+  const option = document.createElement('option');
+  option.value = String(length);
+  option.textContent = length === 0.5 ? '½ step' : length === 1 ? '1 step' : `${length} steps`;
+  synthLengthSelect.append(option);
+}
+synthLengthSelect.value = String(noteLengthBrush);
+const synthLengthRow = document.createElement('label');
+synthLengthRow.className = 'perf-row synth-length-row';
+const synthLengthLabel = document.createElement('span');
+synthLengthLabel.className = 'control-label';
+synthLengthLabel.textContent = 'Length';
+synthLengthRow.append(synthLengthLabel, synthLengthSelect);
+synthLengthSelect.addEventListener('change', () => {
+  const next = normalizeNoteLength(Number(synthLengthSelect.value));
+  noteLengthBrush = next;
+  try {
+    localStorage.setItem('groovebox/note-length-brush', String(next));
+  } catch {
+    // Ignore storage errors.
+  }
+});
+
 const noteLengthSelect = document.createElement('select');
 noteLengthSelect.setAttribute('aria-label', 'Note length');
 noteLengthSelect.title = 'Length of the selected active synth step';
@@ -1502,6 +1542,14 @@ noteLengthLabel.textContent = 'Note length';
 noteLengthRow.append(noteLengthLabel, noteLengthSelect);
 perfPanel.append(noteLengthRow);
 noteLengthSelect.addEventListener('change', () => {
+  const next = normalizeNoteLength(Number(noteLengthSelect.value));
+  noteLengthBrush = next;
+  try {
+    localStorage.setItem('groovebox/note-length-brush', String(next));
+  } catch {
+    // Ignore storage errors.
+  }
+  syncSynthLengthSelect();
   if (!selectedSynth) {
     return;
   }
@@ -1510,7 +1558,6 @@ noteLengthSelect.addEventListener('change', () => {
   if (!line.notes[pitch]?.[step]) {
     return;
   }
-  const next = normalizeNoteLength(Number(noteLengthSelect.value));
   const current = normalizeNoteLength(line.noteLength?.[pitch]?.[step] ?? DEFAULT_NOTE_LENGTH);
   if (next === current) {
     noteLengthSelect.value = String(current);
@@ -2487,7 +2534,7 @@ const shapeGrid = shapePanel.grid;
 const modGrid = modPanel.grid;
 const fxGrid = fxPanel.grid;
 synthSettings.append(tonePanel.panel, shapePanel.panel, modPanel.panel, fxPanel.panel);
-synthSection.section.append(synthSettings);
+synthSection.section.append(synthSettings, synthLengthRow);
 
 const soundSelect = document.createElement('select');
 soundSelect.setAttribute('aria-label', 'Synth sound preset');
@@ -3584,6 +3631,7 @@ function syncSynthCell(pitchIndex: number, step: number): void {
 }
 
 function syncNoteLengthControl(): void {
+  syncSynthLengthSelect();
   if (!selectedSynth) {
     noteLengthSelect.disabled = true;
     noteLengthSelect.value = String(DEFAULT_NOTE_LENGTH);
@@ -3762,7 +3810,7 @@ function setSynthCell(pitch: number, step: number, active: boolean, level = 0): 
     line.humanize[pitch][step] = active ? perfBrush.humanize : DEFAULT_HUMANIZE;
   }
   if (line.noteLength?.[pitch] && (!currentActive || !active)) {
-    line.noteLength[pitch][step] = DEFAULT_NOTE_LENGTH;
+    line.noteLength[pitch][step] = active ? noteLengthBrush : DEFAULT_NOTE_LENGTH;
   }
   syncSynthCell(pitch, step);
   if (active) {
