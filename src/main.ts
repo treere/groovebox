@@ -329,7 +329,13 @@ try {
 } catch {
   simpleMode = false;
 }
-let compactGrid = readFlag(localStorage, PREFERENCE_KEYS.compactGrid);
+let compactGrid = false;
+try {
+  const savedCompact = localStorage.getItem(PREFERENCE_KEYS.compactGrid);
+  compactGrid = savedCompact === null ? window.innerWidth <= 700 : savedCompact === '1';
+} catch {
+  compactGrid = window.innerWidth <= 700;
+}
 const perfBrush = {
   probability: DEFAULT_PROBABILITY,
   ratchet: DEFAULT_RATCHET,
