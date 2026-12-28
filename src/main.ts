@@ -1573,7 +1573,7 @@ noteLengthSelect.addEventListener('change', () => {
   if (line.noteLength?.[pitch]) {
     line.noteLength[pitch][step] = next;
   }
-  syncSynthCell(pitch, step);
+  syncSynthRowAround(pitch, step);
   syncNoteLengthControl();
   persist();
   updateHistoryButtons();
@@ -3616,11 +3616,33 @@ function syncSynthCell(pitchIndex: number, step: number): void {
   const active = line.notes[pitchIndex]?.[step] ?? false;
   const level = line.velocity[pitchIndex]?.[step] ?? 0;
   const length = normalizeNoteLength(line.noteLength?.[pitchIndex]?.[step] ?? DEFAULT_NOTE_LENGTH);
+  let tailStart = -1;
+  let tailLength = 0;
+  if (!active) {
+    for (let back = 1; back < NOTE_LENGTH_OPTIONS.length + 1; back += 1) {
+      const prevStep = step - back;
+      if (prevStep < 0) {
+        break;
+      }
+      if (line.notes[pitchIndex]?.[prevStep]) {
+        const prevLength = normalizeNoteLength(
+          line.noteLength?.[pitchIndex]?.[prevStep] ?? DEFAULT_NOTE_LENGTH,
+        );
+        if (prevLength > back) {
+          tailStart = prevStep;
+          tailLength = prevLength;
+          break;
+        }
+      }
+    }
+  }
   cell.classList.toggle('active', active);
   cell.classList.toggle('accent', active && level === 1);
   cell.classList.toggle('ghost', active && level === 2);
   cell.classList.toggle('sustained', active && length > 1);
   cell.classList.toggle('short', active && length < 1);
+  cell.classList.toggle('note-tail', tailStart >= 0);
+  cell.classList.toggle('note-tail-last', tailStart >= 0 && tailStart + tailLength - 1 === step);
   cell.classList.toggle(
     'selected',
     selectedSynth?.pitch === pitchIndex && selectedSynth.step === step,
@@ -3634,6 +3656,15 @@ function syncSynthCell(pitchIndex: number, step: number): void {
   const suffix =
     active && length !== DEFAULT_NOTE_LENGTH ? `, note length ${noteLengthText(length)}` : '';
   cell.setAttribute('aria-label', `${baseLabel}${suffix}`);
+}
+
+function syncSynthRowAround(pitchIndex: number, step: number): void {
+  for (let offset = -4; offset <= 4; offset += 1) {
+    const target = step + offset;
+    if (target >= 0 && target < steps) {
+      syncSynthCell(pitchIndex, target);
+    }
+  }
 }
 
 function syncNoteLengthControl(): void {
@@ -3818,7 +3849,7 @@ function setSynthCell(pitch: number, step: number, active: boolean, level = 0): 
   if (line.noteLength?.[pitch] && (!currentActive || !active)) {
     line.noteLength[pitch][step] = active ? noteLengthBrush : DEFAULT_NOTE_LENGTH;
   }
-  syncSynthCell(pitch, step);
+  syncSynthRowAround(pitch, step);
   if (active) {
     const midi = SYNTH_PITCHES[pitch];
     if (midi !== undefined) {

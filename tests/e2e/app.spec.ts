@@ -994,6 +994,15 @@ test('synth length brush writes varied note lengths directly', async ({ page }) 
   await longCell.click();
   await expect(longCell).toHaveClass(/sustained/);
   await expect(longCell).toHaveAttribute('data-note-length', '4');
+  await expect(page.locator('.synth-step[data-pitch="11"][data-step="2"]')).toHaveClass(
+    /note-tail/,
+  );
+  await expect(page.locator('.synth-step[data-pitch="11"][data-step="4"]')).toHaveClass(
+    /note-tail-last/,
+  );
+  await expect(page.locator('.synth-step[data-pitch="11"][data-step="5"]')).not.toHaveClass(
+    /note-tail/,
+  );
 
   await brush.selectOption('0.5');
   const shortCell = page.locator('.synth-step[data-pitch="10"][data-step="1"]');

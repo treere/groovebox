@@ -1896,3 +1896,43 @@ select:disabled {
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+
+.synth-step.active::before,
+.synth-step.note-tail::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+
+.synth-step.active.short::before {
+  right: 56%;
+}
+
+.synth-step.active.sustained::before {
+  right: 2px;
+}
+
+.synth-step.note-tail {
+  background: rgba(255, 92, 122, 0.18);
+}
+
+.synth-step.note-tail::before {
+  left: 0;
+  right: 0;
+  background: rgba(255, 125, 150, 0.8);
+}
+
+.synth-step.note-tail-last::before {
+  right: 4px;
+}
+
+.synth-step.sustained::after,
+.synth-step.short::after {
+  content: none;
+}
